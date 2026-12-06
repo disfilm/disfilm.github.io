@@ -642,6 +642,31 @@
   };
   for (const [tr, pair] of Object.entries(FILTER_VALUE_TRANSLATIONS)) { DICT.en[tr] = pair[0]; DICT.ar[tr] = pair[1]; }
 
+  Object.assign(DICT.en, {
+    "Sinemasal Yaklaşım": "Cinematic Approach",
+    "gece": "night", "gündüz": "day", "iç": "interior", "dış": "exterior",
+    "Ekşi Sözlük": "Ekşi Sözlük", "Disfilm kullanıcı yorumları": "Disfilm user comments",
+    "Bu film için uygun bir Ekşi Sözlük başlığı bulunamadı.": "No suitable Ekşi Sözlük topic was found for this film.",
+    "Bu başlıkta kalite ölçütlerini karşılayan entry bulunamadı.": "No entries in this topic met the quality criteria.",
+    "Ekşi Sözlük yorumları şu anda alınamadı.": "Ekşi Sözlük comments are temporarily unavailable.",
+    "Ekşi Sözlük yorumları yükleniyor...": "Loading Ekşi Sözlük entries...",
+    "Kalan": "Remaining", "entry'yi görmek için Ekşi Sözlük'te devam et": "entries — continue on Ekşi Sözlük",
+    "Başlığın tamamını Ekşi Sözlük'te görüntüle": "View the full topic on Ekşi Sözlük",
+    "Entry'yi aç": "Open entry", "Spoiler": "Spoiler", "Disfilm kullanıcı yorumları": "Disfilm user comments"
+  });
+  Object.assign(DICT.ar, {
+    "Sinemasal Yaklaşım": "النهج السينمائي",
+    "gece": "الليل", "gündüz": "النهار", "iç": "داخلي", "dış": "خارجي",
+    "Ekşi Sözlük": "إكشي سوزلوك", "Disfilm kullanıcı yorumları": "تعليقات مستخدمي Disfilm",
+    "Bu film için uygun bir Ekşi Sözlük başlığı bulunamadı.": "لم يتم العثور على موضوع مناسب لهذا الفيلم في إكشي سوزلوك.",
+    "Bu başlıkta kalite ölçütlerini karşılayan entry bulunamadı.": "لم تستوفِ أي إدخالات في هذا الموضوع معايير الجودة.",
+    "Ekşi Sözlük yorumları şu anda alınamadı.": "تعذر تحميل إدخالات إكشي سوزلوك حالياً.",
+    "Ekşi Sözlük yorumları yükleniyor...": "جارٍ تحميل إدخالات إكشي سوزلوك...",
+    "Kalan": "المتبقي", "entry'yi görmek için Ekşi Sözlük'te devam et": "إدخال — تابع القراءة في إكشي سوزلوك",
+    "Başlığın tamamını Ekşi Sözlük'te görüntüle": "عرض الموضوع كاملاً في إكشي سوزلوك",
+    "Entry'yi aç": "فتح الإدخال", "Spoiler": "حرق للأحداث"
+  });
+
   const REPLACEMENT_KEYS = {
     en: Object.keys(DICT.en).filter(key => key.length >= 3).sort((a, b) => b.length - a.length),
     ar: Object.keys(DICT.ar).filter(key => key.length >= 3).sort((a, b) => b.length - a.length)
