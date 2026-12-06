@@ -420,7 +420,7 @@
         });
         await loadTasks();
       } else if (activeTab === "hf-import") {
-        view.innerHTML = `<div style="color:#9ca3af;font-size:0.85rem;margin-bottom:10px;">CSV dosyası tarayıcıdan parça parça gönderilir; sunucu dosyanın tamamını saklamaz, yalnızca dosya kimliğini ve ilerleme konumunu tutar. Bu nedenle ekran yeniden açıldığında kayıtlı oturum görünür; devam etmek için aynı dosyayı yeniden seçmeniz gerekir.</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;"><input type="file" id="hf-file" accept=".csv,text/csv" style="font-size:.8rem;color:#e5e7eb;"><label style="font-size:.72rem;color:#9ca3af;display:flex;align-items:center;gap:4px;" title="1–1000 satır; işlem sırasında değiştirirseniz yeni değer sonraki parçadan itibaren uygulanır">Parça satırı (1–1000) <input id="hf-chunk-size" type="number" min="1" max="1000" step="1" value="100" style="width:76px;${ui.inputStyle}"></label></div><div id="hf-file-progress" style="margin-bottom:12px;"></div><div id="hf-saved-sessions" style="margin-bottom:12px;color:#9ca3af;font-size:.78rem;">Kayıtlı aktarım oturumları yükleniyor...</div><div style="border-top:1px solid #374151;padding-top:10px;margin-top:8px;color:#9ca3af;font-size:.8rem;">Eski Colab / Hugging Face chunk aktarımı</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;"><input id="hf-dataset" placeholder="source_dataset (ör. film_test_candidate7.csv)" style="${ui.inputStyle}"><input id="hf-revision" placeholder="source_revision (commit SHA, opsiyonel)" style="${ui.inputStyle}"><input id="hf-chunks" type="number" min="1" placeholder="Toplam chunk sayısı" style="${ui.inputStyle}"><input id="hf-rows" type="number" min="1" placeholder="Toplam satır (opsiyonel)" style="${ui.inputStyle}"></div><button type="button" id="hf-start" style="${ui.btnStyle}margin-bottom:10px;">Yeni Import Başlat</button><div id="hf-status" style="font-size:0.8rem;color:#9ca3af;">Yükleniyor...</div>`;
+        view.innerHTML = `<div style="color:#9ca3af;font-size:0.85rem;margin-bottom:10px;">CSV dosyası otomatik olarak parçalara ayrılır. Toplam satır sayısı için sabit bir uygulama sınırı yoktur; her parça 1–10.000 satır olabilir. Oturum bilgisi kaydedilir; devam etmek için aynı dosyayı yeniden seçin.</div><div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;margin-bottom:10px;"><strong style="color:#e5e7eb;">Beklenen CSV sütunları</strong><div style="font-size:.78rem;color:#cbd5e1;margin-top:5px;line-height:1.6;">Const / imdb_id / IMDb ID · TMDB ID / tmdb_id · Original Title / title_original / original_title · Title / title_tr · Year / year · Runtime / Runtime (mins) / Duration · Imdb Rating / IMDb Rating / imdb_rating · Num Votes / imdb_votes · Genres / genres · Directors / directors</div><div style="font-size:.75rem;color:#fbbf24;margin-top:6px;">Sütun adları büyük-küçük harf farkı dışında birebir eşleşmelidir. Benzer ama farklı yazılmış adlar otomatik eşleştirilmez.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;"><input type="file" id="hf-file" accept=".csv,text/csv" style="font-size:.8rem;color:#e5e7eb;"><label style="font-size:.72rem;color:#9ca3af;display:flex;align-items:center;gap:4px;" title="1–10.000 satır; yeni değer sonraki parçadan itibaren uygulanır">Parça satırı (1–10.000) <input id="hf-chunk-size" type="number" min="1" max="10000" step="1" value="100" style="width:86px;${ui.inputStyle}"></label></div><div id="hf-file-progress" style="margin-bottom:12px;"></div><div id="hf-saved-sessions" style="margin-bottom:12px;color:#9ca3af;font-size:.78rem;">Kayıtlı aktarım oturumları yükleniyor...</div><div style="border-top:1px solid #374151;padding-top:10px;margin-top:8px;color:#9ca3af;font-size:.8rem;">Eski Colab / Hugging Face chunk aktarımı</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;"><input id="hf-dataset" placeholder="source_dataset (ör. film_test_candidate7.csv)" style="${ui.inputStyle}"><input id="hf-revision" placeholder="source_revision (commit SHA, opsiyonel)" style="${ui.inputStyle}"><input id="hf-chunks" type="number" min="1" placeholder="Toplam chunk sayısı" style="${ui.inputStyle}"><input id="hf-rows" type="number" min="1" placeholder="Toplam satır (opsiyonel)" style="${ui.inputStyle}"></div><button type="button" id="hf-start" style="${ui.btnStyle}margin-bottom:10px;">Yeni Import Başlat</button><div id="hf-status" style="font-size:0.8rem;color:#9ca3af;">Yükleniyor...</div>`;
         const fileInput = view.querySelector("#hf-file");
         const fileProgress = view.querySelector("#hf-file-progress");
         fileInput?.addEventListener("change", async (event) => {
@@ -463,10 +463,14 @@
                 if (stopRequested || cancelRequested) break;
                 const chunkControl = view.querySelector("#hf-chunk-size");
                 const requestedChunk = Number(chunkControl?.value || 100);
-                const chunkSize = Number.isFinite(requestedChunk) ? Math.max(1, Math.min(1000, Math.floor(requestedChunk))) : 100;
+                const chunkSize = Number.isFinite(requestedChunk) ? Math.max(1, Math.min(10000, Math.floor(requestedChunk))) : 100;
                 if (chunkControl) chunkControl.value = String(chunkSize);
-                const start = Number(session.next_row), rows = parsed.rows.slice(start, start + chunkSize);
+                const start = Number(session.next_row);
+                let rows = parsed.rows.slice(start, start + chunkSize);
                 if (!rows.length) throw new Error("Devam edilecek satır bulunamadı; dosya satır sayısı uyuşmuyor.");
+                // Vercel'in istek gövdesi sınırına yaklaşmamak için 10.000 satır
+                // sınırına ek olarak JSON parçasını yaklaşık 3,5 MB altında tut.
+                while (rows.length > 1 && new TextEncoder().encode(JSON.stringify({ sessionId: session.id, chunkIndex: start, startRow: start, rows })).byteLength > 3_500_000) rows = rows.slice(0, Math.max(1, Math.floor(rows.length * 0.75)));
                 const chunkPayload = { sessionId: session.id, chunkIndex: start, startRow: start, rows };
                 let chunkSent = false, lastChunkError = null;
                 for (let attempt = 0; attempt < 6 && !chunkSent; attempt++) {
@@ -507,17 +511,29 @@
           try {
             fileProgress.textContent = "CSV okunuyor ve SHA-256 dosya kimliği hesaplanıyor...";
             parsed = await I.readCSVFile(file);
+            const accepted = new Set(["Const","imdb_id","IMDb ID","TMDB ID","tmdb_id","Tmdb Id","Original Title","title_original","original_title","Title","title_tr","Year","year","Runtime","Runtime (mins)","Duration","runtime","Imdb Rating","IMDb Rating","imdb_rating","Num Votes","imdb_votes","Genres","genres","Directors","directors"]);
+            const matchedHeaders = parsed.headers.filter(h => accepted.has(h));
+            const missingHeaders = ["Const / imdb_id / IMDb ID","TMDB ID / tmdb_id","Original Title / title_original / original_title","Title / title_tr","Year / year","Runtime / Runtime (mins) / Duration / runtime","Imdb Rating / IMDb Rating / imdb_rating","Num Votes / imdb_votes","Genres / genres","Directors / directors"].filter(group => !group.split(" / ").some(name => parsed.headers.includes(name)));
+            const unknownHeaders = parsed.headers.filter(h => !accepted.has(h));
+            const review = document.createElement("div"); review.style.cssText = "border:1px solid #4b5563;border-radius:8px;padding:10px;margin:8px 0;color:#e5e7eb;font-size:.78rem;";
+            review.innerHTML = `<strong>CSV sütun kontrolü</strong><p style="color:#34d399;margin:6px 0;">Eşleşen sütunlar (${matchedHeaders.length}): ${ui.esc(matchedHeaders.join(", ") || "Yok")}</p><p style="color:#fbbf24;margin:6px 0;">Eksik alan grupları (${missingHeaders.length}): ${ui.esc(missingHeaders.join("; ") || "Yok")}</p><p style="color:#f87171;margin:6px 0;">Tanınmayan sütunlar (${unknownHeaders.length}): ${ui.esc(unknownHeaders.join(", ") || "Yok")}</p>`;
+            if (missingHeaders.length || unknownHeaders.length) review.innerHTML += `<p style="color:#fbbf24;">Karşılığı olmayan sütunlar yok sayılır; yeni kayıtlarda karşılık gelen alanlar boş kalır. Mevcut kayıtların dolu alanları korunur.</p><button type="button" id="hf-csv-stop" style="${ui.btnStyle}margin-right:6px;">Dosyayı düzeltmek için durdur</button><button type="button" id="hf-csv-continue" style="${ui.btnStyle}">Eşleşen sütunlarla devam et</button>`;
+            else review.innerHTML += `<button type="button" id="hf-csv-continue" style="${ui.btnStyle}">Kontrolü onayla ve devam et</button>`;
+            fileProgress.replaceChildren(review);
+            const approved = await new Promise(resolve => { review.querySelector("#hf-csv-stop").onclick = () => resolve(false); review.querySelector("#hf-csv-continue").onclick = () => resolve(true); });
+            if (!approved) { fileProgress.insertAdjacentHTML("beforeend", `<p style="color:#fbbf24;">Aktarım başlatılmadı. CSV dosyasını düzeltip yeniden seçin.</p>`); return; }
+            const csvExact = (row, names) => { const key = names.find(name => Object.prototype.hasOwnProperty.call(row, name)); return key ? row[key] : ""; };
             parsed.rows = parsed.rows.map(r => ({
-              imdb_id: I.csvValue(r, ["Const", "imdb_id", "IMDb ID"]),
-              tmdb_id: I.csvValue(r, ["TMDB ID", "tmdb_id", "Tmdb Id"]),
-              title_original: I.csvValue(r, ["Original Title", "title_original", "original_title"]),
-              title_tr: I.csvValue(r, ["Title", "title_tr"]),
-              year: I.csvValue(r, ["Year", "year"]),
-              runtime: I.csvValue(r, ["Runtime", "Runtime (mins)", "Duration"]),
-              imdb_rating: I.csvValue(r, ["Imdb Rating", "IMDb Rating", "imdb_rating"]),
-              imdb_votes: I.csvValue(r, ["Num Votes", "imdb_votes"]),
-              genres: I.csvValue(r, ["Genres", "genres"]),
-              directors: I.csvValue(r, ["Directors", "directors"]),
+              imdb_id: csvExact(r, ["Const", "imdb_id", "IMDb ID"]),
+              tmdb_id: csvExact(r, ["TMDB ID", "tmdb_id", "Tmdb Id"]),
+              title_original: csvExact(r, ["Original Title", "title_original", "original_title"]),
+              title_tr: csvExact(r, ["Title", "title_tr"]),
+              year: csvExact(r, ["Year", "year"]),
+              runtime: csvExact(r, ["Runtime", "Runtime (mins)", "Duration", "runtime"]),
+              imdb_rating: csvExact(r, ["Imdb Rating", "IMDb Rating", "imdb_rating"]),
+              imdb_votes: csvExact(r, ["Num Votes", "imdb_votes"]),
+              genres: csvExact(r, ["Genres", "genres"]),
+              directors: csvExact(r, ["Directors", "directors"]),
               _raw_csv: r
             }));
             if (!parsed.rows.length) throw new Error("CSV içinde veri satırı bulunamadı.");

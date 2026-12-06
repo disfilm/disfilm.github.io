@@ -6,6 +6,26 @@
   const I = ui._internal;
   if (!I) { console.error("[user-ui4] user-ui2.js yüklenmemiş — UserUI._internal eksik"); return; }
   const { API_BASE, ARTICLE_MOVIE, Z, MARK_COLORS, ensureUI2Ready, formatVotes, canAdmin, canRefreshCards, adminAuthHeader, getMembership, applyMarkStyle } = I;
+  const EKSI_CACHE = new Map();
+  const EKSI_PENDING = new Map();
+  async function loadEksiReviews(movieId, movieData, force = false) {
+    const key = String(movieId || ""); if (!key) return null;
+    if (!force && EKSI_CACHE.has(key)) return EKSI_CACHE.get(key);
+    if (!force && EKSI_PENDING.has(key)) return EKSI_PENDING.get(key);
+    const params = new URLSearchParams();
+    if (movieData?.original_title) params.set("original_title", movieData.original_title);
+    if (movieData?.title) params.set("title", movieData.title);
+    if (movieData?.release_date) params.set("release_date", movieData.release_date);
+    const suffix = params.toString() ? `?${params.toString()}` : "";
+    const task = ui.API(`/eksi/reviews/${encodeURIComponent(key)}${suffix}`).then(data => { EKSI_CACHE.set(key, data || {}); return data || {}; }).finally(() => EKSI_PENDING.delete(key));
+    EKSI_PENDING.set(key, task); return task;
+  }
+  const markEksiAvailable = movieId => {
+    const escaped = window.CSS?.escape ? CSS.escape(String(movieId)) : String(movieId).replace(/[^a-zA-Z0-9_-]/g, "");
+    document.querySelectorAll(`.film-card[data-movie-id="${escaped}"] .uui-comment-btn`).forEach(button => {
+      if (!button.querySelector(".eksi-loaded-mark")) button.insertAdjacentHTML("beforeend", ` <span class="eksi-loaded-mark" style="color:#34d399;font-weight:900;">*</span>`);
+    });
+  };
 
   function rgbToHex(r, g, b) {
     const toHex = (n) => { const v = Math.max(0, Math.min(255, Math.round(n))); return v.toString(16).padStart(2, "0"); };
@@ -405,7 +425,7 @@
     await ensureUI2Ready();
     const me = ui.getCurrentUser();
     const tr = value => window.disfilmTranslate ? window.disfilmTranslate(value) : value;
-    const root = ui.modal(`"${ui.esc(movieData?.original_title || movieData?.title || movieId)}" — ${tr("Yorumlar")}`, `<div id="uui-comments-list" style="margin-bottom:12px;"><p style="color:#9ca3af;font-size:0.85rem;">${ui.esc(tr("Yükleniyor..."))}</p></div>${me ? `<textarea id="uui-comment-input" placeholder="Yorumunuz (3-2000 karakter)." rows="3" style="${ui.inputStyle}resize:vertical;margin-bottom:6px;"></textarea><button type="button" id="uui-comment-submit" style="${ui.btnStyle}">Yorumu Gönder</button>` : `<p style="color:#9ca3af;">Yorum için giriş yapın.</p>`}`);
+    const root = ui.modal(`"${ui.esc(movieData?.original_title || movieData?.title || movieId)}" — ${tr("Yorumlar")}`, `<button type="button" id="uui-eksi-refresh" style="${ui.btnStyle}margin-bottom:8px;">Ekşi yorumlarını yenile</button><div id="uui-comments-list" style="margin-bottom:12px;"><p style="color:#9ca3af;font-size:0.85rem;">${ui.esc(tr("Yükleniyor..."))}</p></div>${me ? `<textarea id="uui-comment-input" placeholder="Yorumunuz (3-2000 karakter)." rows="3" style="${ui.inputStyle}resize:vertical;margin-bottom:6px;"></textarea><button type="button" id="uui-comment-submit" style="${ui.btnStyle}">Yorumu Gönder</button>` : `<p style="color:#9ca3af;">Yorum için giriş yapın.</p>`}`);
     root.style.zIndex = Z.modal;
 
     const renderEksiText = value => {
@@ -420,14 +440,9 @@
     };
 
     const load = async () => {
-      const params = new URLSearchParams();
-      if (movieData?.original_title) params.set("original_title", movieData.original_title);
-      if (movieData?.title) params.set("title", movieData.title);
-      if (movieData?.release_date) params.set("release_date", movieData.release_date);
-      const suffix = params.toString() ? `?${params.toString()}` : "";
       const [userResult, eksiResult] = await Promise.allSettled([
         ui.API(`/social/comments/${encodeURIComponent(movieId)}`),
-        ui.API(`/eksi/reviews/${encodeURIComponent(movieId)}${suffix}`)
+        loadEksiReviews(movieId, movieData, false)
       ]);
       const listEl = root.querySelector("#uui-comments-list");
       if (!listEl) return;
@@ -435,6 +450,7 @@
       let eksiHtml = `<section class="eksi-review-source" style="margin-bottom:16px;"><h3 style="font-size:1rem;margin:0 0 10px;">${ui.esc(tr("Ekşi Sözlük"))}</h3>`;
       if (eksiResult.status === "fulfilled") {
         const data = eksiResult.value || {};
+        if ((Array.isArray(data.reviews) && data.reviews.length) || data.found) markEksiAvailable(movieId);
         const reviews = Array.isArray(data.reviews) ? data.reviews : [];
         if (reviews.length) {
           eksiHtml += reviews.map(entry => `<article class="eksi-review-entry" style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;margin-bottom:8px;">
@@ -470,6 +486,7 @@
       }
       listEl.innerHTML = eksiHtml + userHtml + "</section>";
     };
+    root.querySelector("#uui-eksi-refresh")?.addEventListener("click", async event => { const button = event.currentTarget; button.disabled = true; try { await loadEksiReviews(movieId, movieData, true); await load(); } catch (error) { alert(error.message || "Ekşi yorumları yenilenemedi."); } finally { button.disabled = false; } });
     root.querySelector("#uui-comment-submit")?.addEventListener("click", async () => { try { await ui.API(`/social/comments/${encodeURIComponent(movieId)}`, { method: "POST", body: { content: root.querySelector("#uui-comment-input").value } }); root.querySelector("#uui-comment-input").value = ""; } catch (e) { alert(e.message); } });
     load();
   }
@@ -578,6 +595,7 @@
   window.UserUI.showVoteModal = showSuggestionModal;
   window.UserUI.showSuggestionModal = showSuggestionModal;
   window.UserUI.showCommentsModal = showCommentsModal;
+  window.UserUI.loadEksiReviews = async (movieId, movie, force = false) => { const data = await loadEksiReviews(movieId, movie, force); if ((Array.isArray(data?.reviews) && data.reviews.length) || data?.found) markEksiAvailable(movieId); return data; };
   window.UserUI.showRatingDistribution = showRatingDistribution;
   window.UserUI.showRatingUsers = showRatingUsers;
   window.UserUI.decorateCard = decorateCard;

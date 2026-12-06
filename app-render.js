@@ -462,6 +462,7 @@ function bindFilmCardEvents(container) {
       if (isOpen && previousDetailState?.status !== "error") { detEl.classList.remove("open"); btn.textContent = "Daha fazla"; return; }
       detEl.classList.add("open"); btn.textContent = "Daha az";
       const movieId = card.dataset.movieId; const movie = ARTICLE_MOVIE.get(card);
+      if (movie && window.UserUI?.loadEksiReviews) window.UserUI.loadEksiReviews(movieId, movie, false).catch(error => console.warn("Ekşi yorumları:", error.message));
       if (!movie) { detEl.insertAdjacentHTML("beforeend", `<p class="detail-error">Film verisi bulunamadı; kartı yenileyin.</p>`); return; }
       if (previousDetailState?.status === "loading" || previousDetailState?.status === "loaded") return;
       detEl.querySelectorAll(".detail-error").forEach(el => el.remove());
@@ -630,6 +631,7 @@ async function refreshMovie(cardEl, forceAll = true) {
   const filters = window.__lastFilters || {};
   const data = await runResearch([movie], filters, { refresh: true, forceAll: true });
   const updated = data[0];
+  if (updated && window.UserUI?.loadEksiReviews) window.UserUI.loadEksiReviews(updated.id || movie.id, updated, true).catch(error => console.warn("Ekşi yenileme:", error.message));
   if (!updated || !cardEl) { alert("Yenileme sonuç döndürmedi."); return; }
   const mergeRefreshEvidence = (oldValue, newValue, path = "") => {
     if (newValue === null || newValue === undefined || newValue === "") return oldValue;

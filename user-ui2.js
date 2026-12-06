@@ -38,7 +38,9 @@
     const digest = await crypto.subtle.digest("SHA-256", buffer);
     const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
     const text = new TextDecoder("utf-8").decode(buffer);
-    return { hash, rows: parseCSVRecords(text) };
+    const rows = parseCSVRecords(text);
+    const headers = rows.length ? Object.keys(rows[0]) : [];
+    return { hash, headers, rows };
   }
   function csvValue(row, names) {
     const wanted = new Set(names.map(x => x.toLowerCase()));
