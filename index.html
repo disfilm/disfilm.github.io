@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#111827">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Film keşif motoru — gelişmiş filtrelerle film arayın.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'unsafe-hashes' 'sha256-kujQV68mP6+g1TkjOnVvO1f95g6Xpo4xB5WzC9bqrxE=' 'sha256-pwQduWxX3Cm7lLbQmAos7n73RLP4QrsCDFejmsBdZ78='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' blob: https://image.tmdb.org https://www.themoviedb.org https://upload.wikimedia.org https://thumb.wikimedia.org https://commons.wikimedia.org https://static.opensubtitles.org https://subsource.net https://www.tavily.com https://m.media-amazon.com https://ia.media-imdb.com https://flagcdn.com data:; connect-src 'self' https://*.vercel.app https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; font-src 'self' https://fonts.gstatic.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'unsafe-hashes' 'sha256-kujQV68mP6+g1TkjOnVvO1f95g6Xpo4xB5WzC9bqrxE=' 'sha256-pwQduWxX3Cm7lLbQmAos7n73RLP4QrsCDFejmsBdZ78='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' blob: https://image.tmdb.org https://www.themoviedb.org https://upload.wikimedia.org https://thumb.wikimedia.org https://commons.wikimedia.org https://static.opensubtitles.org https://subsource.net https://www.tavily.com https://m.media-amazon.com https://ia.media-imdb.com https://flagcdn.com data:; connect-src 'self' https://*.vercel.app https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com https://eksisozluk.com; font-src 'self' https://fonts.gstatic.com; base-uri 'none'; form-action 'none'">
 
 <title>disfilm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cinzel+Decorative:wght@700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=EB+Garamond:wght@500;700&family=Forum&family=Inter:wght@400;500;600;700&family=Lora:wght@400;500;600&family=Marcellus&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;500;700&family=Montserrat:wght@400;500;700&family=Nunito:wght@400;700;900&family=Plus+Jakarta+Sans:wght@400;600;700&family=PT+Sans:wght@400;700&family=Amiri:wght@400;700&family=Cinzel+Decorative:wght@700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=EB+Garamond:wght@500;700&family=Forum&family=Inter:wght@400;500;600;700&family=Lora:wght@400;500;600&family=Marcellus&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css?v=20261206-1">
 </head>
 <body>
@@ -41,8 +41,8 @@
     <div class="score-field"><label for="imdbMax">IMDb puanı (en çok)</label><input type="number" id="imdbMax" min="0" max="10" step="0.1" value="10"></div>
     <div class="score-field"><label for="imdbVotesMin">IMDb en az oy sayısı</label><input type="number" id="imdbVotesMin" min="0" step="10" value="" placeholder="100"></div>
     <div class="score-field"><label for="tmdbVotesMin">TMDB en az oy sayısı</label><input type="number" id="tmdbVotesMin" min="0" step="100" value="0"></div>
-    <div class="score-field"><label for="tmdbMin">TMDB puanı (en az)</label><input type="number" id="tmdbMin" min="0" max="10" step="0.1" value="0"></div>
-    <div class="score-field"><label for="tmdbMax">TMDB puanı (en çok)</label><input type="number" id="tmdbMax" min="0" max="10" step="0.1" value="10"></div>
+    <div class="score-field"><label for="tmdbMin">TMDB puanı (en az)</label><input type="number" id="tmdbMin" min="0" max="100" step="1" value="0"></div>
+    <div class="score-field"><label for="tmdbMax">TMDB puanı (en çok)</label><input type="number" id="tmdbMax" min="0" max="100" step="1" value="100"></div>
     <div class="score-field"><label for="yearMin">Film yılı (en erken)</label><input type="number" id="yearMin" min="1870" max="2070" step="1" placeholder="1870"></div>
     <div class="score-field"><label for="yearMax">Film yılı (en geç)</label><input type="number" id="yearMax" min="1870" max="2070" step="1" placeholder="2070"></div>
     <div class="score-field"><label for="runtimeMin">Film süresi (en düşük dk)</label><input type="number" id="runtimeMin" min="0" step="1" placeholder="0"></div>

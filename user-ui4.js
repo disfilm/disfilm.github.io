@@ -469,7 +469,11 @@
         if (Number(data.remainingEntries) > 0 && data.continuationUrl) {
           eksiHtml += `<p style="font-size:.82rem;margin:10px 0;"><a href="${ui.esc(data.continuationUrl)}" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;text-decoration:underline;">${ui.esc(tr("Kalan"))} ${Number(data.remainingEntries).toLocaleString()} ${ui.esc(tr("entry'yi görmek için Ekşi Sözlük'te devam et"))} ↗</a></p>`;
         }
-        if (data.topicUrl) eksiHtml += `<p style="font-size:.82rem;margin:7px 0 0;"><a href="${ui.esc(data.topicUrl)}" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;text-decoration:underline;">${ui.esc(tr("Başlığın tamamını Ekşi Sözlük'te görüntüle"))} ↗</a></p>`;
+        if (data.topicUrl) {
+          let safeTopicUrl = "";
+          try { const parsed = new URL(data.topicUrl); if (parsed.origin === "https://eksisozluk.com") safeTopicUrl = parsed.href; } catch {}
+          if (safeTopicUrl) eksiHtml += `<div class="eksi-topic-embed"><p class="eksi-topic-fallback">${ui.esc(tr("Site iframe gösterimini engellerse başlığı yeni sekmede açabilirsiniz."))}</p><iframe title="Ekşi Sözlük film başlığı" loading="lazy" referrerpolicy="no-referrer" src="${ui.esc(safeTopicUrl)}"></iframe><p style="font-size:.82rem;margin:7px 0 0;"><a href="${ui.esc(safeTopicUrl)}" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;text-decoration:underline;">${ui.esc(tr("Başlığın tamamını Ekşi Sözlük'te görüntüle"))} ↗</a></p></div>`;
+        }
       } else {
         eksiHtml += `<p style="color:#9ca3af;font-size:.83rem;">${ui.esc(tr("Ekşi Sözlük yorumları şu anda alınamadı."))}</p>`;
       }

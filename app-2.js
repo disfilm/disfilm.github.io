@@ -92,7 +92,7 @@ function describeActiveFilters(filters) {
   }
   const ranges = [
     ["yearMin","yearMax","Yıl",null,null], ["imdbMin","imdbMax","IMDb puanı",0,10],
-    ["tmdbMin","tmdbMax","TMDB puanı",0,10], ["runtimeMin","runtimeMax","Süre (dk)",null,null],
+    ["tmdbMin","tmdbMax","TMDB puanı",0,100], ["runtimeMin","runtimeMax","Süre (dk)",null,null],
     ["tomatometerMin","tomatometerMax","Tomatometer",null,null], ["popcornmeterMin","popcornmeterMax","Popcornmeter",null,null],
     ["metascoreMin","metascoreMax","Metascore",null,null], ["user_scoreMin","user_scoreMax","Metacritic User Score",null,null],
     ["actorCountMin","actorCountMax","Oyuncu sayısı",null,null], ["revenueMin","revenueMax","Hasılat",null,null],
@@ -475,7 +475,7 @@ function clearAllFilters() {
   searchAbort?.abort(); searchAbort = null;
   document.querySelectorAll("[data-ms]").forEach(root => { const st = MS_STATE.get(root); if (st) { st.selected.clear(); st.freeText = []; } const chips = root.querySelector(".ms-chips"); if (chips) chips.innerHTML = ""; const opts = root.querySelector(".ms-options"); if (opts) opts.innerHTML = ""; const sel = root.querySelector(".ms-select-all"); if (sel) { sel.dataset.state = ""; sel.textContent = "Tümünü seç"; } const conf = root.querySelector(".ms-conflict"); if (conf) conf.checked = false; const langOnly = root.querySelector(".ms-lang-only"); if (langOnly) langOnly.checked = false; const panel = root.querySelector(".ms-panel"); if (panel) panel.classList.remove("open"); const arrow = root.querySelector(".ms-arrow"); if (arrow) { arrow.classList.remove("open"); arrow.setAttribute("aria-expanded", "false"); } const inp = root.querySelector(".ms-input"); if (inp) inp.value = ""; });
   for (const id of ["imdbMin","tmdbMin","tmdbVotesMin","imdbVotesMin"]) { const el = document.getElementById(id); if (el) el.value = "0"; }
-  for (const id of ["imdbMax","tmdbMax"]) { const el = document.getElementById(id); if (el) el.value = "10"; }
+  const imdbMaxEl = document.getElementById("imdbMax"); if (imdbMaxEl) imdbMaxEl.value = "10"; const tmdbMaxEl = document.getElementById("tmdbMax"); if (tmdbMaxEl) tmdbMaxEl.value = "100";
   const ivEl = document.getElementById("imdbVotesMin"); if (ivEl) ivEl.value = "";
   for (const id of ["yearMin","yearMax","runtimeMin","runtimeMax","locationMin","locationMax","charMainMin","charMainMax","charSuppMin","charSuppMax","charExtraMin","charExtraMax","metascoreMin","metascoreMax","tomatometerMin","tomatometerMax","popcornmeterMin","popcornmeterMax","user_scoreMin","user_scoreMax","actorCountMin","actorCountMax","revenueMin","revenueMax","budgetMin","budgetMax"]) { const el = document.getElementById(id); if (el) el.value = ""; }
   for (const id of ["dayRatio","outdoorRatio","dialogueDensity"]) { const el = document.getElementById(id); if (el) { el.value = "50"; el.disabled = true; } }

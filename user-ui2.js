@@ -32,6 +32,178 @@
     const headers = rows.shift().map((v, i) => String(v || "").trim().replace(/^\uFEFF/, "") || `column_${i + 1}`);
     return rows.map(cols => Object.fromEntries(headers.map((h, i) => [h, String(cols[i] ?? "").trim()])));
   }
+  function createCSVStreamParser() {
+    let row = [], field = "", quoted = false, quotePending = false, skipLF = false;
+    const emit = callback => { row.push(field); callback(row); row = []; field = ""; };
+    return {
+      push(text, callback, final = false) {
+        for (let i = 0; i < text.length; i++) {
+          const c = text[i];
+          if (skipLF) { skipLF = false; if (c === "\n") continue; }
+          if (quotePending) {
+            quotePending = false;
+            if (c === '"') { field += '"'; quoted = true; continue; }
+            quoted = false;
+          }
+          if (quoted) {
+            if (c === '"') quotePending = true;
+            else field += c;
+          } else if (c === '"' && field === "") quoted = true;
+          else if (c === ",") { row.push(field); field = ""; }
+          else if (c === "\n" || c === "\r") { emit(callback); if (c === "\r") skipLF = true; }
+          else field += c;
+        }
+        if (final) {
+          if (quotePending) { quotePending = false; quoted = false; }
+          if (quoted) throw new Error("CSV içinde kapanmamış çift tırnak var.");
+          if (field !== "" || row.length) emit(callback);
+        }
+      }
+    };
+  }
+  function csvObject(headers, cells) {
+    return Object.fromEntries(headers.map((header, index) => [header, String(cells[index] ?? "").trim()]));
+  }
+  async function readCSVHeader(file) {
+    const limit = Math.min(Number(file.size || 0), 1024 * 1024);
+    const buffer = await file.slice(0, limit).arrayBuffer();
+    const text = new TextDecoder("utf-8").decode(buffer).replace(/^\uFEFF/, "");
+    const parser = createCSVStreamParser();
+    let header = null;
+    parser.push(text, cells => { if (!header) header = cells; });
+    if (!header) parser.push("", cells => { if (!header) header = cells; }, true);
+    if (!header) throw new Error("CSV başlık satırı ilk 1 MB içinde tamamlanamadı.");
+    return header.map((value, index) => String(value || "").trim().replace(/^\uFEFF/, "") || `column_${index + 1}`);
+  }
+  async function scanAdminCSVFile(file) {
+    if (!crypto?.subtle) throw new Error("Bu tarayıcı SHA-256 dosya doğrulamasını desteklemiyor.");
+    let headers = null, totalRows = 0;
+    const parser = createCSVStreamParser();
+    const reader = file.stream().getReader();
+    const decoder = new TextDecoder("utf-8");
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        parser.push(decoder.decode(value, { stream: true }), cells => {
+          if (!headers) headers = cells.map((v, i) => String(v || "").trim().replace(/^\uFEFF/, "") || `column_${i + 1}`);
+          else if (cells.some(v => String(v).trim() !== "")) totalRows++;
+        });
+      }
+      parser.push(decoder.decode(), cells => {
+        if (!headers) headers = cells.map((v, i) => String(v || "").trim().replace(/^\uFEFF/, "") || `column_${i + 1}`);
+        else if (cells.some(v => String(v).trim() !== "")) totalRows++;
+      }, true);
+    } finally { try { reader.releaseLock(); } catch {} }
+    if (!headers?.length) throw new Error("CSV başlık satırı bulunamadı.");
+    const partSize = 4 * 1024 * 1024;
+    const digests = [];
+    for (let offset = 0; offset < file.size; offset += partSize) {
+      const part = await file.slice(offset, Math.min(file.size, offset + partSize)).arrayBuffer();
+      digests.push(new Uint8Array(await crypto.subtle.digest("SHA-256", part)));
+    }
+    let hashBytes;
+    if (file.size <= partSize && digests.length === 1) hashBytes = digests[0];
+    else {
+      const joined = new Uint8Array(digests.length * 32 + 8);
+      digests.forEach((digest, i) => joined.set(digest, i * 32));
+      const sizeView = new DataView(joined.buffer); sizeView.setBigUint64(joined.length - 8, BigInt(file.size));
+      hashBytes = new Uint8Array(await crypto.subtle.digest("SHA-256", joined));
+    }
+    const hash = Array.from(hashBytes, b => b.toString(16).padStart(2, "0")).join("");
+    return { hash, headers, totalRows };
+  }
+  async function* iterateAdminCSVRows(file) {
+    const parser = createCSVStreamParser();
+    const reader = file.stream().getReader();
+    const decoder = new TextDecoder("utf-8");
+    let headers = null;
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        const records = [];
+        if (done) {
+          parser.push(decoder.decode(), cells => records.push(cells), true);
+        } else {
+          parser.push(decoder.decode(value, { stream: true }), cells => records.push(cells));
+        }
+        for (const cells of records) {
+          if (!headers) { headers = cells.map((v, i) => String(v || "").trim().replace(/^\uFEFF/, "") || `column_${i + 1}`); continue; }
+          if (cells.some(v => String(v).trim() !== "")) yield csvObject(headers, cells);
+        }
+        if (done) break;
+      }
+    } finally { try { reader.releaseLock(); } catch {} }
+  }
+  function base64ToBytes(value) {
+    const binary = atob(String(value || ""));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  }
+  async function* remoteCSVBytes(fetchRange, size, rangeSize) {
+    for (let offset = 0; offset < size; offset += rangeSize) {
+      const end = Math.min(size - 1, offset + rangeSize - 1);
+      const response = await fetchRange(offset, end);
+      if (Number(response.start) !== offset || Number(response.end) < offset || Number(response.end) > end) throw new Error("Uzak CSV parça imleci tutarsız.");
+      yield base64ToBytes(response.dataBase64);
+    }
+  }
+  async function readRemoteCSVHeader(fetchRange, size, rangeSize) {
+    const end = Math.min(size - 1, rangeSize - 1);
+    const response = await fetchRange(0, end);
+    const bytes = base64ToBytes(response.dataBase64);
+    const parser = createCSVStreamParser();
+    const text = new TextDecoder("utf-8").decode(bytes).replace(/^\uFEFF/, "");
+    let header = null;
+    parser.push(text, cells => { if (!header) header = cells; });
+    if (!header) throw new Error("Uzak CSV başlık satırı ilk aktarım aralığında tamamlanamadı.");
+    return header.map((value, index) => String(value || "").trim().replace(/^\uFEFF/, "") || `column_${index + 1}`);
+  }
+  async function scanRemoteCSV(fetchRange, size, rangeSize, identity = "", version = "") {
+    if (!crypto?.subtle) throw new Error("Bu tarayıcı SHA-256 dosya doğrulamasını desteklemiyor.");
+    const parser = createCSVStreamParser(), decoder = new TextDecoder("utf-8");
+    let headers = null, totalRows = 0;
+    const digests = [];
+    for await (const bytes of remoteCSVBytes(fetchRange, size, rangeSize)) {
+      digests.push(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
+      parser.push(decoder.decode(bytes, { stream: true }), cells => {
+        if (!headers) headers = cells.map((v, i) => String(v || "").trim().replace(/^\uFEFF/, "") || `column_${i + 1}`);
+        else if (cells.some(v => String(v).trim() !== "")) totalRows++;
+      });
+    }
+    parser.push(decoder.decode(), cells => {
+      if (!headers) headers = cells.map((v, i) => String(v || "").trim().replace(/^\uFEFF/, "") || `column_${i + 1}`);
+      else if (cells.some(v => String(v).trim() !== "")) totalRows++;
+    }, true);
+    if (!headers?.length) throw new Error("Uzak CSV başlık satırı bulunamadı.");
+    const joined = new Uint8Array(digests.length * 32 + 8);
+    digests.forEach((digest, i) => joined.set(digest, i * 32));
+    new DataView(joined.buffer).setBigUint64(joined.length - 8, BigInt(size));
+    const contentHashBytes = new Uint8Array(await crypto.subtle.digest("SHA-256", joined));
+    const contentHash = Array.from(contentHashBytes, b => b.toString(16).padStart(2, "0")).join("");
+    const fingerprintBytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${contentHash}:${identity}:${version}`)));
+    const hash = Array.from(fingerprintBytes, b => b.toString(16).padStart(2, "0")).join("");
+    return { hash, headers, totalRows };
+  }
+  async function* iterateRemoteCSVRows(fetchRange, size, rangeSize) {
+    const parser = createCSVStreamParser(), decoder = new TextDecoder("utf-8");
+    let headers = null;
+    for await (const bytes of remoteCSVBytes(fetchRange, size, rangeSize)) {
+      const records = [];
+      parser.push(decoder.decode(bytes, { stream: true }), cells => records.push(cells));
+      for (const cells of records) {
+        if (!headers) { headers = cells.map((v, i) => String(v || "").trim().replace(/^\uFEFF/, "") || `column_${i + 1}`); continue; }
+        if (cells.some(v => String(v).trim() !== "")) yield csvObject(headers, cells);
+      }
+    }
+    const records = [];
+    parser.push(decoder.decode(), cells => records.push(cells), true);
+    for (const cells of records) {
+      if (!headers) { headers = cells.map((v, i) => String(v || "").trim().replace(/^\uFEFF/, "") || `column_${i + 1}`); continue; }
+      if (cells.some(v => String(v).trim() !== "")) yield csvObject(headers, cells);
+    }
+  }
   async function readCSVFile(file) {
     if (!crypto?.subtle) throw new Error("Bu tarayıcı SHA-256 dosya doğrulamasını desteklemiyor.");
     const buffer = await file.arrayBuffer();
@@ -142,7 +314,7 @@
         const totalPages = Math.max(1, Math.ceil(total / pageSize));
         const refreshAllowed = canRefreshCards(me);
         const btnStyle = (active) => `padding:4px 10px;font-size:0.7rem;border-radius:20px;border:1px solid ${active ? "#60a5fa" : "#374151"};background:${active ? "rgba(96,165,250,0.2)" : "transparent"};color:${active ? "#60a5fa" : "#9ca3af"};cursor:pointer;`;
-        view.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;"><div style="color:#f3f4f6;font-size:0.82rem;">Toplam <strong>${total}</strong> film</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><button type="button" id="uui-sort-year" style="${btnStyle(currentSort === "year")}">Yıla göre</button><button type="button" id="uui-sort-imdb" style="${btnStyle(currentSort === "imdb")}">IMDb'ye göre</button><button type="button" id="uui-sort-user" style="${btnStyle(currentSort === "user")}">Kendi puanıma göre</button><label style="display:flex;align-items:center;gap:6px;color:#9ca3af;font-size:.78rem;">Sayfa başına<select id="uui-page-size" style="background:#111827;color:#f3f4f6;border:1px solid #374151;border-radius:5px;padding:5px;"><option value="10">10</option><option value="20">20</option><option value="30">30</option><option value="40">40</option><option value="50">50</option><option value="60">60</option><option value="70">70</option><option value="80">80</option><option value="90">90</option><option value="100">100</option></select></label><button type="button" id="uui-list-clear" style="${ui.btnSecondary}color:#f87171;border-color:#f87171;">Bu listeyi sıfırla</button>${refreshAllowed && items.some(it => it.needs_card && it.imdb_id) ? `<button type="button" id="uui-refresh-all" style="${ui.btnSecondary}color:#fbbf24;border-color:#fbbf24;">↻ Tüm Kartları Oluştur</button>` : ""}</div></div><div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;"><input type="file" id="uui-csv-${currentTab}" accept=".csv,text/csv" style="font-size:0.8rem;"><span style="color:#9ca3af;font-size:0.75rem;">CSV aktar (aynı dosya yeniden seçilirse kaldığı yerden devam eder)</span></div><div id="uui-csv-progress" style="margin:8px 0 12px;"></div><div id="uui-list-items"></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px;"><button type="button" id="uui-prev" ${currentPage <= 1 ? "disabled" : ""} style="${ui.btnSecondary}">← Önceki</button><span style="color:#9ca3af;font-size:0.8rem;">Sayfa ${currentPage} / ${totalPages}</span><button type="button" id="uui-next" ${currentPage >= totalPages ? "disabled" : ""} style="${ui.btnSecondary}">Sonraki →</button></div>`;
+        view.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;"><div style="color:#f3f4f6;font-size:0.82rem;">Toplam <strong>${total}</strong> film</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><button type="button" id="uui-sort-year" style="${btnStyle(currentSort === "year")}">Yıla göre</button><button type="button" id="uui-sort-imdb" style="${btnStyle(currentSort === "imdb")}">IMDb'ye göre</button><button type="button" id="uui-sort-user" style="${btnStyle(currentSort === "user")}">Kendi puanıma göre</button><label style="display:flex;align-items:center;gap:6px;color:#9ca3af;font-size:.78rem;">Sayfa başına<select id="uui-page-size" style="background:#111827;color:#f3f4f6;border:1px solid #374151;border-radius:5px;padding:5px;"><option value="10">10</option><option value="20">20</option><option value="30">30</option><option value="40">40</option><option value="50">50</option><option value="60">60</option><option value="70">70</option><option value="80">80</option><option value="90">90</option><option value="100">100</option></select></label><button type="button" id="uui-list-clear" style="${ui.btnSecondary}color:#f87171;border-color:#f87171;">Bu listeyi sıfırla</button>${refreshAllowed && items.some(it => it.needs_card && it.imdb_id) ? `<button type="button" id="uui-refresh-all" style="${ui.btnSecondary}color:#fbbf24;border-color:#fbbf24;">↻ Tüm Kartları Oluştur</button>` : ""}</div></div><div style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;"><input type="file" id="uui-csv-${currentTab}" class="disfilm-file-picker" accept=".csv,text/csv"><span style="color:#9ca3af;font-size:0.75rem;">CSV aktar (aynı dosya yeniden seçilirse kaldığı yerden devam eder)</span></div><div id="uui-csv-progress" style="margin:8px 0 12px;"></div><div id="uui-list-items"></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px;"><button type="button" id="uui-prev" ${currentPage <= 1 ? "disabled" : ""} style="${ui.btnSecondary}">← Önceki</button><span style="color:#9ca3af;font-size:0.8rem;">Sayfa ${currentPage} / ${totalPages}</span><button type="button" id="uui-next" ${currentPage >= totalPages ? "disabled" : ""} style="${ui.btnSecondary}">Sonraki →</button></div>`;
         const listEl = view.querySelector("#uui-list-items");
         if (!items.length) { listEl.innerHTML = `<p style="color:#9ca3af;font-size:0.85rem;">Bu listede henüz film yok.</p>`; }
         else {
@@ -331,6 +503,12 @@
     applyMarkStyle,
     refreshSearchCardInPlace,
     readCSVFile,
+    readCSVHeader,
+    scanAdminCSVFile,
+    iterateAdminCSVRows,
+    readRemoteCSVHeader,
+    scanRemoteCSV,
+    iterateRemoteCSVRows,
     parseCSVRecords,
     csvValue
   };

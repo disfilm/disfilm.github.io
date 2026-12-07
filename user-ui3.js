@@ -420,16 +420,23 @@
         });
         await loadTasks();
       } else if (activeTab === "hf-import") {
-        view.innerHTML = `<div style="color:#9ca3af;font-size:0.85rem;margin-bottom:10px;">CSV dosyası otomatik olarak parçalara ayrılır. Toplam satır sayısı için sabit bir uygulama sınırı yoktur; her parça 1–10.000 satır olabilir. Oturum bilgisi kaydedilir; devam etmek için aynı dosyayı yeniden seçin.</div><div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;margin-bottom:10px;"><strong style="color:#e5e7eb;">Beklenen CSV sütunları</strong><div style="font-size:.78rem;color:#cbd5e1;margin-top:5px;line-height:1.6;">Const / imdb_id / IMDb ID · TMDB ID / tmdb_id · Original Title / title_original / original_title · Title / title_tr · Year / year · Runtime / Runtime (mins) / Duration · Imdb Rating / IMDb Rating / imdb_rating · Num Votes / imdb_votes · Genres / genres · Directors / directors</div><div style="font-size:.75rem;color:#fbbf24;margin-top:6px;">Sütun adları büyük-küçük harf farkı dışında birebir eşleşmelidir. Benzer ama farklı yazılmış adlar otomatik eşleştirilmez.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;"><input type="file" id="hf-file" accept=".csv,text/csv" style="font-size:.8rem;color:#e5e7eb;"><label style="font-size:.72rem;color:#9ca3af;display:flex;align-items:center;gap:4px;" title="1–10.000 satır; yeni değer sonraki parçadan itibaren uygulanır">Parça satırı (1–10.000) <input id="hf-chunk-size" type="number" min="1" max="10000" step="1" value="100" style="width:86px;${ui.inputStyle}"></label></div><div id="hf-file-progress" style="margin-bottom:12px;"></div><div id="hf-saved-sessions" style="margin-bottom:12px;color:#9ca3af;font-size:.78rem;">Kayıtlı aktarım oturumları yükleniyor...</div><div style="border-top:1px solid #374151;padding-top:10px;margin-top:8px;color:#9ca3af;font-size:.8rem;">Eski Colab / Hugging Face chunk aktarımı</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;"><input id="hf-dataset" placeholder="source_dataset (ör. film_test_candidate7.csv)" style="${ui.inputStyle}"><input id="hf-revision" placeholder="source_revision (commit SHA, opsiyonel)" style="${ui.inputStyle}"><input id="hf-chunks" type="number" min="1" placeholder="Toplam chunk sayısı" style="${ui.inputStyle}"><input id="hf-rows" type="number" min="1" placeholder="Toplam satır (opsiyonel)" style="${ui.inputStyle}"></div><button type="button" id="hf-start" style="${ui.btnStyle}margin-bottom:10px;">Yeni Import Başlat</button><div id="hf-status" style="font-size:0.8rem;color:#9ca3af;">Yükleniyor...</div>`;
+        view.innerHTML = `<div style="color:#9ca3af;font-size:0.85rem;margin-bottom:10px;">CSV dosyası otomatik olarak parçalara ayrılır. Toplam satır sayısı için sabit bir uygulama sınırı yoktur; her parça 1–10.000 satır olabilir. Oturum bilgisi kaydedilir; devam etmek için aynı dosyayı yeniden seçin.</div><div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;margin-bottom:10px;"><strong style="color:#e5e7eb;">Beklenen CSV sütunları</strong><div id="hf-expected-columns" style="font-size:.78rem;color:#cbd5e1;margin-top:5px;line-height:1.6;">Merkezi ayar şeması yükleniyor...</div><div style="font-size:.75rem;color:#fbbf24;margin-top:6px;">Sütun adları büyük-küçük harf dahil birebir eşleşmelidir. Benzer ama farklı yazılmış adlar otomatik eşleştirilmez.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;"><input type="file" id="hf-file" class="disfilm-file-picker" accept=".csv,text/csv"><label style="font-size:.72rem;color:#9ca3af;display:flex;align-items:center;gap:4px;" title="1–10.000 satır; yeni değer sonraki parçadan itibaren uygulanır">Parça satırı (1–10.000) <input id="hf-chunk-size" type="number" min="1" max="10000" step="1" value="100" style="width:86px;${ui.inputStyle}"></label></div><div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;margin:10px 0;"><strong style="color:#e5e7eb;font-size:.82rem;">Uzak URL / Hugging Face CSV aktarımı</strong><input id="hf-remote-url" type="url" placeholder="https://huggingface.co/VefaEser/film-kesif-data/blob/main/....csv" style="${ui.inputStyle};width:100%;margin:8px 0;"><div id="hf-remote-auth-fields" style="display:flex;gap:8px;flex-wrap:wrap;"><select id="hf-remote-auth" style="${ui.inputStyle};max-width:140px;"><option value="none">Kimlik doğrulama yok</option><option value="basic">Basic Auth</option><option value="bearer">Bearer token</option></select><input id="hf-remote-user" placeholder="Kullanıcı adı" style="${ui.inputStyle};flex:1;min-width:120px;"><input id="hf-remote-pass" type="password" placeholder="Parola" style="${ui.inputStyle};flex:1;min-width:120px;"><input id="hf-remote-token" type="password" placeholder="Bearer token" style="${ui.inputStyle};flex:1;min-width:120px;"></div><button type="button" id="hf-remote-load" style="${ui.btnStyle};margin-top:8px;">URL'yi incele ve aktar</button><div id="hf-remote-status" style="font-size:.75rem;color:#9ca3af;margin-top:6px;">Hugging Face public depolarında token gerekmez; private depo için Vercel HF_TOKEN kullanılır.</div></div><div id="hf-file-progress" style="margin-bottom:12px;"></div><div id="hf-saved-sessions" style="margin-bottom:12px;color:#9ca3af;font-size:.78rem;">Kayıtlı aktarım oturumları yükleniyor...</div><div style="border-top:1px solid #374151;padding-top:10px;margin-top:8px;color:#9ca3af;font-size:.8rem;">Eski Colab / Hugging Face chunk aktarımı</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;"><input id="hf-dataset" placeholder="source_dataset (ör. film_test_candidate7.csv)" style="${ui.inputStyle}"><input id="hf-revision" placeholder="source_revision (commit SHA, opsiyonel)" style="${ui.inputStyle}"><input id="hf-chunks" type="number" min="1" step="1" required placeholder="Toplam chunk sayısı" style="${ui.inputStyle}"><input id="hf-rows" type="number" min="1" placeholder="Toplam satır (opsiyonel)" style="${ui.inputStyle}"></div><input id="hf-headers" type="text" placeholder="CSV başlıkları (virgülle ayrılmış; Colab ilk satırını buraya yapıştırın)" style="${ui.inputStyle};width:100%;margin:0 0 8px;"><button type="button" id="hf-start" style="${ui.btnStyle}margin-bottom:10px;">Yeni Import Başlat</button><div id="hf-status" style="font-size:0.8rem;color:#9ca3af;">Yükleniyor...</div>`;
         const fileInput = view.querySelector("#hf-file");
         const fileProgress = view.querySelector("#hf-file-progress");
-        fileInput?.addEventListener("change", async (event) => {
-          const file = event.target.files?.[0]; if (!file) return;
-          let parsed, session, running = false, stopRequested = false, cancelRequested = false, wakeRetryWait = null;
+        let cachedAdminCsvSchema = null;
+        const expectedColumnsEl = view.querySelector("#hf-expected-columns");
+        ui.API("/admin/hf-import/schema").then(result => {
+          cachedAdminCsvSchema = result;
+          const fields = result.schema?.fields || [];
+          if (expectedColumnsEl) expectedColumnsEl.innerHTML = fields.map(field => `<div><strong>${ui.esc(field.key)}</strong> <span style="color:#9ca3af;">(${ui.esc((field.headers || []).join(" / "))})</span> → ${ui.esc(field.target || field.key)} · ${ui.esc(field.converter || field.type || "text")} — ${ui.esc(field.description || "")}</div>`).join("");
+        }).catch(error => { if (expectedColumnsEl) expectedColumnsEl.textContent = `Şema yüklenemedi: ${error.message}`; });
+        const startAdminCsvImport = async source => {
+          const name = source.name, size = source.size;
+          let parsed, session, schemaResult = null, running = false, stopRequested = false, cancelRequested = false, wakeRetryWait = null;
           const draw = (state, note = "") => {
-            const done = Number(state?.next_row || 0), total = Number(state?.total_rows || parsed?.rows.length || 0);
+            const done = Number(state?.next_row || 0), total = Number(state?.total_rows || parsed?.totalRows || 0);
             const pct = total ? Math.min(100, Math.floor(done * 100 / total)) : 0;
-            fileProgress.innerHTML = `<div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;color:#e5e7eb;font-size:.78rem;"><div style="display:flex;justify-content:space-between;gap:8px;"><strong>${ui.esc(file.name)}</strong><span>${pct}%</span></div><div style="height:8px;background:#374151;border-radius:8px;overflow:hidden;margin:8px 0;"><div style="height:100%;width:${pct}%;background:#22d3ee;"></div></div><div>İşlenen: ${done.toLocaleString("tr-TR")} / ${total.toLocaleString("tr-TR")} · Global kayda yazılan: ${Number(state?.inserted_rows || 0).toLocaleString("tr-TR")}</div><div style="color:#9ca3af;margin-top:4px;">Durum: ${ui.esc(state?.status || "hazırlanıyor")} ${note}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;"><button type="button" id="hf-file-stop" style="${ui.btnSecondary}" ${state?.status !== "running" ? "disabled" : ""}>Durdur ve kaydet</button><button type="button" id="hf-file-cancel" style="${ui.btnSecondary}color:#f87171;border-color:#f87171;" ${["completed", "cancelled"].includes(state?.status) ? "disabled" : ""}>İptal et</button><button type="button" id="hf-file-resume" style="${ui.btnSecondary}" ${running || ["completed", "cancelled"].includes(state?.status) ? "disabled" : ""}>Hemen devam et</button></div></div>`;
+            fileProgress.innerHTML = `<div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;color:#e5e7eb;font-size:.78rem;"><div style="display:flex;justify-content:space-between;gap:8px;"><strong>${ui.esc(name)}</strong><span>${pct}%</span></div><div style="height:8px;background:#374151;border-radius:8px;overflow:hidden;margin:8px 0;"><div style="height:100%;width:${pct}%;background:#22d3ee;"></div></div><div>Toplam: ${total.toLocaleString("tr-TR")} · Bekleyen: ${Math.max(0,total-done).toLocaleString("tr-TR")} · Başarılı: ${Number(state?.inserted_rows || 0).toLocaleString("tr-TR")} · Atlanan satır: ${Number(state?.skipped_rows || 0).toLocaleString("tr-TR")} · Hatalı alan: ${Number(state?.invalid_fields || 0).toLocaleString("tr-TR")} · Parça hatası: ${state?.error_log ? "1+" : state?.status === "failed" ? "1+" : "0"}</div><div style="color:#9ca3af;margin-top:4px;">Durum: ${ui.esc(state?.status || "hazırlanıyor")} · Otomatik devam: açık · Son başarılı parça: ${state?.last_success_at ? new Date(Number(state.last_success_at)*1000).toLocaleString("tr-TR") : "Henüz yok"} ${note}</div>${state?.error_log ? `<div style="color:#f87171;margin-top:4px;">Son hata: ${ui.esc(state.error_log)}</div>` : ""}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;"><button type="button" id="hf-file-stop" style="${ui.btnSecondary}" ${state?.status !== "running" ? "disabled" : ""}>Durdur ve kaydet</button><button type="button" id="hf-file-cancel" style="${ui.btnSecondary}color:#f87171;border-color:#f87171;" ${["completed", "cancelled"].includes(state?.status) ? "disabled" : ""}>İptal et</button><button type="button" id="hf-file-resume" style="${ui.btnSecondary}" ${running || ["completed", "cancelled"].includes(state?.status) ? "disabled" : ""}>Hemen devam et</button></div></div>`;
             fileProgress.querySelector("#hf-file-stop").onclick = async () => {
               stopRequested = true;
               if (wakeRetryWait) wakeRetryWait();
@@ -451,51 +458,56 @@
             fileProgress.querySelector("#hf-file-resume").onclick = () => run();
           };
           const run = async () => {
-            if (running || !parsed || !session || ["completed", "cancelled"].includes(session.status)) return;
+            if (running || !parsed || !session || ["completed", "cancelled", "failed"].includes(session.status)) return;
             running = true; stopRequested = false; cancelRequested = false;
             try {
               if (session.status !== "running") {
-                const resumed = await ui.API("/admin/hf-import/file/start", { method: "POST", body: { fileHash: parsed.hash, fileName: file.name, fileSize: file.size, totalRows: parsed.rows.length } });
+                const resumed = await ui.API("/admin/hf-import/file/start", { method: "POST", body: { fileHash: parsed.hash, fileName: name, fileSize: size, totalRows: parsed.totalRows, sourceDataset: source.sourceUrlIdentity ? `remote:${source.sourceUrlIdentity}` : name, sourceRevision: source.sourceRevision || null, sourceUrlIdentity: source.sourceUrlIdentity || null, headers: parsed.headers, confirmMatchingOnly: source.confirmMatchingOnly === true } });
                 session = resumed.session;
                 if (session.status === "completed") { draw(session, "Aktarım zaten tamamlanmış."); return; }
               }
-              while (Number(session.next_row) < Number(session.total_rows)) {
-                if (stopRequested || cancelRequested) break;
-                const chunkControl = view.querySelector("#hf-chunk-size");
-                const requestedChunk = Number(chunkControl?.value || 100);
-                const chunkSize = Number.isFinite(requestedChunk) ? Math.max(1, Math.min(10000, Math.floor(requestedChunk))) : 100;
-                if (chunkControl) chunkControl.value = String(chunkSize);
-                const start = Number(session.next_row);
-                let rows = parsed.rows.slice(start, start + chunkSize);
-                if (!rows.length) throw new Error("Devam edilecek satır bulunamadı; dosya satır sayısı uyuşmuyor.");
-                // Vercel'in istek gövdesi sınırına yaklaşmamak için 10.000 satır
-                // sınırına ek olarak JSON parçasını yaklaşık 3,5 MB altında tut.
-                while (rows.length > 1 && new TextEncoder().encode(JSON.stringify({ sessionId: session.id, chunkIndex: start, startRow: start, rows })).byteLength > 3_500_000) rows = rows.slice(0, Math.max(1, Math.floor(rows.length * 0.75)));
-                const chunkPayload = { sessionId: session.id, chunkIndex: start, startRow: start, rows };
+              const chunkControl = view.querySelector("#hf-chunk-size");
+              const requestedChunk = Number(chunkControl?.value || 100);
+              const maxChunkRows = Number(schemaResult?.schema?.maxChunkRows || 10000);
+              const chunkSize = Number.isFinite(requestedChunk) ? Math.max(1, Math.min(maxChunkRows, Math.floor(requestedChunk))) : 100;
+              if (chunkControl) chunkControl.value = String(chunkSize);
+              const resumeAt = Number(session.next_row);
+              let sourceIndex = 0, chunkStart = resumeAt, rows = [];
+              const maxBytes = Number(schemaResult?.schema?.maxChunkBytes || 3500000);
+              const sendRows = async () => {
+                if (!rows.length) return;
+                const chunkPayload = { sessionId: session.id, chunkIndex: chunkStart, startRow: chunkStart, rows, confirmMatchingOnly: source.confirmMatchingOnly === true };
                 let chunkSent = false, lastChunkError = null;
                 for (let attempt = 0; attempt < 6 && !chunkSent; attempt++) {
-                  try {
-                    await ui.API("/admin/hf-import/file/chunk", { method: "POST", body: chunkPayload });
-                    chunkSent = true;
-                  } catch (chunkError) {
+                  try { await ui.API("/admin/hf-import/file/chunk", { method: "POST", body: chunkPayload }); chunkSent = true; }
+                  catch (chunkError) {
                     lastChunkError = chunkError;
                     const networkFailure = /failed to fetch|network|timeout|timed out| bağlantı/i.test(String(chunkError?.message || chunkError));
                     if (!networkFailure || attempt === 5) break;
                     const delay = Math.min(30000, 2000 * (2 ** attempt));
                     draw(session, `Bağlantı hatası; ${Math.ceil(delay / 1000)} saniye sonra aynı parça güvenli biçimde tekrar denenecek (${attempt + 1}/6).`);
-                    await new Promise(resolve => {
-                      const timer = setTimeout(() => { wakeRetryWait = null; resolve(); }, delay);
-                      wakeRetryWait = () => { clearTimeout(timer); wakeRetryWait = null; resolve(); };
-                    });
+                    await new Promise(resolve => { const timer = setTimeout(() => { wakeRetryWait = null; resolve(); }, delay); wakeRetryWait = () => { clearTimeout(timer); wakeRetryWait = null; resolve(); }; });
                     if (stopRequested || cancelRequested) break;
                   }
                 }
-                if (!chunkSent) {
-                  if (stopRequested || cancelRequested) break;
-                  throw lastChunkError || new Error("Parça gönderilemedi; aktarım durduruldu.");
-                }
+                if (!chunkSent) { if (stopRequested || cancelRequested) return; throw lastChunkError || new Error("Parça gönderilemedi; aktarım durduruldu."); }
                 const status = await ui.API(`/admin/hf-import/file/status?id=${encodeURIComponent(session.id)}`);
                 session = status.session; draw(session);
+                chunkStart = Number(session.next_row || 0); rows = [];
+              };
+              for await (const record of source.iterate()) {
+                if (sourceIndex < resumeAt) { sourceIndex++; continue; }
+                if (stopRequested || cancelRequested) break;
+                const candidate = [...rows, { _raw_csv: record }];
+                const candidateBytes = new TextEncoder().encode(JSON.stringify({ sessionId: session.id, chunkIndex: chunkStart, startRow: chunkStart, rows: candidate })).byteLength;
+                if (rows.length && (candidate.length > chunkSize || candidateBytes > maxBytes)) await sendRows();
+                rows.push({ _raw_csv: record });
+                sourceIndex++;
+                if (rows.length >= chunkSize) await sendRows();
+              }
+              if (rows.length && !stopRequested && !cancelRequested) await sendRows();
+              if (!stopRequested && !cancelRequested && Number(session.next_row) !== Number(session.total_rows)) {
+                throw new Error(`CSV satır sayısı değişmiş veya eksik okundu: ${session.next_row}/${session.total_rows}`);
               }
               if (cancelRequested) {
                 await ui.API("/admin/hf-import/file/cancel", { method: "POST", body: { sessionId: session.id } });
@@ -505,43 +517,112 @@
                 session = (await ui.API(`/admin/hf-import/file/status?id=${encodeURIComponent(session.id)}`)).session;
               }
               draw(session, session.status === "completed" ? "Aktarım tamamlandı." : session.status === "stopped" ? "Kaydedildi; aynı dosyayla sonra devam edebilirsiniz." : "");
-            } catch (err) { draw(session, `Hata: ${ui.esc(err.message)} — aynı dosyayla tekrar deneyebilirsiniz.`); }
+            } catch (err) {
+              if (session?.id) { try { await ui.API("/admin/hf-import/file/error", { method: "POST", body: { sessionId: session.id, error: err.message } }); session = (await ui.API(`/admin/hf-import/file/status?id=${encodeURIComponent(session.id)}`)).session; } catch {} }
+              draw(session, `Hata: ${ui.esc(err.message)} — aynı dosyayla tekrar deneyebilirsiniz.`);
+            }
             finally { running = false; const b = fileProgress.querySelector("#hf-file-resume"); if (b) b.disabled = ["completed", "cancelled"].includes(session?.status); }
           };
           try {
-            fileProgress.textContent = "CSV okunuyor ve SHA-256 dosya kimliği hesaplanıyor...";
-            parsed = await I.readCSVFile(file);
-            const accepted = new Set(["Const","imdb_id","IMDb ID","TMDB ID","tmdb_id","Tmdb Id","Original Title","title_original","original_title","Title","title_tr","Year","year","Runtime","Runtime (mins)","Duration","runtime","Imdb Rating","IMDb Rating","imdb_rating","Num Votes","imdb_votes","Genres","genres","Directors","directors"]);
-            const matchedHeaders = parsed.headers.filter(h => accepted.has(h));
-            const missingHeaders = ["Const / imdb_id / IMDb ID","TMDB ID / tmdb_id","Original Title / title_original / original_title","Title / title_tr","Year / year","Runtime / Runtime (mins) / Duration / runtime","Imdb Rating / IMDb Rating / imdb_rating","Num Votes / imdb_votes","Genres / genres","Directors / directors"].filter(group => !group.split(" / ").some(name => parsed.headers.includes(name)));
-            const unknownHeaders = parsed.headers.filter(h => !accepted.has(h));
+            fileProgress.textContent = "CSV başlık satırı okunuyor; dosyanın tamamı henüz belleğe alınmıyor...";
+            const headerPreview = await source.readHeaders();
+            schemaResult = cachedAdminCsvSchema || await ui.API("/admin/hf-import/schema");
+            const schemaFields = schemaResult.schema?.fields || [];
+            const chunkSizeInput = view.querySelector("#hf-chunk-size");
+            if (chunkSizeInput) chunkSizeInput.max = String(schemaResult.schema?.maxChunkRows || 10000);
+            const expectedEl = view.querySelector("#hf-expected-columns");
+            if (expectedEl) expectedEl.textContent = schemaFields.map(field => (field.headers || []).join(" / ")).join(" · ");
+            const headerParams = new URLSearchParams(); headerPreview.forEach(header => headerParams.append("header", header));
+            const headerResult = await ui.API(`/admin/hf-import/schema?${headerParams.toString()}`);
+            const headerReview = headerResult.headerReview || {};
+            const matchedHeaders = headerReview.matching || [];
+            const missingHeaders = (headerReview.missing || []).map(field => `${field.key} (${field.description || (field.headers || []).join(" / ")})`);
+            const unknownHeaders = headerReview.unknown || [];
+            if (!matchedHeaders.length) throw new Error("CSV içinde tanınan hiçbir sütun yok. Başlıkları düzeltin.");
             const review = document.createElement("div"); review.style.cssText = "border:1px solid #4b5563;border-radius:8px;padding:10px;margin:8px 0;color:#e5e7eb;font-size:.78rem;";
             review.innerHTML = `<strong>CSV sütun kontrolü</strong><p style="color:#34d399;margin:6px 0;">Eşleşen sütunlar (${matchedHeaders.length}): ${ui.esc(matchedHeaders.join(", ") || "Yok")}</p><p style="color:#fbbf24;margin:6px 0;">Eksik alan grupları (${missingHeaders.length}): ${ui.esc(missingHeaders.join("; ") || "Yok")}</p><p style="color:#f87171;margin:6px 0;">Tanınmayan sütunlar (${unknownHeaders.length}): ${ui.esc(unknownHeaders.join(", ") || "Yok")}</p>`;
-            if (missingHeaders.length || unknownHeaders.length) review.innerHTML += `<p style="color:#fbbf24;">Karşılığı olmayan sütunlar yok sayılır; yeni kayıtlarda karşılık gelen alanlar boş kalır. Mevcut kayıtların dolu alanları korunur.</p><button type="button" id="hf-csv-stop" style="${ui.btnStyle}margin-right:6px;">Dosyayı düzeltmek için durdur</button><button type="button" id="hf-csv-continue" style="${ui.btnStyle}">Eşleşen sütunlarla devam et</button>`;
+            source.confirmMatchingOnly = missingHeaders.length > 0 || unknownHeaders.length > 0;
+            if (source.confirmMatchingOnly) review.innerHTML += `<p style="color:#fbbf24;">Bilinmeyen sütunlar yok sayılır; eksik/boş/geçersiz değerler mevcut güvenilir alanları silmez.</p><button type="button" id="hf-csv-stop" style="${ui.btnStyle}margin-right:6px;">Dosyayı düzeltmek için durdur</button><button type="button" id="hf-csv-continue" style="${ui.btnStyle}">Eşleşen sütunlarla devam et</button>`;
             else review.innerHTML += `<button type="button" id="hf-csv-continue" style="${ui.btnStyle}">Kontrolü onayla ve devam et</button>`;
             fileProgress.replaceChildren(review);
-            const approved = await new Promise(resolve => { review.querySelector("#hf-csv-stop").onclick = () => resolve(false); review.querySelector("#hf-csv-continue").onclick = () => resolve(true); });
+            const approved = await new Promise(resolve => { const stopButton = review.querySelector("#hf-csv-stop"); const continueButton = review.querySelector("#hf-csv-continue"); if (stopButton) stopButton.onclick = () => resolve(false); if (continueButton) continueButton.onclick = () => resolve(true); });
             if (!approved) { fileProgress.insertAdjacentHTML("beforeend", `<p style="color:#fbbf24;">Aktarım başlatılmadı. CSV dosyasını düzeltip yeniden seçin.</p>`); return; }
-            const csvExact = (row, names) => { const key = names.find(name => Object.prototype.hasOwnProperty.call(row, name)); return key ? row[key] : ""; };
-            parsed.rows = parsed.rows.map(r => ({
-              imdb_id: csvExact(r, ["Const", "imdb_id", "IMDb ID"]),
-              tmdb_id: csvExact(r, ["TMDB ID", "tmdb_id", "Tmdb Id"]),
-              title_original: csvExact(r, ["Original Title", "title_original", "original_title"]),
-              title_tr: csvExact(r, ["Title", "title_tr"]),
-              year: csvExact(r, ["Year", "year"]),
-              runtime: csvExact(r, ["Runtime", "Runtime (mins)", "Duration", "runtime"]),
-              imdb_rating: csvExact(r, ["Imdb Rating", "IMDb Rating", "imdb_rating"]),
-              imdb_votes: csvExact(r, ["Num Votes", "imdb_votes"]),
-              genres: csvExact(r, ["Genres", "genres"]),
-              directors: csvExact(r, ["Directors", "directors"]),
-              _raw_csv: r
-            }));
-            if (!parsed.rows.length) throw new Error("CSV içinde veri satırı bulunamadı.");
-            const started = await ui.API("/admin/hf-import/file/start", { method: "POST", body: { fileHash: parsed.hash, fileName: file.name, fileSize: file.size, totalRows: parsed.rows.length } });
+            // Kullanıcı başlık eşleşmesini onayladıktan sonra dosya akış halinde taranır;
+            // tüm satırlar belleğe yüklenmez. Hash ve toplam satır sayısı ikinci geçişte hesaplanır.
+            fileProgress.textContent = "Dosya akış halinde taranıyor; içerik özeti ve satır sayısı hesaplanıyor...";
+            parsed = await source.scan();
+            if (parsed.headers.join("\u0000") !== headerPreview.join("\u0000")) throw new Error("CSV başlıkları inceleme ile aktarım arasında değişti; dosyayı yeniden seçin.");
+            if (!parsed.totalRows) throw new Error("CSV içinde veri satırı bulunamadı.");
+            const started = await ui.API("/admin/hf-import/file/start", { method: "POST", body: { fileHash: parsed.hash, fileName: name, fileSize: size, totalRows: parsed.totalRows, sourceDataset: source.sourceUrlIdentity ? `remote:${source.sourceUrlIdentity}` : name, sourceRevision: source.sourceRevision || null, sourceUrlIdentity: source.sourceUrlIdentity || null, headers: parsed.headers, confirmMatchingOnly: source.confirmMatchingOnly === true } });
             session = started.session;
             draw(session, session.next_row ? "Önceki aktarım bulundu; kaldığı yerden sürdürülüyor." : "Aktarım başlatıldı.");
             if (session.status !== "completed") await run(); else draw(session, "Bu dosya daha önce tamamen aktarılmış.");
           } catch (err) { fileProgress.innerHTML = `<div style="color:#f87171;font-size:.8rem;">CSV hatası: ${ui.esc(err.message)}</div>`; }
+        };
+        fileInput?.addEventListener("change", async event => {
+          const file = event.target.files?.[0];
+          if (!file) return;
+          await startAdminCsvImport({
+            name: file.name, size: file.size,
+            readHeaders: () => I.readCSVHeader(file),
+            scan: () => I.scanAdminCSVFile(file),
+            iterate: () => I.iterateAdminCSVRows(file)
+          });
+        });
+        const remoteUrlInput = view.querySelector("#hf-remote-url");
+        const remoteAuthFields = view.querySelector("#hf-remote-auth-fields");
+        const remoteAuthMode = view.querySelector("#hf-remote-auth");
+        const remoteUser = view.querySelector("#hf-remote-user");
+        const remotePass = view.querySelector("#hf-remote-pass");
+        const remoteToken = view.querySelector("#hf-remote-token");
+        const remoteStatus = view.querySelector("#hf-remote-status");
+        const updateRemoteAuthControls = () => {
+          let isHF = false;
+          try { const host = new URL(remoteUrlInput?.value || "").hostname.toLowerCase(); isHF = host === "huggingface.co" || host.endsWith(".huggingface.co"); } catch {}
+          for (const control of [remoteAuthMode, remoteUser, remotePass, remoteToken]) if (control) control.disabled = isHF;
+          if (isHF) {
+            if (remoteAuthMode) remoteAuthMode.value = "none";
+            if (remoteUser) remoteUser.value = "";
+            if (remotePass) remotePass.value = "";
+            if (remoteToken) remoteToken.value = "";
+            if (remoteStatus) remoteStatus.textContent = "Hugging Face public depolarında token gerekmez; private depo için yalnızca Vercel HF_TOKEN secret'ı kullanılır. Buraya token girmeyin.";
+          } else if (remoteStatus) remoteStatus.textContent = "Diğer HTTPS sunucuları için gerekiyorsa Basic Auth veya Bearer Auth seçin. Kimlik bilgileri kaydedilmez.";
+        };
+        remoteUrlInput?.addEventListener("input", updateRemoteAuthControls);
+        remoteUrlInput?.addEventListener("change", updateRemoteAuthControls);
+        updateRemoteAuthControls();
+        const updateRemoteAuthFields = () => {
+          const mode = remoteAuthMode?.value || "none";
+          if (remoteUser) remoteUser.hidden = mode !== "basic";
+          if (remotePass) remotePass.hidden = mode !== "basic";
+          if (remoteToken) remoteToken.hidden = mode !== "bearer";
+        };
+        remoteAuthMode?.addEventListener("change", updateRemoteAuthFields);
+        updateRemoteAuthFields();
+        view.querySelector("#hf-remote-load")?.addEventListener("click", async () => {
+          const remoteUrl = view.querySelector("#hf-remote-url")?.value.trim();
+          if (!remoteUrl) { alert("Uzak CSV URL adresini girin."); return; }
+          let isHF = false;
+          try { const host = new URL(remoteUrl).hostname.toLowerCase(); isHF = host === "huggingface.co" || host.endsWith(".huggingface.co"); } catch {}
+          const mode = isHF ? "none" : (remoteAuthMode?.value || "none");
+          const auth = { mode };
+          if (!isHF && mode === "basic") { auth.username = remoteUser?.value || ""; auth.password = remotePass?.value || ""; }
+          if (!isHF && mode === "bearer") auth.token = remoteToken?.value || "";
+          const button = view.querySelector("#hf-remote-load");
+          button.disabled = true; remoteStatus.textContent = "Uzak sunucu güvenli bağlantı, boyut, sürüm ve Range desteği açısından inceleniyor...";
+          try {
+            const metadata = await ui.API("/admin/hf-import/remote/inspect", { method: "POST", body: { url: remoteUrl, auth } });
+            remoteStatus.textContent = `${metadata.fileName} · ${(metadata.size / 1024 / 1024).toFixed(1)} MB · ${metadata.etag || metadata.lastModified} · Range destekli`;
+            const fetchRange = (start, end) => ui.API("/admin/hf-import/remote/range", { method: "POST", body: { url: remoteUrl, auth, identity: metadata.identity, version: metadata.version, size: metadata.size, start, end } });
+            await startAdminCsvImport({
+              name: metadata.fileName, size: metadata.size,
+              sourceUrlIdentity: metadata.identity, sourceRevision: metadata.version,
+              readHeaders: () => I.readRemoteCSVHeader(fetchRange, metadata.size, metadata.maxRangeBytes),
+              scan: () => I.scanRemoteCSV(fetchRange, metadata.size, metadata.maxRangeBytes, metadata.identity, metadata.version),
+              iterate: () => I.iterateRemoteCSVRows(fetchRange, metadata.size, metadata.maxRangeBytes)
+            });
+          } catch (error) { remoteStatus.textContent = `Uzak aktarım hatası: ${error.message}`; }
+          finally { button.disabled = false; }
         });
         const savedSessionsEl = view.querySelector("#hf-saved-sessions");
         const loadSavedSessions = async () => {
@@ -555,7 +636,7 @@
                   return `<div style="padding:7px;margin:5px 0;background:#111827;border:1px solid #374151;border-radius:6px;">`+
                     `<strong>${ui.esc(item.file_name || item.source_dataset || item.id)}</strong> · ${ui.esc(item.status)} · ${pct}% `+
                     `<span style="color:#9ca3af;">(${done.toLocaleString("tr-TR")}/${total.toLocaleString("tr-TR")})</span>`+
-                    `<div style="color:#9ca3af;margin-top:3px;">Aynı dosyayı yeniden seçerek kaldığı yerden devam edebilirsiniz.</div></div>`;
+                    `<div style="color:#9ca3af;margin-top:3px;">Başarılı: ${Number(item.inserted_rows || 0).toLocaleString("tr-TR")} · Atlanan: ${Number(item.skipped_rows || 0).toLocaleString("tr-TR")} · Hatalı alan: ${Number(item.invalid_fields || 0).toLocaleString("tr-TR")} · Son hata: ${ui.esc(item.error_log || "yok")}</div><div style="color:#9ca3af;margin-top:3px;">Aynı dosyayı veya aynı URL/sürümü yeniden seçerek kaldığı yerden devam edebilirsiniz.</div></div>`;
                 }).join("")}`
               : "Kayıtlı dosya aktarımı bulunamadı.";
           } catch (error) {
@@ -568,18 +649,34 @@
           try {
             const r = await ui.API("/admin/hf-import/status?list=1");
             const jobs = r.jobs || [];
-            statusEl.innerHTML = jobs.length ? jobs.map(j => `<div style="background:#111827;border:1px solid #374151;border-radius:6px;padding:8px;margin-bottom:6px;"><strong>${ui.esc(j.id)}</strong> — ${ui.esc(j.status)} · ${j.completed_chunks}/${j.source_total_chunks || "?"} chunk · ${j.inserted_rows} satır<div style="font-size:0.72rem;color:#9ca3af;">${ui.esc(j.source_dataset)}</div></div>`).join("") : "Henüz import yok.";
+            statusEl.innerHTML = jobs.length ? jobs.map(j => `<div style="background:#111827;border:1px solid #374151;border-radius:6px;padding:8px;margin-bottom:6px;"><strong>${ui.esc(j.id)}</strong> — ${ui.esc(j.integrityError ? "Geçersiz eski job" : (j.error_log ? `${j.status} · hata var` : j.status))} · ${Number(j.completed_chunks || 0)}/${Number(j.source_total_chunks || 0)} chunk · ${Number(j.inserted_rows || 0)} başarılı satır · ${Number(j.skipped_rows || 0)} atlanan · ${Number(j.invalid_fields || 0)} hatalı alan<div style="font-size:0.72rem;color:${j.integrityError || j.error_log ? "#fbbf24" : "#9ca3af"};">${ui.esc(j.integrityError || j.source_dataset)} · Son başarılı chunk: ${j.last_success_at ? new Date(Number(j.last_success_at)*1000).toLocaleString("tr-TR") : "henüz yok"}</div>${j.error_log ? `<div style="font-size:.72rem;color:#f87171;margin-top:3px;">Son hata: ${ui.esc(j.error_log)}</div>` : ""}</div>`).join("") : "Henüz import yok.";
           } catch (e) { statusEl.textContent = e.message; }
         };
         view.querySelector("#hf-start").addEventListener("click", async () => {
           const body = {
             sourceDataset: view.querySelector("#hf-dataset").value.trim(),
             sourceRevision: view.querySelector("#hf-revision").value.trim(),
-            totalChunks: parseInt(view.querySelector("#hf-chunks").value) || null,
-            totalRows: parseInt(view.querySelector("#hf-rows").value) || null
+            totalChunks: Number(view.querySelector("#hf-chunks").value),
+            totalRows: view.querySelector("#hf-rows").value.trim() ? Number(view.querySelector("#hf-rows").value) : null,
+            headers: view.querySelector("#hf-headers").value.split(",").map(value => value.trim()).filter(Boolean)
           };
-          try { const r = await ui.API("/admin/hf-import/start", { method: "POST", body }); alert("Job oluşturuldu: " + r.jobId); await loadJobs(); }
-          catch (e) { alert(e.message); }
+          if (!body.sourceDataset) { alert("source_dataset gerekli."); return; }
+          if (!Number.isSafeInteger(body.totalChunks) || body.totalChunks < 1) { alert("Toplam chunk sayısını pozitif bir tam sayı olarak girin."); return; }
+          if (body.totalRows != null && (!Number.isSafeInteger(body.totalRows) || body.totalRows < 1)) { alert("Toplam satır sayısı pozitif bir tam sayı olmalı."); return; }
+          if (!body.headers.length) { alert("İlk CSV satırındaki sütun adlarını virgülle ayırarak girin."); return; }
+          try {
+            const params = new URLSearchParams(); body.headers.forEach(header => params.append("header", header));
+            const schemaCheck = await ui.API(`/admin/hf-import/schema?${params.toString()}`);
+            const review = schemaCheck.headerReview || {};
+            if (!review.matching?.length) { alert("CSV içinde tanınan hiçbir sütun yok. Başlıkları düzeltin."); return; }
+            if (review.unknown?.length || review.missing?.length) {
+              const summary = `Eşleşen: ${review.matching.join(", ") || "yok"}\nEksik: ${(review.missing || []).map(x => x.key).join(", ") || "yok"}\nBilinmeyen: ${review.unknown.join(", ") || "yok"}\n\nBilinmeyen sütunlar yok sayılacak. Eşleşen sütunlarla devam edilsin mi?`;
+              if (!confirm(summary)) return;
+              body.confirmMatchingOnly = true;
+            }
+            const r = await ui.API("/admin/hf-import/start", { method: "POST", body });
+            alert("Job oluşturuldu: " + r.jobId); await loadJobs();
+          } catch (e) { alert(e.message); }
         });
         loadJobs();
       }

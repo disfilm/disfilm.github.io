@@ -156,7 +156,7 @@ STATIC_OPTIONS.cast = toLocalPersonOptions(CAST_NAMES, "cast");
 const FILTER_INFO = {
   "filter_info.imdbMin": "IMDb puanı 0–10 aralığındadır. En az ve en çok değerleri birlikte kullanarak puan aralığı belirleyin.",
   "filter_info.imdbVotesMin": "Minimum IMDb oy sayısıdır. Boş bırakıldığında varsayılan eşik uygulanır; 0 girildiğinde minimum oy sınırı kaldırılır.",
-  "filter_info.tmdbMin": "TMDB puanı 0–10 aralığındadır. En az ve en çok değerleri birlikte kullanarak puan aralığı belirleyin.",
+  "filter_info.tmdbMin": "TMDB puanı 0–100 aralığındadır. En az ve en çok değerleri birlikte kullanarak puan aralığı belirleyin.",
   "filter_info.tmdbVotesMin": "Filmin TMDB üzerinde sahip olması gereken en düşük oy sayısıdır. 0 girildiğinde bu sınır uygulanmaz.",
   "filter_info.yearMin": "Filmin gösterime girdiği yıl için alt ve üst sınırdır. Geçerli aralık 1870–2070'tir.",
   "filter_info.runtimeMin": "Film süresi dakika cinsindendir. Alt ve üst sınırları birlikte kullanabilirsiniz.",
@@ -273,7 +273,7 @@ function collectFilters() {
   const langOnlyEl = document.querySelector('[data-ms][data-name="original_language"] .ms-lang-only');
   const languageOnlyOriginal = langOnlyEl?.checked === true;
   const num = (id, def) => { const el = document.getElementById(id); const v = el ? parseFloat(el.value) : NaN; return Number.isFinite(v) ? v : def; };
-  filters.imdbMin = num("imdbMin", 0); filters.imdbMax = num("imdbMax", 10); filters.tmdbMin = num("tmdbMin", 0); filters.tmdbMax = num("tmdbMax", 10);
+  filters.imdbMin = num("imdbMin", 0); filters.imdbMax = num("imdbMax", 10); filters.tmdbMin = num("tmdbMin", 0); filters.tmdbMax = num("tmdbMax", 100);
   const ivEl = document.getElementById("imdbVotesMin"); const ivRaw = ivEl?.value?.trim() ?? ""; filters.imdbVotesMin = ivRaw === "" ? null : (Number.isFinite(parseFloat(ivRaw)) && parseFloat(ivRaw) >= 0 ? parseFloat(ivRaw) : null);
   filters.tmdbVotesMin = num("tmdbVotesMin", 0); filters.yearMin = num("yearMin", null); filters.yearMax = num("yearMax", null); filters.runtimeMin = num("runtimeMin", null); filters.runtimeMax = num("runtimeMax", null);
   const locationMin = num("locationMin", null); const locationMax = num("locationMax", null); if (locationMin != null) filters.locationMin = locationMin; if (locationMax != null) filters.locationMax = locationMax;
@@ -465,8 +465,8 @@ function buildDiscoverParams(filters, page, poolMode = "auto") {
       .filter(id => /^\d+$/.test(id));
     if (providerIds.length) params.set("with_watch_providers", providerIds.join("|"));
   }
-  if (filters.tmdbMin > 0) params.set("vote_average.gte", String(filters.tmdbMin));
-  if (filters.tmdbMax < 10) params.set("vote_average.lte", String(filters.tmdbMax));
+  if (filters.tmdbMin > 0) params.set("vote_average.gte", String(filters.tmdbMin / 10));
+  if (filters.tmdbMax < 100) params.set("vote_average.lte", String(filters.tmdbMax / 10));
   if (filters.yearMin != null) params.set("primary_release_date.gte", `${filters.yearMin}-01-01`);
   if (filters.yearMax != null) params.set("primary_release_date.lte", `${filters.yearMax}-12-31`);
   if (filters.runtimeMin != null) params.set("with_runtime.gte", String(filters.runtimeMin));
@@ -595,7 +595,7 @@ async function runResearchSingle(movies, filters, { refresh = false, forceAll = 
   if (!sawDone) throw new Error("Araştırma tamamlanmadı.");
   return finalMovies.map(m => ({ ...m, ai_requested: useAI, web_requested: useWebResearch }));
 }
-async function fetchMovieDetails(movie, forceAll = false, signal, aiInstruction = "") { const res = await fetch(`${API_BASE}/movie/details`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ movie, forceAll, language: window.DISFILM_LANGUAGE || "tr", aiInstruction: String(aiInstruction || "").slice(0, FILM_OPTIONS.ai.instructionMaxChars) }), signal }); if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.error || `Detay hatası: ${res.status}`); } const data = await res.json(); return data.movie || null; }
+async function fetchMovieDetails(movie, forceAll = false, signal, aiInstruction = "", onlyFields = null, fieldOptions = null) { const payload = { movie, forceAll, language: window.DISFILM_LANGUAGE || "tr", aiInstruction: String(aiInstruction || "").slice(0, FILM_OPTIONS.ai.instructionMaxChars) }; if (Array.isArray(onlyFields)) payload.onlyFields = onlyFields; if (fieldOptions && typeof fieldOptions === "object") payload.fieldOptions = fieldOptions; const res = await fetch(`${API_BASE}/movie/details`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal }); if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.error || `Detay hatası: ${res.status}`); } const data = await res.json(); return data.movie || null; }
 async function fetchStaticOptions() {
   try {
     const res = await fetch(`${API_BASE}/static/options`, { credentials: "include" });

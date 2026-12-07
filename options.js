@@ -101,9 +101,9 @@
         // Bu ayar, tmdb votes min değerini belirler. Değeri değiştirirken ilgili frontend/backend kodunun aynı anahtarı nasıl kullandığını ve kabul ettiği biçimi kontrol edin.
         tmdbVotesMin: { min: 0, max: null, step: 100, value: 0 },
         // Bu ayar, tmdb min değerini belirler. Değeri değiştirirken ilgili frontend/backend kodunun aynı anahtarı nasıl kullandığını ve kabul ettiği biçimi kontrol edin.
-        tmdbMin: { min: 0, max: 10, step: 0.1, value: 0 },
+        tmdbMin: { min: 0, max: 100, step: 1, value: 0 },
         // Bu ayar, tmdb max değerini belirler. Değeri değiştirirken ilgili frontend/backend kodunun aynı anahtarı nasıl kullandığını ve kabul ettiği biçimi kontrol edin.
-        tmdbMax: { min: 0, max: 10, step: 0.1, value: 10 },
+        tmdbMax: { min: 0, max: 100, step: 1, value: 100 },
         // Bu ayar, year min değerini belirler. Değeri değiştirirken ilgili frontend/backend kodunun aynı anahtarı nasıl kullandığını ve kabul ettiği biçimi kontrol edin.
         yearMin: { min: 1870, max: 2070, step: 1, value: null, placeholder: "1870" },
         // Bu ayar, year max değerini belirler. Değeri değiştirirken ilgili frontend/backend kodunun aynı anahtarı nasıl kullandığını ve kabul ettiği biçimi kontrol edin.

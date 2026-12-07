@@ -599,7 +599,8 @@ header .disfilm-preferences select { width:100%; min-width:0; max-width:none; pa
   #uui-user-bar { top:65px !important; right:8px !important; width:112px; }
   #uui-user-bar button { font-size:.62rem !important; }
 }
-body[data-language="ar"] :is(span:not(.icon),a,em,strong,small,li,legend,dt,dd,th,td,.info-tooltip,.search-mode-hint,.source-info-text,.source-info-error-message) { direction:rtl; text-align:right; unicode-bidi:plaintext; }
+body[data-language="ar"] :is(.detail-row .value,.film-overview,.detail-subheading,.source-info-text,.source-info-error-message,.eksi-review-entry) { direction:rtl; text-align:right; unicode-bidi:plaintext; }
+body[data-language="ar"] .film-meta-line, body[data-language="ar"] .rating-strip, body[data-language="ar"] .rating-strip-badge { direction:ltr; text-align:left; }
 
 
 /* PATCH 2026-12-03: compact header controls, exact civilization palette, file UI direction */
@@ -775,3 +776,21 @@ body.theme-greek {
 .source-logo-divider{width:min(42%,260px);height:1px;margin:25px auto 22px;background:var(--card-border);opacity:.9}.source-logo-section .source-analysis-heading{margin-top:0}
 
 .eksi-spoiler{margin:7px 0;padding:7px 9px;border:1px solid var(--card-border);border-radius:6px;background:rgba(148,163,184,.08)}.eksi-spoiler summary{cursor:pointer;color:var(--text-muted);font-size:.78rem;font-weight:600}.eksi-spoiler>div{margin-top:7px;white-space:pre-wrap}
+
+/* Kaynak puan şeridi: kaynak adı ve değer yalnızca • ile ayrılır. */
+.rating-strip{display:flex;flex-wrap:wrap;align-items:center;gap:5px 7px;width:100%;margin:8px 0 0;direction:ltr}.rating-strip-badge{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:25px;padding:3px 7px;border-radius:5px;font-size:.73rem;line-height:1.2;white-space:nowrap}.rating-strip-badge .rating-label,.rating-strip-badge .rating-score,.rating-strip-badge .rating-separator{display:inline-block;direction:ltr;text-align:center;unicode-bidi:isolate}.rating-strip-badge .rating-votes{font-size:.62rem;line-height:1;color:#90CEA1;border:1px solid rgba(144,206,161,.55);border-radius:3px;padding:2px 3px;font-weight:400}.rating-strip-badge.rating-not-fetched{background:#374151!important;border-color:#4b5563!important;color:#d1d5db!important;opacity:.72}.rating-strip-badge.rating-no-score{background:#6b7280!important;border-color:#9ca3af!important;color:#f3f4f6!important;opacity:.92}.field-refresh-empty{display:inline-flex;align-items:center;justify-content:center;min-width:23px;height:22px;padding:0 6px;border:1px solid #6b7280;border-radius:4px;background:#374151;color:#f3f4f6;font-weight:700;cursor:pointer}.field-refresh-empty:disabled{opacity:.6;cursor:wait}.field-refresh-empty.field-refresh-error{border-color:#f87171;color:#fca5a5}
+.disfilm-file-picker{max-width:100%;width:100%;font-size:.78rem;color:var(--text-main);background:var(--panel-bg);border:1px solid var(--card-border);border-radius:6px;padding:5px}.disfilm-file-picker::file-selector-button{margin-inline-end:8px;padding:6px 10px;border:1px solid var(--accent-primary);border-radius:5px;background:var(--accent-primary);color:var(--bg);font-weight:700;cursor:pointer}.disfilm-file-picker::-webkit-file-upload-button{margin-right:8px;padding:6px 10px;border:1px solid var(--accent-primary);border-radius:5px;background:var(--accent-primary);color:var(--bg);font-weight:700;cursor:pointer}
+.source-logo-section{margin:30px auto 36px;padding:18px 14px}.source-logo-list{gap:16px 20px}.source-logo-divider{margin:27px auto 24px}
+
+.eksi-topic-embed{margin:12px 0;padding:10px;border:1px solid #374151;border-radius:8px;background:rgba(17,24,39,.6)}.eksi-topic-embed h4{margin:0 0 7px;font-size:.9rem}.eksi-topic-embed iframe{display:block;width:100%;height:min(62vh,620px);min-height:260px;border:1px solid #4b5563;border-radius:6px;background:#fff}.eksi-topic-embed a{display:inline-block;margin-top:7px;color:#93c5fd;text-decoration:underline}.eksi-topic-fallback{font-size:.76rem;color:#9ca3af;margin:0 0 8px}
+
+body[data-language="ar"] .disfilm-file-picker{direction:ltr;text-align:left}
+
+.rating-votes-missing{display:inline-flex;align-items:center;justify-content:center;padding:1px 4px;border:1px solid #90CEA1;border-radius:3px;background:transparent;color:#90CEA1;font-size:.62rem;cursor:pointer}.imdb-rating-missing.rating-not-fetched{opacity:.72}.imdb-rating-missing.rating-no-score{opacity:.92}
+
+body[data-language="ar"] .detail-row{direction:rtl}body[data-language="ar"] .detail-row .label,body[data-language="ar"] .detail-row .value{text-align:right}
+.imdb-rating-missing.rating-not-fetched{background:#374151!important;border:1px solid #4b5563!important;color:#d1d5db!important;opacity:.72}.imdb-rating-missing.rating-no-score{background:#6b7280!important;border:1px solid #9ca3af!important;color:#f3f4f6!important;opacity:.92}
+
+.rating-votes-missing.rating-not-fetched{background:#374151!important;border:1px solid #4b5563!important;color:#d1d5db!important;opacity:.72}.rating-votes-missing.rating-no-score{background:#6b7280!important;border:1px solid #9ca3af!important;color:#f3f4f6!important;opacity:.92}
+
+.rating-score-missing{border:0;background:transparent;color:inherit;font:inherit;font-weight:700;padding:0 3px;cursor:pointer}.rating-votes-missing{min-width:14px;min-height:14px;padding:1px 3px;border-radius:3px;font-size:.62rem;line-height:1;font-weight:700;cursor:pointer}

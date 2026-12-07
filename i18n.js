@@ -400,7 +400,7 @@
   const INFO_EN = {
     "IMDb puanı 0–10 aralığındadır. En az ve en çok değerleri birlikte kullanarak puan aralığı belirleyin.": "IMDb rating ranges from 0 to 10. Set the minimum and maximum together to define a rating range.",
     "Minimum IMDb oy sayısıdır. Boş bırakıldığında varsayılan eşik uygulanır; 0 girildiğinde minimum oy sınırı kaldırılır.": "Minimum number of IMDb votes. If left blank, the default threshold applies; entering 0 removes the minimum-vote limit.",
-    "TMDB puanı 0–10 aralığındadır. En az ve en çok değerleri birlikte kullanarak puan aralığı belirleyin.": "TMDB rating ranges from 0 to 10. Set the minimum and maximum together to define a rating range.",
+    "TMDB puanı 0–100 aralığındadır. En az ve en çok değerleri birlikte kullanarak puan aralığı belirleyin.": "TMDB rating ranges from 0 to 100. Set the minimum and maximum together to define a rating range.",
     "Filmin TMDB üzerinde sahip olması gereken en düşük oy sayısıdır. 0 girildiğinde bu sınır uygulanmaz.": "Minimum number of votes the movie must have on TMDB. Enter 0 to disable this limit.",
     "Filmin gösterime girdiği yıl için alt ve üst sınırdır. Geçerli aralık 1870–2070'tir.": "Lower and upper release-year limits. The valid range is 1870–2070.",
     "Film süresi dakika cinsindendir. Alt ve üst sınırları birlikte kullanabilirsiniz.": "Runtime is measured in minutes. You can set both lower and upper limits.",
@@ -415,7 +415,7 @@
   const INFO_AR = {
     "IMDb puanı 0–10 aralığındadır. En az ve en çok değerleri birlikte kullanarak puan aralığı belirleyin.": "يتراوح تقييم IMDb من 0 إلى 10. حدّد الحدين الأدنى والأقصى معاً لضبط النطاق.",
     "Minimum IMDb oy sayısıdır. Boş bırakıldığında varsayılan eşik uygulanır; 0 girildiğinde minimum oy sınırı kaldırılır.": "الحد الأدنى لعدد أصوات IMDb. عند تركه فارغاً يُطبّق الحد الافتراضي؛ وإدخال 0 يلغي هذا القيد.",
-    "TMDB puanı 0–10 aralığındadır. En az ve en çok değerleri birlikte kullanarak puan aralığı belirleyin.": "يتراوح تقييم TMDB من 0 إلى 10. حدّد الحدين الأدنى والأقصى معاً لضبط النطاق.",
+    "TMDB puanı 0–100 aralığındadır. En az ve en çok değerleri birlikte kullanarak puan aralığı belirleyin.": "يتراوح تقييم TMDB من 0 إلى 100. حدّد الحدين الأدنى والأقصى معاً لضبط النطاق.",
     "Filmin TMDB üzerinde sahip olması gereken en düşük oy sayısıdır. 0 girildiğinde bu sınır uygulanmaz.": "الحد الأدنى لعدد الأصوات التي يجب أن يحصل عليها الفيلم في TMDB. أدخل 0 لإلغاء القيد.",
     "Filmin gösterime girdiği yıl için alt ve üst sınırdır. Geçerli aralık 1870–2070'tir.": "الحدان الأدنى والأقصى لسنة إصدار الفيلم. النطاق الصالح هو 1870–2070.",
     "Film süresi dakika cinsindendir. Alt ve üst sınırları birlikte kullanabilirsiniz.": "تُقاس مدة الفيلم بالدقائق. يمكنك تحديد الحدين الأدنى والأقصى.",
