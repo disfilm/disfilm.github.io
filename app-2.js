@@ -323,10 +323,24 @@ function sortSearchResultsFinal(movies, strategy) {
   const field = strategy === "popularity.desc" ? "popularity"
     : strategy === "primary_release_date.desc" ? "release_date"
     : strategy === "revenue.desc" ? "revenue"
-    : strategy === "vote_count.desc" ? "vote_count" : "vote_average";
+    : strategy === "vote_count.desc" ? "vote_count"
+    : strategy === "imdb_rating.desc" ? "imdbRating"
+    : strategy === "imdb_votes.desc" ? "imdbVotes"
+    : strategy === "metascore.desc" ? "metascore"
+    : strategy === "user_score.desc" ? "user_score"
+    : strategy === "letterboxd.desc" ? "letterboxd"
+    : strategy === "trakt.desc" ? "trakt"
+    : strategy === "roger_ebert.desc" ? "rogerebert"
+    : strategy === "year.desc" ? "year" : "vote_average";
+  const numeric = movie => {
+    if (field === "user_score") return Number(movie?.mdblist?.ratings?.metacritic_user_score?.value) || 0;
+    if (["letterboxd","trakt","rogerebert"].includes(field)) return Number(movie?.mdblist?.ratings?.[field]?.value) || 0;
+    if (field === "metascore") return Number(movie?.metascore ?? movie?.omdb_ratings?.metacritic_metascore ?? movie?.mdblist?.ratings?.metacritic_metascore?.value) || 0;
+    return Number(String(movie?.[field] ?? "").replace(/,/g, "")) || 0;
+  };
   movies.sort((a, b) => {
-    const av = field === "release_date" ? Date.parse(a?.release_date || "") || 0 : Number(a?.[field]) || 0;
-    const bv = field === "release_date" ? Date.parse(b?.release_date || "") || 0 : Number(b?.[field]) || 0;
+    const av = field === "release_date" ? Date.parse(a?.release_date || "") || 0 : field === "year" ? Number(String(a?.release_date || a?.year || "").slice(0,4)) || 0 : numeric(a);
+    const bv = field === "release_date" ? Date.parse(b?.release_date || "") || 0 : field === "year" ? Number(String(b?.release_date || b?.year || "").slice(0,4)) || 0 : numeric(b);
     if (bv !== av) return bv - av;
     return String(a?.original_title || a?.title || "").localeCompare(String(b?.original_title || b?.title || ""));
   });
@@ -334,6 +348,7 @@ function sortSearchResultsFinal(movies, strategy) {
 
 async function loadNextPage(signal) {
   const listEl = document.getElementById("resultsList"); const moreWrap = document.getElementById("moreWrap"); if (!listEl) return;
+  listEl.querySelectorAll(".list-note").forEach(note => note.remove());
   const batchStartedAt = Date.now(); const initialResultsCount = searchState.lastMovies.length; const targetNewFilms = Math.min(100, Math.max(10, parseInt(document.getElementById("pageSize")?.value || "10")));
   const box = ensureProgressBox();
   const setProgress = (percent, text) => { const fill = document.getElementById("progressFill"); const txt = document.getElementById("progressText"); if (fill) fill.style.width = `${Math.min(100, Math.max(0, percent))}%`; if (txt) txt.textContent = text; };
@@ -355,7 +370,24 @@ async function loadNextPage(signal) {
     updateTransparencyStats({ ...stats, matched: foundNow, noMatch: false });
   };
   if (box) updateProgress();
-  const renderCurrent = () => { if (searchState.lastMovies.length) { renderFilmList(searchState.lastMovies, listEl, searchState.filters); listEl.querySelectorAll(".film-card").forEach(card => { const id = card.dataset.movieId; const movie = searchState.lastMovies.find(m => String(m.id) === String(id)); if (movie) { ARTICLE_MOVIE.set(card, movie); if (window.UserUI?.decorateCard) { try { window.UserUI.decorateCard(card, movie); } catch {} } } }); } };
+  const renderCurrent = () => {
+    if (!searchState.lastMovies.length) return;
+    const existing = new Set([...listEl.querySelectorAll(".film-card")].map(card => String(card.dataset.movieId)));
+    for (const movie of searchState.lastMovies) {
+      const id = String(movie.id);
+      const currentCard = [...listEl.querySelectorAll(".film-card")].find(card => String(card.dataset.movieId) === id);
+      if (currentCard) { ARTICLE_MOVIE.set(currentCard, movie); continue; }
+      if (existing.has(id)) continue;
+      const holder = document.createElement("div");
+      holder.innerHTML = renderFilmCard(movie, searchState.filters);
+      const card = holder.firstElementChild;
+      if (!card) continue;
+      listEl.appendChild(card);
+      existing.add(id);
+      ARTICLE_MOVIE.set(card, movie);
+      if (window.UserUI?.decorateCard) { try { window.UserUI.decorateCard(card, movie); } catch {} }
+    }
+  };
   const isQuery = !!searchState.query; const totalSorts = isQuery ? 1 : SORT_STRATEGIES.length;
   const accImdbSet = new Set((searchState.filters.__accountExcludedImdbs || []).map(x => String(x).replace(/^tt/, "")));
   const accTmdbSet = new Set((searchState.filters.__accountExcludedTmdbIds || []).map(x => String(x)));
@@ -445,14 +477,33 @@ async function loadNextPage(signal) {
       for (const m of researched) { if (m._source_errors) { window.__sourceErrors = window.__sourceErrors || []; for (const se of m._source_errors) window.__sourceErrors.push({ movie: m.original_title || m.title, ...se }); } }
       const passing = researched.filter(m => { if (m.filter_match === false) { console.warn("[filter] " + (m.original_title || m.title || m.id) + " — " + (m.filter_reasons || []).join("; ")); return false; } if (verifyWatched(m).verified) return false; if (isAccountExcluded(m)) return false; return true; });
       stats.researchRejected += Math.max(0, researched.length - passing.length);
+      let discoveryIndex = searchState.lastMovies.length;
+      for (const movie of passing) if (movie.__discoveryIndex == null) movie.__discoveryIndex = discoveryIndex++;
       searchState.lastMovies = [...searchState.lastMovies, ...passing]; window.__lastMovies = searchState.lastMovies; window.__lastFilters = searchState.filters;
       if (passing.length > 0) renderCurrent();
       updateProgress();
     }
     document.getElementById("progressBox")?.remove();
-    // Nihai sıralama yalnızca bu tarama turu tamamlandığında uygulanır.
-    sortSearchResultsFinal(searchState.lastMovies, searchState.query ? null : SORT_STRATEGIES[0]);
+    // Varsayılan sıralama keşfedilme sırasıdır. Arama devam ederken veya
+    // yeni sonuçlar geldikçe mevcut kartların konumu değiştirilmez.
+    // Sayısal sıralama yalnızca kullanıcı açıkça bir sıralama seçerse uygulanır.
     const newlyFound = searchState.lastMovies.length - initialResultsCount;
+    let sortControl = listEl.querySelector(".results-sort-control");
+    if (!sortControl && searchState.lastMovies.length) {
+      sortControl = document.createElement("label");
+      sortControl.className = "results-sort-control";
+      sortControl.style.cssText = "display:flex;align-items:center;justify-content:flex-end;gap:7px;margin:0 0 10px;color:var(--text-muted);font-size:.78rem;";
+      sortControl.innerHTML = `Sıralama <select aria-label="Arama sonuçlarını sırala" style="background:var(--card-bg);color:var(--text-main);border:1px solid var(--card-border);border-radius:5px;padding:5px;"><option value="discovery">Bulunma sırası</option><option value="vote_average.desc">TMDB puanı</option><option value="imdb_rating.desc">IMDb puanı</option><option value="vote_count.desc">TMDB oy sayısı</option><option value="imdb_votes.desc">IMDb oy sayısı</option><option value="metascore.desc">Metascore</option><option value="user_score.desc">User Score</option><option value="letterboxd.desc">Letterboxd</option><option value="trakt.desc">Trakt</option><option value="roger_ebert.desc">RogerEbert</option><option value="popularity.desc">Popülerlik</option><option value="year.desc">Yapım yılı</option><option value="revenue.desc">Hasılat</option></select>`;
+      const select = sortControl.querySelector("select");
+      select.addEventListener("change", () => {
+        if (select.value === "discovery") {
+          searchState.lastMovies.sort((a,b) => Number(a.__discoveryIndex ?? 0) - Number(b.__discoveryIndex ?? 0));
+        } else sortSearchResultsFinal(searchState.lastMovies, select.value);
+        const cards = new Map([...listEl.querySelectorAll(".film-card")].map(card => [String(card.dataset.movieId), card]));
+        for (const movie of searchState.lastMovies) { const card = cards.get(String(movie.id)); if (card) listEl.appendChild(card); }
+      });
+      listEl.insertBefore(sortControl, listEl.firstChild);
+    }
     const cycles = searchState.cycles || 0; const expandLevel = searchState.expandLevel || 0;
     if (searchState.lastMovies.length) {
       renderCurrent();

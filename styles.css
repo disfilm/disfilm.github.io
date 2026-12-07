@@ -801,3 +801,10 @@ body[data-language="ar"] .detail-row{direction:rtl}body[data-language="ar"] .det
 .rating-refresh{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 3px;border:0;border-radius:3px;background:rgba(0,0,0,.14);color:inherit;font-size:.72rem;line-height:1;cursor:pointer;opacity:.85}.rating-refresh:disabled{opacity:.5;cursor:wait}.rating-votes{display:inline-flex;align-items:center;justify-content:center;min-height:16px;padding:2px 4px;border:1px solid #666;border-radius:3px;color:#666;font-family:Roboto,sans-serif;font-size:.62rem;font-weight:300;line-height:1;white-space:nowrap}.imdb-votes{border-color:#5799EF;color:#5799EF;font-family:Roboto,sans-serif;font-weight:300;font-style:normal}.imdb-rating .rating-refresh{margin-left:3px}
 
 .disfilm-file-input-proxy{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;padding:0!important;border:0!important;overflow:hidden!important}.rating-strip-badge.rating-roger-no-score{background:#B71C1C!important;border:0!important;color:#000!important}
+
+/* Field refresh controls: larger, aligned outside score badges and beside detail labels. */
+.rating-refresh{min-width:21px;height:21px;padding:0 4px;font-size:.9rem;flex:0 0 auto;}
+.rating-badge-wrap{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;}
+.rating-strip{align-items:center;}
+.field-refresh-label{vertical-align:middle;margin-left:4px;}
+.imdb-votes{font-weight:700!important;}
