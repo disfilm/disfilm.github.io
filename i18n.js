@@ -827,16 +827,21 @@
     if (!parent) return;
     let ui = parent.querySelector(":scope > .disfilm-file-ui");
     if (!ui) {
+      if (!input.closest(".csv-row")) input.classList.add("disfilm-file-input-proxy");
       ui = document.createElement("span"); ui.className = "disfilm-file-ui";
       const button = document.createElement("span"); button.className = "disfilm-file-button";
       const name = document.createElement("span"); name.className = "disfilm-file-name";
-      ui.append(button, name); ui.setAttribute("dir", "ltr"); parent.insertBefore(ui, input.nextSibling);
+      ui.append(button, name); ui.setAttribute("dir", "ltr"); ui.setAttribute("role", "button"); ui.setAttribute("tabindex", "0");
+      ui.addEventListener("click", event => { if (event.target === ui || event.target.closest(".disfilm-file-button,.disfilm-file-name")) input.click(); });
+      ui.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); input.click(); } });
+      parent.insertBefore(ui, input.nextSibling);
       input.addEventListener("change", () => updateFileInput(input, currentLanguage));
     }
     ui.querySelector(".disfilm-file-button").textContent = lang === "tr" ? "Dosya seç" : lang === "ar" ? "اختر ملفاً" : "Choose file";
     const f = input.files && input.files[0];
     ui.querySelector(".disfilm-file-name").textContent = f ? f.name : (lang === "tr" ? "Dosya seçilmedi" : lang === "ar" ? "لم يتم اختيار ملف" : "No file selected");
   }
+  window.DISFILM_UPDATE_FILE_INPUT = input => updateFileInput(input, currentLanguage);
   function setLanguage(lang) {
     currentLanguage = VALID_LANGS.has(lang) ? lang : "tr";
     document.documentElement.lang = currentLanguage;

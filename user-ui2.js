@@ -401,6 +401,7 @@
         view.querySelector("#uui-sort-imdb")?.addEventListener("click", () => { currentSort = "imdb"; currentPage = 1; loadList(); });
         view.querySelector("#uui-sort-user")?.addEventListener("click", () => { currentSort = "user"; currentPage = 1; loadList(); });
         const csvInput = view.querySelector(`#uui-csv-${currentTab}`);
+        if (csvInput) window.DISFILM_UPDATE_FILE_INPUT?.(csvInput);
         csvInput?.addEventListener("change", async (e) => {
           const file = e.target.files?.[0]; if (!file) return;
           const progress = view.querySelector("#uui-csv-progress");

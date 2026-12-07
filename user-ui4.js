@@ -421,64 +421,28 @@
     });
   }
 
+  function eksiSearchSlug(value) {
+    return String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").toLowerCase().replace(/[^a-z0-9]+/g, "+").replace(/^\+|\+$/g, "");
+  }
+
   async function showCommentsModal(movieId, movieData) {
     await ensureUI2Ready();
     const me = ui.getCurrentUser();
     const tr = value => window.disfilmTranslate ? window.disfilmTranslate(value) : value;
-    const root = ui.modal(`"${ui.esc(movieData?.original_title || movieData?.title || movieId)}" — ${tr("Yorumlar")}`, `<button type="button" id="uui-eksi-refresh" style="${ui.btnStyle}margin-bottom:8px;">Ekşi yorumlarını yenile</button><div id="uui-comments-list" style="margin-bottom:12px;"><p style="color:#9ca3af;font-size:0.85rem;">${ui.esc(tr("Yükleniyor..."))}</p></div>${me ? `<textarea id="uui-comment-input" placeholder="Yorumunuz (3-2000 karakter)." rows="3" style="${ui.inputStyle}resize:vertical;margin-bottom:6px;"></textarea><button type="button" id="uui-comment-submit" style="${ui.btnStyle}">Yorumu Gönder</button>` : `<p style="color:#9ca3af;">Yorum için giriş yapın.</p>`}`);
+    const originalTitle = movieData?.original_title || movieData?.title_original || movieData?.originalTitle || movieData?.title || movieId;
+    const turkishTitle = movieData?.title_tr || movieData?.localized_title || movieData?.title || originalTitle;
+    const originalQuery = eksiSearchSlug(originalTitle);
+    const turkishQuery = eksiSearchSlug(turkishTitle);
+    const eksiLinks = `<p class="eksi-search-links" style="font-size:.82rem;color:#9ca3af;margin:14px 0 0;">Bu filmle ilgili eksisozluk.com yorumlarını görmek için tıklayın: <a href="https://eksisozluk.com/?q=${ui.esc(originalQuery)}" target="_blank" rel="noopener noreferrer" style="color:var(--link-color);text-decoration:underline;">Özgün adla ara</a> | <a href="https://eksisozluk.com/?q=${ui.esc(turkishQuery)}" target="_blank" rel="noopener noreferrer" style="color:var(--link-color);text-decoration:underline;">Türkçe adla ara</a></p>`;
+    const root = ui.modal(`"${ui.esc(originalTitle)}" — ${tr("Yorumlar")}`, `<div id="uui-comments-list" style="margin-bottom:12px;"><p style="color:#9ca3af;font-size:0.85rem;">${ui.esc(tr("Yükleniyor..."))}</p></div>${me ? `<textarea id="uui-comment-input" placeholder="Yorumunuz (3-2000 karakter)." rows="3" style="${ui.inputStyle}resize:vertical;margin-bottom:6px;"></textarea><button type="button" id="uui-comment-submit" style="${ui.btnStyle}">Yorumu Gönder</button>` : `<p style="color:#9ca3af;">Yorum için giriş yapın.</p>`}`);
     root.style.zIndex = Z.modal;
 
-    const renderEksiText = value => {
-      const content = String(value || "");
-      const marker = /---\s*spoiler\s*---/gi;
-      const matches = content.match(marker) || [];
-      if (!matches.length || matches.length % 2 !== 0) return ui.esc(content);
-      const parts = content.split(marker);
-      return parts.map((part, index) => index % 2
-        ? `<details class="eksi-spoiler"><summary>${ui.esc(tr("Spoiler"))}</summary><div>${ui.esc(part)}</div></details>`
-        : `<span>${ui.esc(part)}</span>`).join("");
-    };
-
     const load = async () => {
-      const [userResult, eksiResult] = await Promise.allSettled([
-        ui.API(`/social/comments/${encodeURIComponent(movieId)}`),
-        loadEksiReviews(movieId, movieData, false)
-      ]);
+      const userResult = await Promise.allSettled([
+        ui.API(`/social/comments/${encodeURIComponent(movieId)}`)
+      ]).then(results => results[0]);
       const listEl = root.querySelector("#uui-comments-list");
       if (!listEl) return;
-
-      let eksiHtml = `<section class="eksi-review-source" style="margin-bottom:16px;"><h3 style="font-size:1rem;margin:0 0 10px;">${ui.esc(tr("Ekşi Sözlük"))}</h3>`;
-      if (eksiResult.status === "fulfilled") {
-        const data = eksiResult.value || {};
-        if ((Array.isArray(data.reviews) && data.reviews.length) || data.found) markEksiAvailable(movieId);
-        const reviews = Array.isArray(data.reviews) ? data.reviews : [];
-        if (reviews.length) {
-          eksiHtml += reviews.map(entry => `<article class="eksi-review-entry" style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;margin-bottom:8px;">
-            <div style="display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:.78rem;margin-bottom:7px;">
-              <a href="${ui.esc(entry.authorUrl || "https://eksisozluk.com/biri/" + encodeURIComponent(entry.author || ""))}" target="_blank" rel="noopener noreferrer" style="color:#e5e7eb;font-weight:700;text-decoration:none;">${ui.esc(entry.author || "")}</a>
-              <span style="display:flex;gap:9px;align-items:center;color:#9ca3af;">
-                ${entry.date ? `<span>${ui.esc(entry.date)}</span>` : ""}
-                <a href="${ui.esc(entry.entryUrl || "https://eksisozluk.com/entry/" + encodeURIComponent(entry.id || ""))}" target="_blank" rel="noopener noreferrer" style="color:#9ca3af;text-decoration:underline;">${ui.esc(tr("Entry'yi aç"))} ↗</a>
-              </span>
-            </div>
-            <div style="color:#f3f4f6;font-size:.87rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;">${renderEksiText(entry.content)}</div>
-          </article>`).join("");
-        } else {
-          eksiHtml += `<p style="color:#9ca3af;font-size:.83rem;">${ui.esc(tr(data.found ? "Bu başlıkta kalite ölçütlerini karşılayan entry bulunamadı." : "Bu film için uygun bir Ekşi Sözlük başlığı bulunamadı."))}</p>`;
-        }
-        if (Number(data.remainingEntries) > 0 && data.continuationUrl) {
-          eksiHtml += `<p style="font-size:.82rem;margin:10px 0;"><a href="${ui.esc(data.continuationUrl)}" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;text-decoration:underline;">${ui.esc(tr("Kalan"))} ${Number(data.remainingEntries).toLocaleString()} ${ui.esc(tr("entry'yi görmek için Ekşi Sözlük'te devam et"))} ↗</a></p>`;
-        }
-        if (data.topicUrl) {
-          let safeTopicUrl = "";
-          try { const parsed = new URL(data.topicUrl); if (parsed.origin === "https://eksisozluk.com") safeTopicUrl = parsed.href; } catch {}
-          if (safeTopicUrl) eksiHtml += `<div class="eksi-topic-embed"><p class="eksi-topic-fallback">${ui.esc(tr("Site iframe gösterimini engellerse başlığı yeni sekmede açabilirsiniz."))}</p><iframe title="Ekşi Sözlük film başlığı" loading="lazy" referrerpolicy="no-referrer" src="${ui.esc(safeTopicUrl)}"></iframe><p style="font-size:.82rem;margin:7px 0 0;"><a href="${ui.esc(safeTopicUrl)}" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;text-decoration:underline;">${ui.esc(tr("Başlığın tamamını Ekşi Sözlük'te görüntüle"))} ↗</a></p></div>`;
-        }
-      } else {
-        eksiHtml += `<p style="color:#9ca3af;font-size:.83rem;">${ui.esc(tr("Ekşi Sözlük yorumları şu anda alınamadı."))}</p>`;
-      }
-      eksiHtml += `</section><section class="disfilm-user-comments"><h3 style="font-size:1rem;margin:14px 0 10px;">${ui.esc(tr("Disfilm kullanıcı yorumları"))}</h3>`;
-
       let userHtml = "";
       if (userResult.status === "fulfilled") {
         const list = userResult.value?.comments || [];
@@ -488,10 +452,15 @@
       } else {
         userHtml = `<p style="color:#f87171;">${ui.esc(userResult.reason?.message || "Yorumlar yüklenemedi.")}</p>`;
       }
-      listEl.innerHTML = eksiHtml + userHtml + "</section>";
+      listEl.innerHTML = `<section class="disfilm-user-comments"><h3 style="font-size:1rem;margin:0 0 10px;">${ui.esc(tr("Disfilm kullanıcı yorumları"))}</h3>${userHtml}${eksiLinks}</section>`;
     };
-    root.querySelector("#uui-eksi-refresh")?.addEventListener("click", async event => { const button = event.currentTarget; button.disabled = true; try { await loadEksiReviews(movieId, movieData, true); await load(); } catch (error) { alert(error.message || "Ekşi yorumları yenilenemedi."); } finally { button.disabled = false; } });
-    root.querySelector("#uui-comment-submit")?.addEventListener("click", async () => { try { await ui.API(`/social/comments/${encodeURIComponent(movieId)}`, { method: "POST", body: { content: root.querySelector("#uui-comment-input").value } }); root.querySelector("#uui-comment-input").value = ""; } catch (e) { alert(e.message); } });
+    root.querySelector("#uui-comment-submit")?.addEventListener("click", async () => {
+      try {
+        await ui.API(`/social/comments/${encodeURIComponent(movieId)}`, { method: "POST", body: { content: root.querySelector("#uui-comment-input").value } });
+        root.querySelector("#uui-comment-input").value = "";
+        await load();
+      } catch (e) { alert(e.message); }
+    });
     load();
   }
 

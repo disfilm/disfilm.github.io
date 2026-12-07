@@ -94,7 +94,7 @@ function describeActiveFilters(filters) {
     ["yearMin","yearMax","Yıl",null,null], ["imdbMin","imdbMax","IMDb puanı",0,10],
     ["tmdbMin","tmdbMax","TMDB puanı",0,100], ["runtimeMin","runtimeMax","Süre (dk)",null,null],
     ["tomatometerMin","tomatometerMax","Tomatometer",null,null], ["popcornmeterMin","popcornmeterMax","Popcornmeter",null,null],
-    ["metascoreMin","metascoreMax","Metascore",null,null], ["user_scoreMin","user_scoreMax","Metacritic User Score",null,null],
+    ["metascoreMin","metascoreMax","Metascore",null,null], ["user_scoreMin","user_scoreMax","User Score",null,null], ["letterboxdMin","letterboxdMax","Letterboxd",null,null],
     ["actorCountMin","actorCountMax","Oyuncu sayısı",null,null], ["revenueMin","revenueMax","Hasılat",null,null],
     ["budgetMin","budgetMax","Bütçe",null,null], ["locationMin","locationMax","Çekim yeri sayısı",null,null]
   ];
@@ -373,11 +373,11 @@ async function loadNextPage(signal) {
           else { researchText = ""; }
         } catch (e) { console.warn("[csv-search]", e.message); researchText = ""; }
       }
-      if (searchState.filters.scanCacheFirst === true && !searchState.query && !globalSearchTried && batch.length < TARGET_COUNT) {
+      if (!globalSearchTried) {
         globalSearchTried = true;
         try {
           researchText = "Global katalog taranıyor..."; updateProgress();
-          const gMovies = await searchGlobalMovies(searchState.filters, TARGET_COUNT, signal, "");
+          const gMovies = await searchGlobalMovies(searchState.filters, TARGET_COUNT, signal, searchState.query || "");
           for (const gm of gMovies) {
             const gid = String(gm.id || gm.global_movie_id || "");
             if (!gid || searchState.processedIds.has(gid)) continue;
@@ -477,7 +477,7 @@ function clearAllFilters() {
   for (const id of ["imdbMin","tmdbMin","tmdbVotesMin","imdbVotesMin"]) { const el = document.getElementById(id); if (el) el.value = "0"; }
   const imdbMaxEl = document.getElementById("imdbMax"); if (imdbMaxEl) imdbMaxEl.value = "10"; const tmdbMaxEl = document.getElementById("tmdbMax"); if (tmdbMaxEl) tmdbMaxEl.value = "100";
   const ivEl = document.getElementById("imdbVotesMin"); if (ivEl) ivEl.value = "";
-  for (const id of ["yearMin","yearMax","runtimeMin","runtimeMax","locationMin","locationMax","charMainMin","charMainMax","charSuppMin","charSuppMax","charExtraMin","charExtraMax","metascoreMin","metascoreMax","tomatometerMin","tomatometerMax","popcornmeterMin","popcornmeterMax","user_scoreMin","user_scoreMax","actorCountMin","actorCountMax","revenueMin","revenueMax","budgetMin","budgetMax"]) { const el = document.getElementById(id); if (el) el.value = ""; }
+  for (const id of ["yearMin","yearMax","runtimeMin","runtimeMax","locationMin","locationMax","charMainMin","charMainMax","charSuppMin","charSuppMax","charExtraMin","charExtraMax","metascoreMin","metascoreMax","tomatometerMin","tomatometerMax","popcornmeterMin","popcornmeterMax","user_scoreMin","user_scoreMax","letterboxdMin","letterboxdMax","actorCountMin","actorCountMax","revenueMin","revenueMax","budgetMin","budgetMax"]) { const el = document.getElementById(id); if (el) el.value = ""; }
   for (const id of ["dayRatio","outdoorRatio","dialogueDensity"]) { const el = document.getElementById(id); if (el) { el.value = "50"; el.disabled = true; } }
   for (const id of ["enableLight","enablePlace","enableDialogue"]) { const el = document.getElementById(id); if (el) el.checked = false; }
   const includeUnknownEl = document.getElementById("includeUnknown"); if (includeUnknownEl) includeUnknownEl.checked = false;

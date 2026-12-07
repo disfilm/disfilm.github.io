@@ -3,8 +3,8 @@
   --card-border: #374151;
   --text-main: #f3f4f6;
   --text-muted: #9ca3af;
-  --year-color: #5A705D;
-  --link-color: #60A5FA;
+  --year-color: #65B7FF;
+  --link-color: #0099FF;
   --imdb-color: #FBBF24;
   --rating-color: #FBBF24;
   --genre-color: #C084FC;
@@ -17,6 +17,8 @@
   --badge-bg-color: rgba(251,191,36,0.15);
   --bg: #111827;
   --panel-bg: #243244;
+  --accent: #0099FF;
+  --accent-primary: #0099FF;
 }
 
 * {
@@ -236,7 +238,7 @@ section h2 {
 .film-poster-wrap { flex: 0 0 auto; }
 .film-poster { width: 150px; height: 225px; object-fit: cover; border-radius: 8px; background: #374151; cursor: zoom-in; display: block; }
 .film-info { flex: 1; min-width: 0; }
-.film-meta-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 0.85rem; margin-bottom: 6px; }
+.film-meta-line { display: flex; flex-direction:column; flex-wrap:nowrap; align-items:flex-start; gap:4px; font-size:0.85rem; margin-bottom:6px; }
 .film-year { color: var(--year-color); font-weight: 700; }
 .filter-subline { display:block; }
 .imdb-rating { color: var(--rating-color); font-weight: 700; }
@@ -305,8 +307,8 @@ section h2 {
 
 .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; padding: 4px 0; }
 .checkbox-row input[type="checkbox"] { accent-color: var(--year-color); }
-#sourceInfoText a { color: #60a5fa; text-decoration: underline; }
-#sourceInfoText a:hover { color: #93c5fd; }
+#sourceInfoText a { color: var(--link-color); text-decoration: underline; }
+#sourceInfoText a:hover { color: var(--link-color); }
 
 /* === FAZ 8: Bilinmeyen veri politikası (includeUnknown) === */
 .include-unknown-row { margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--card-border); font-weight: 600; }
@@ -556,9 +558,9 @@ body.theme-greek { --accent-primary:#1D5D8C; --accent-secondary:#B84A27; }
 .brand-tagline { display:block; width:100%; max-width:100%; white-space:normal; overflow-wrap:anywhere; font-size:clamp(.68rem, 3.1vw, 1rem); line-height:1.2; margin-top:4px; text-transform:lowercase; }
 .disfilm-preferences { margin:0 0 8px; padding:5px 8px; gap:5px; }
 input[type="file"] { position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; }
-.disfilm-file-ui { display:inline-flex; align-items:center; gap:7px; min-width:0; font-size:.72rem; color:var(--text-muted); }
-.disfilm-file-button { display:inline-block; padding:3px 7px; border:1px solid var(--card-border); border-radius:5px; background:var(--panel-bg); color:var(--text-main); white-space:nowrap; }
-.disfilm-file-name { overflow-wrap:anywhere; }
+.disfilm-file-ui { display:inline-flex; align-items:center; gap:7px; min-width:0; max-width:100%; font-size:.72rem; color:var(--text-muted); cursor:pointer; }
+.disfilm-file-button { display:inline-block; flex:0 0 auto; padding:3px 7px; border:1px solid var(--card-border); border-radius:5px; background:var(--panel-bg); color:var(--text-main); white-space:nowrap; }
+.disfilm-file-name { min-width:0; white-space:normal; overflow-wrap:anywhere; }
 
 /* Logo ve sloganın medeniyetlere özgü kontrast renkleri. */
 body.theme-roman .brand-name { color:#F4C430 !important; } body.theme-roman .brand-tagline { color:#C08081 !important; }
@@ -676,7 +678,7 @@ body.theme-greek .brand-name { color:#181716 !important; } body.theme-greek .bra
 /* File chooser and its explanation remain left-to-right in all UI languages. */
 .csv-row, .csv-row label, .disfilm-file-ui { direction:ltr !important; text-align:left !important; }
 .csv-row { flex-direction:row !important; align-items:center !important; justify-content:flex-start !important; flex-wrap:wrap; }
-.disfilm-file-ui { display:inline-flex; flex:0 1 auto; max-width:100%; flex-direction:row; justify-content:flex-start; white-space:normal; overflow:visible; }
+.disfilm-file-ui { display:inline-flex; flex:0 1 auto; max-width:100%; min-width:0; flex-direction:row; flex-wrap:wrap; justify-content:flex-start; white-space:normal; overflow:visible; }
 .disfilm-file-button { flex:0 0 auto; white-space:nowrap; }
 .disfilm-file-name { flex:0 1 auto; min-width:0; max-width:none; white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
 
@@ -769,7 +771,7 @@ body.theme-greek {
 .csv-row > label > input[type="file"] { position:absolute !important; inset:0; z-index:3; width:100% !important; height:100%; opacity:0; cursor:pointer; }
 .csv-row > label > .disfilm-file-ui { grid-column:1; grid-row:1; display:flex !important; width:100%; max-width:100%; min-width:0; justify-content:flex-start; pointer-events:none; }
 .csv-row > label > span:not(.disfilm-file-ui) { grid-column:2; grid-row:1; width:100%; max-width:100%; min-width:0; margin:0 !important; text-align:center !important; justify-self:stretch; overflow:visible !important; text-overflow:clip !important; white-space:normal !important; }
-.csv-row .disfilm-file-name { overflow-wrap:anywhere; }
+.csv-row .disfilm-file-name { min-width:0; white-space:normal; overflow-wrap:anywhere; }
 
 .film-image-gallery, .people-gallery { display:contents; }
 
@@ -780,9 +782,9 @@ body.theme-greek {
 /* Kaynak puan şeridi: kaynak adı ve değer yalnızca • ile ayrılır. */
 .rating-strip{display:flex;flex-wrap:wrap;align-items:center;gap:5px 7px;width:100%;margin:8px 0 0;direction:ltr}.rating-strip-badge{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:25px;padding:3px 7px;border-radius:5px;font-size:.73rem;line-height:1.2;white-space:nowrap}.rating-strip-badge .rating-label,.rating-strip-badge .rating-score,.rating-strip-badge .rating-separator{display:inline-block;direction:ltr;text-align:center;unicode-bidi:isolate}.rating-strip-badge .rating-votes{font-size:.62rem;line-height:1;color:#90CEA1;border:1px solid rgba(144,206,161,.55);border-radius:3px;padding:2px 3px;font-weight:400}.rating-strip-badge.rating-not-fetched{background:#374151!important;border-color:#4b5563!important;color:#d1d5db!important;opacity:.72}.rating-strip-badge.rating-no-score{background:#6b7280!important;border-color:#9ca3af!important;color:#f3f4f6!important;opacity:.92}.field-refresh-empty{display:inline-flex;align-items:center;justify-content:center;min-width:23px;height:22px;padding:0 6px;border:1px solid #6b7280;border-radius:4px;background:#374151;color:#f3f4f6;font-weight:700;cursor:pointer}.field-refresh-empty:disabled{opacity:.6;cursor:wait}.field-refresh-empty.field-refresh-error{border-color:#f87171;color:#fca5a5}
 .disfilm-file-picker{max-width:100%;width:100%;font-size:.78rem;color:var(--text-main);background:var(--panel-bg);border:1px solid var(--card-border);border-radius:6px;padding:5px}.disfilm-file-picker::file-selector-button{margin-inline-end:8px;padding:6px 10px;border:1px solid var(--accent-primary);border-radius:5px;background:var(--accent-primary);color:var(--bg);font-weight:700;cursor:pointer}.disfilm-file-picker::-webkit-file-upload-button{margin-right:8px;padding:6px 10px;border:1px solid var(--accent-primary);border-radius:5px;background:var(--accent-primary);color:var(--bg);font-weight:700;cursor:pointer}
-.source-logo-section{margin:30px auto 36px;padding:18px 14px}.source-logo-list{gap:16px 20px}.source-logo-divider{margin:27px auto 24px}
+.source-logo-section{margin:30px auto 36px;padding:18px 14px}.source-logo-list{gap:16px 20px}.source-logo-divider{margin:10px auto 8px}
 
-.eksi-topic-embed{margin:12px 0;padding:10px;border:1px solid #374151;border-radius:8px;background:rgba(17,24,39,.6)}.eksi-topic-embed h4{margin:0 0 7px;font-size:.9rem}.eksi-topic-embed iframe{display:block;width:100%;height:min(62vh,620px);min-height:260px;border:1px solid #4b5563;border-radius:6px;background:#fff}.eksi-topic-embed a{display:inline-block;margin-top:7px;color:#93c5fd;text-decoration:underline}.eksi-topic-fallback{font-size:.76rem;color:#9ca3af;margin:0 0 8px}
+.eksi-topic-embed{margin:12px 0;padding:10px;border:1px solid #374151;border-radius:8px;background:rgba(17,24,39,.6)}.eksi-topic-embed h4{margin:0 0 7px;font-size:.9rem}.eksi-topic-embed iframe{display:block;width:100%;height:min(62vh,620px);min-height:260px;border:1px solid #4b5563;border-radius:6px;background:#fff}.eksi-topic-embed a{display:inline-block;margin-top:7px;color:var(--link-color);text-decoration:underline}.eksi-topic-fallback{font-size:.76rem;color:#9ca3af;margin:0 0 8px}
 
 body[data-language="ar"] .disfilm-file-picker{direction:ltr;text-align:left}
 
@@ -794,3 +796,8 @@ body[data-language="ar"] .detail-row{direction:rtl}body[data-language="ar"] .det
 .rating-votes-missing.rating-not-fetched{background:#374151!important;border:1px solid #4b5563!important;color:#d1d5db!important;opacity:.72}.rating-votes-missing.rating-no-score{background:#6b7280!important;border:1px solid #9ca3af!important;color:#f3f4f6!important;opacity:.92}
 
 .rating-score-missing{border:0;background:transparent;color:inherit;font:inherit;font-weight:700;padding:0 3px;cursor:pointer}.rating-votes-missing{min-width:14px;min-height:14px;padding:1px 3px;border-radius:3px;font-size:.62rem;line-height:1;font-weight:700;cursor:pointer}
+
+/* Tek alan yenileme düğmeleri ve puan sayacı görünümü */
+.rating-refresh{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 3px;border:0;border-radius:3px;background:rgba(0,0,0,.14);color:inherit;font-size:.72rem;line-height:1;cursor:pointer;opacity:.85}.rating-refresh:disabled{opacity:.5;cursor:wait}.rating-votes{display:inline-flex;align-items:center;justify-content:center;min-height:16px;padding:2px 4px;border:1px solid #666;border-radius:3px;color:#666;font-family:Roboto,sans-serif;font-size:.62rem;font-weight:300;line-height:1;white-space:nowrap}.imdb-votes{border-color:#5799EF;color:#5799EF;font-family:Roboto,sans-serif;font-weight:300;font-style:normal}.imdb-rating .rating-refresh{margin-left:3px}
+
+.disfilm-file-input-proxy{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;padding:0!important;border:0!important;overflow:hidden!important}.rating-strip-badge.rating-roger-no-score{background:#B71C1C!important;border:0!important;color:#000!important}

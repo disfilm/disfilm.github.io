@@ -327,7 +327,7 @@ function collectFilters() {
       }
     }
   }
-  for (const [field, ids] of Object.entries({ tomatometer: ["tomatometerMin","tomatometerMax"], popcornmeter: ["popcornmeterMin","popcornmeterMax"], user_score: ["user_scoreMin","user_scoreMax"], actorCount: ["actorCountMin","actorCountMax"], metascore: ["metascoreMin","metascoreMax"], revenue: ["revenueMin","revenueMax"], budget: ["budgetMin","budgetMax"] })) {
+  for (const [field, ids] of Object.entries({ tomatometer: ["tomatometerMin","tomatometerMax"], popcornmeter: ["popcornmeterMin","popcornmeterMax"], user_score: ["user_scoreMin","user_scoreMax"], letterboxd: ["letterboxdMin","letterboxdMax"], actorCount: ["actorCountMin","actorCountMax"], metascore: ["metascoreMin","metascoreMax"], revenue: ["revenueMin","revenueMax"], budget: ["budgetMin","budgetMax"] })) {
     const lo = num(ids[0], null), hi = num(ids[1], null);
     if (lo != null) filters[`${field}Min`] = lo;
     if (hi != null) filters[`${field}Max`] = hi;
