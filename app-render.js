@@ -580,7 +580,10 @@ function bindFilmCardEvents(container) {
       const originalRefreshHtml = fieldRefreshBtn.innerHTML;
       fieldRefreshBtn.disabled = true; fieldRefreshBtn.textContent = "…";
       const fieldOptions = field === "streaming_custom_results" ? { platforms: Array.isArray(searchState.filters?.streamingCustom) ? searchState.filters.streamingCustom.map(value => typeof value === "string" ? value : (value?.label || value?.name || "")) : [], useAI: searchState.filters?.useAI !== false } : null;
-      fetchMovieDetails(movie, false, undefined, searchState.aiInstruction || "", refreshFields, fieldOptions).then(updated => {
+      const refreshRequest = field.endsWith("_bundle")
+        ? fetchMovieDetails(movie, false, undefined, searchState.aiInstruction || "", refreshFields, fieldOptions)
+        : fetchMovieDetails(movie, false, undefined, searchState.aiInstruction || "", [field], fieldOptions);
+      refreshRequest.then(updated => {
         if (!updated || typeof updated !== "object") throw new Error("Kaynak boş yanıt verdi.");
         const expectedSources = new Set(refreshFields.map(target => Object.entries(FIELD_SOURCE_MAP).find(([, fields]) => fields.includes(target))?.[0]).filter(Boolean));
         const sourceError = Array.isArray(updated._source_errors) ? updated._source_errors.find(item => expectedSources.has(item.source) || refreshFields.includes(item.field)) : null;
