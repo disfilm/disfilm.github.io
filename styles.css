@@ -238,7 +238,7 @@ section h2 {
 .film-poster-wrap { flex: 0 0 auto; }
 .film-poster { width: 150px; height: 225px; object-fit: cover; border-radius: 8px; background: #374151; cursor: zoom-in; display: block; }
 .film-info { flex: 1; min-width: 0; }
-.film-meta-line { display: flex; flex-direction:column; flex-wrap:nowrap; align-items:flex-start; gap:4px; font-size:0.85rem; margin-bottom:6px; }
+.film-meta-line { display: flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:4px; font-size:0.85rem; margin-bottom:6px; }
 .film-year { color: var(--year-color); font-weight: 700; }
 .filter-subline { display:block; }
 .imdb-rating { color: var(--rating-color); font-weight: 700; }
@@ -804,7 +804,9 @@ body[data-language="ar"] .detail-row{direction:rtl}body[data-language="ar"] .det
 
 /* Field refresh controls: larger, aligned outside score badges and beside detail labels. */
 .rating-refresh{min-width:21px;height:21px;padding:0 4px;font-size:.9rem;flex:0 0 auto;}
-.rating-badge-wrap{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;}
+.rating-badge-wrap{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;}.imdb-rating-wrap{flex:0 0 auto;}
 .rating-strip{align-items:center;}
 .field-refresh-label{vertical-align:middle;margin-left:4px;}
 .imdb-votes{font-weight:700!important;}
+
+.film-year-runtime{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto;}

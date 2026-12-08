@@ -169,19 +169,24 @@ function renderFilmCard(m, filters = {}) {
   const siteRatingCount = m.site_rating_count != null ? Number(m.site_rating_count) : 0;
   const topRows = [];
   const refreshIcon = (field, label) => `<button type="button" class="rating-refresh" data-field-refresh="${esc(field)}" title="${esc(label)} alanını yenile" aria-label="${esc(label)} alanını yenile">↻</button>`;
-  if (year) topRows.push(`<span class="film-year">${esc(year)} ${refreshIcon("release_date", "Yıl")}</span>`);
-  else topRows.push(`<span class="film-year"><button type="button" class="field-refresh-empty" data-field-refresh="release_date" title="Yılı yenile">?</button></span>`);
+  const yearHtml = year
+    ? `<span class="film-year">${esc(year)} ${refreshIcon("release_date", "Yıl")}</span>`
+    : `<span class="film-year"><button type="button" class="field-refresh-empty" data-field-refresh="release_date" title="Yılı yenile">?</button></span>`;
+  const runtimeHtml = m.runtime != null
+    ? `<span class="film-runtime">${esc(m.runtime)} ${uiLang === "ar" ? "دقيقة" : uiLang === "en" ? "min" : "dk"} ${refreshIcon("runtime", "Süre")}</span>`
+    : `<span class="film-runtime"><button type="button" class="field-refresh-empty" data-field-refresh="runtime" title="Süreyi yenile">?</button></span>`;
+  topRows.push(`<span class="film-year-runtime">${yearHtml}${runtimeHtml}</span>`);
   const imdbVotesMissingClass = (m._field_sources?.imdbVotes || m.omdb_ratings) ? "rating-no-score" : "rating-not-fetched";
   const imdbVotesHtml = imdbVotesFmt
     ? `<small class="rating-votes imdb-votes" style="font-weight:700;">${esc(imdbVotesFmt)}</small>`
     : `<small class="rating-votes imdb-votes rating-votes-missing">?</small>`;
   if (imdb) {
     const imdbScore = imdbIdForLink ? `<a href="https://www.imdb.com/title/${esc(imdbIdForLink)}/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">IMDb • ${esc(imdb)}</a>` : `IMDb • ${esc(imdb)}`;
-    topRows.push(`<span class="imdb-rating" style="display:inline-flex;align-items:center;gap:5px;padding:2px 6px;border-radius:4px;background:#F5C518;color:#000;font-family:Anton,sans-serif;font-weight:700;">${imdbScore}${imdbVotesHtml}</span>${refreshIcon("imdb_rating_bundle", "IMDb puanı ve oy sayısı") }`);
+    topRows.push(`<span class="rating-badge-wrap imdb-rating-wrap"><span class="imdb-rating" style="display:inline-flex;align-items:center;gap:5px;padding:2px 6px;border-radius:4px;background:#F5C518;color:#000;font-family:Anton,sans-serif;font-weight:700;">${imdbScore}${imdbVotesHtml}</span>${refreshIcon("imdb_rating_bundle", "IMDb puanı ve oy sayısı")}</span>`);
   } else {
     const missingClass = (m._field_sources?.imdbRating || m.omdb_ratings) ? "rating-no-score" : "rating-not-fetched";
     const missingScore = `<span class="imdb-rating imdb-rating-missing ${missingClass}" style="display:inline-flex;align-items:center;padding:2px 6px;border-radius:4px;background:#F5C518;color:#000;font-family:Anton,sans-serif;font-weight:700;">IMDb • ?</span>`;
-    topRows.push(`<span class="imdb-rating" style="display:inline-flex;align-items:center;gap:5px;padding:2px 6px;border-radius:4px;">${missingScore}${imdbVotesHtml}</span>${refreshIcon("imdb_rating_bundle", "IMDb puanı ve oy sayısı") }`);
+    topRows.push(`<span class="rating-badge-wrap imdb-rating-wrap"><span class="imdb-rating" style="display:inline-flex;align-items:center;gap:5px;padding:2px 6px;border-radius:4px;">${missingScore}${imdbVotesHtml}</span>${refreshIcon("imdb_rating_bundle", "IMDb puanı ve oy sayısı")}</span>`);
   }
   const ratingValue = key => {
     const mdblistValue = m.mdblist?.ratings?.[key];
@@ -253,8 +258,6 @@ function renderFilmCard(m, filters = {}) {
   });
   const ratingStripHtml = allRatingBadges.map((badge, index) => index === 0 && badge === tmdbBadge ? badge : badge).join("");
   if (genres) topRows.push(`<span class="film-genres">${esc(genres)} ${refreshIcon("genres", "Tür")}</span>`);
-  if (m.runtime != null) topRows.push(`<span class="film-runtime">${esc(m.runtime)} ${uiLang === "ar" ? "دقيقة" : uiLang === "en" ? "min" : "dk"} ${refreshIcon("runtime", "Süre")}</span>`);
-  else topRows.push(`<span class="film-runtime"><button type="button" class="field-refresh-empty" data-field-refresh="runtime" title="Süreyi yenile">?</button></span>`);
   if (countries) topRows.push(`<span class="film-countries">${esc(countries)} ${refreshIcon("production_countries", "Yapım ülkesi")}</span>`);
   if (directors.length) topRows.push(`<span class="film-director">${window.disfilmTranslate ? window.disfilmTranslate("Yönetmen") : "Yönetmen"}: ${personList(directors, true, "Yönetmen")} ${refreshIcon("director", "Yönetmen")}</span>`);
   else topRows.push(`<span class="film-director">${window.disfilmTranslate ? window.disfilmTranslate("Yönetmen") : "Yönetmen"}: <button type="button" class="field-refresh-empty" data-field-refresh="director" title="Yönetmeni yenile">?</button></span>`);
