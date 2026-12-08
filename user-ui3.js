@@ -420,7 +420,7 @@
         });
         await loadTasks();
       } else if (activeTab === "hf-import") {
-        view.innerHTML = `<div style="color:#9ca3af;font-size:0.85rem;margin-bottom:10px;">CSV dosyası otomatik olarak parçalara ayrılır. Toplam satır sayısı için sabit bir uygulama sınırı yoktur; her parça 1–10.000 satır olabilir. Oturum bilgisi kaydedilir; devam etmek için aynı dosyayı yeniden seçin.</div><div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;margin-bottom:10px;"><strong style="color:#e5e7eb;">Beklenen CSV sütunları</strong><div id="hf-expected-columns" style="font-size:.78rem;color:#cbd5e1;margin-top:5px;line-height:1.6;">Merkezi ayar şeması yükleniyor...</div><div style="font-size:.75rem;color:#fbbf24;margin-top:6px;">Sütun adları büyük-küçük harf dahil birebir eşleşmelidir. Benzer ama farklı yazılmış adlar otomatik eşleştirilmez.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;"><input type="file" id="hf-file" class="disfilm-file-picker" accept=".csv,text/csv"><label style="font-size:.72rem;color:#9ca3af;display:flex;align-items:center;gap:4px;" title="1–10.000 satır; yeni değer sonraki parçadan itibaren uygulanır">Parça satırı (1–10.000) <input id="hf-chunk-size" type="number" min="1" max="10000" step="1" value="100" style="width:86px;${ui.inputStyle}"></label></div><div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;margin:10px 0;"><strong style="color:#e5e7eb;font-size:.82rem;">Uzak URL / Hugging Face CSV aktarımı</strong><input id="hf-remote-url" type="url" placeholder="https://huggingface.co/datasets/VefaEser/film-kesif-data/blob/main/imdb_tmdb_tam_arsiv.csv" style="${ui.inputStyle};width:100%;margin:8px 0;"><div id="hf-remote-auth-fields" style="display:flex;gap:8px;flex-wrap:wrap;"><select id="hf-remote-auth" style="${ui.inputStyle};max-width:140px;"><option value="none">Kimlik doğrulama yok</option><option value="basic">Basic Auth</option><option value="bearer">Bearer token</option></select><input id="hf-remote-user" placeholder="Kullanıcı adı" style="${ui.inputStyle};flex:1;min-width:120px;"><input id="hf-remote-pass" type="password" placeholder="Parola" style="${ui.inputStyle};flex:1;min-width:120px;"><input id="hf-remote-token" type="password" placeholder="Bearer token" style="${ui.inputStyle};flex:1;min-width:120px;"></div><input id="hf-remote-hf-token" type="password" autocomplete="off" placeholder="Private Hugging Face depo tokenı (isteğe bağlı)" style="${ui.inputStyle};width:100%;margin-top:7px;"><button type="button" id="hf-remote-load" style="${ui.btnStyle};margin-top:8px;">URL'yi incele ve aktar</button><div id="hf-remote-status" style="font-size:.75rem;color:#9ca3af;margin-top:6px;">Hugging Face public depolarında token gerekmez; private depo için bu ekrana HF token girilebilir veya Vercel HF_TOKEN kullanılabilir.</div></div><div id="hf-file-progress" style="margin-bottom:12px;"></div><div id="hf-saved-sessions" style="margin-bottom:12px;color:#9ca3af;font-size:.78rem;">Kayıtlı aktarım oturumları yükleniyor...</div><div style="border-top:1px solid #374151;padding-top:10px;margin-top:8px;color:#9ca3af;font-size:.8rem;">Eski Colab / Hugging Face chunk aktarımı</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;"><input id="hf-dataset" placeholder="source_dataset (ör. film_test_candidate7.csv)" style="${ui.inputStyle}"><input id="hf-revision" placeholder="source_revision (commit SHA, opsiyonel)" style="${ui.inputStyle}"><input id="hf-chunks" type="number" min="1" step="1" required placeholder="Toplam chunk sayısı" style="${ui.inputStyle}"><input id="hf-rows" type="number" min="1" placeholder="Toplam satır (opsiyonel)" style="${ui.inputStyle}"></div><input id="hf-headers" type="text" placeholder="CSV başlıkları (virgülle ayrılmış; Colab ilk satırını buraya yapıştırın)" style="${ui.inputStyle};width:100%;margin:0 0 8px;"><button type="button" id="hf-start" style="${ui.btnStyle}margin-bottom:10px;">Yeni Import Başlat</button><div id="hf-status" style="font-size:0.8rem;color:#9ca3af;">Yükleniyor...</div>`;
+        view.innerHTML = `<div style="color:#9ca3af;font-size:0.85rem;margin-bottom:10px;">CSV dosyası otomatik olarak parçalara ayrılır. Toplam satır sayısı için sabit bir uygulama sınırı yoktur; her parça 1–10.000 satır olabilir. Oturum bilgisi kaydedilir; devam etmek için aynı dosyayı yeniden seçin.</div><div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;margin-bottom:10px;"><strong style="color:#e5e7eb;">Beklenen CSV sütunları</strong><div id="hf-expected-columns" style="font-size:.78rem;color:#cbd5e1;margin-top:5px;line-height:1.6;">Merkezi ayar şeması yükleniyor...</div><div style="font-size:.75rem;color:#fbbf24;margin-top:6px;">Sütun adları büyük-küçük harf dahil birebir eşleşmelidir. Benzer ama farklı yazılmış adlar otomatik eşleştirilmez.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;"><input type="file" id="hf-file" class="disfilm-file-picker" accept=".csv,text/csv"><label style="font-size:.72rem;color:#9ca3af;display:flex;align-items:center;gap:4px;" title="1–10.000 satır; yeni değer sonraki parçadan itibaren uygulanır">Parça satırı (1–10.000) <input id="hf-chunk-size" type="number" min="1" max="10000" step="1" value="100" style="width:86px;${ui.inputStyle}"></label></div><div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;margin:10px 0;"><strong style="color:#e5e7eb;font-size:.82rem;">Uzak URL / Hugging Face CSV aktarımı · Sunucudan sunucuya</strong><input id="hf-remote-url" type="url" placeholder="https://huggingface.co/datasets/VefaEser/film-kesif-data/blob/main/imdb_tmdb_tam_arsiv.csv" style="${ui.inputStyle};width:100%;margin:8px 0;"><div id="hf-remote-auth-fields" style="display:flex;gap:8px;flex-wrap:wrap;"><select id="hf-remote-auth" style="${ui.inputStyle};max-width:140px;"><option value="none">Kimlik doğrulama yok</option><option value="basic">Basic Auth</option><option value="bearer">Bearer token</option></select><input id="hf-remote-user" placeholder="Kullanıcı adı" style="${ui.inputStyle};flex:1;min-width:120px;"><input id="hf-remote-pass" type="password" placeholder="Parola" style="${ui.inputStyle};flex:1;min-width:120px;"><input id="hf-remote-token" type="password" placeholder="Bearer token" style="${ui.inputStyle};flex:1;min-width:120px;"></div><input id="hf-remote-hf-token" type="password" autocomplete="off" placeholder="Private Hugging Face depo tokenı (isteğe bağlı)" style="${ui.inputStyle};width:100%;margin-top:7px;"><button type="button" id="hf-remote-load" style="${ui.btnStyle};margin-top:8px;">URL'yi incele ve aktar</button><div id="hf-remote-status" style="font-size:.75rem;color:#9ca3af;margin-top:6px;">Public depolarda token gerekmez. Private depo için HF token girin veya Vercel HF_TOKEN kullanın.</div></div><div id="hf-file-progress" style="margin-bottom:12px;"></div><div id="hf-saved-sessions" style="margin-bottom:12px;color:#9ca3af;font-size:.78rem;">Kayıtlı aktarım oturumları yükleniyor...</div><div style="border-top:1px solid #374151;padding-top:10px;margin-top:8px;color:#9ca3af;font-size:.8rem;">Eski Colab / Hugging Face chunk aktarımı</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;"><input id="hf-dataset" placeholder="source_dataset (ör. film_test_candidate7.csv)" style="${ui.inputStyle}"><input id="hf-revision" placeholder="source_revision (commit SHA, opsiyonel)" style="${ui.inputStyle}"><input id="hf-chunks" type="number" min="1" step="1" required placeholder="Toplam chunk sayısı" style="${ui.inputStyle}"><input id="hf-rows" type="number" min="1" placeholder="Toplam satır (opsiyonel)" style="${ui.inputStyle}"></div><input id="hf-headers" type="text" placeholder="CSV başlıkları (virgülle ayrılmış; Colab ilk satırını buraya yapıştırın)" style="${ui.inputStyle};width:100%;margin:0 0 8px;"><button type="button" id="hf-start" style="${ui.btnStyle}margin-bottom:10px;">Yeni Import Başlat</button><div id="hf-status" style="font-size:0.8rem;color:#9ca3af;">Yükleniyor...</div>`;
         const fileInput = view.querySelector("#hf-file");
         if (fileInput) window.DISFILM_UPDATE_FILE_INPUT?.(fileInput);
         const fileProgress = view.querySelector("#hf-file-progress");
@@ -548,6 +548,37 @@
             fileProgress.replaceChildren(review);
             const approved = await new Promise(resolve => { const stopButton = review.querySelector("#hf-csv-stop"); const continueButton = review.querySelector("#hf-csv-continue"); if (stopButton) stopButton.onclick = () => resolve(false); if (continueButton) continueButton.onclick = () => resolve(true); });
             if (!approved) { fileProgress.insertAdjacentHTML("beforeend", `<p style="color:#fbbf24;">Aktarım başlatılmadı. CSV dosyasını düzeltip yeniden seçin.</p>`); return; }
+            if (source.serverSide) {
+              fileProgress.textContent = "Uzak CSV Vercel üzerinden Test Turso'ya aktarılıyor; dosya içeriği bu cihaza gönderilmiyor...";
+              const started = await ui.API("/admin/hf-import/remote/import/start", { method: "POST", body: { url: source.remoteUrl, auth: source.remoteAuth || {}, identity: source.sourceUrlIdentity, version: source.sourceRevision, size, headers: headerPreview, confirmMatchingOnly: source.confirmMatchingOnly === true } });
+              session = started.session;
+              let bytesRead = Number(started.bytesRead || 0), totalBytes = Number(started.totalBytes || size), rowsProcessed = Number(started.rowsProcessed || session?.next_row || 0);
+              const renderRemoteProgress = (complete, note = "") => {
+                const pct = totalBytes ? Math.min(100, Math.floor(bytesRead * 100 / totalBytes)) : 0;
+                fileProgress.innerHTML = `<div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;color:#e5e7eb;font-size:.78rem;"><div style="display:flex;justify-content:space-between;gap:8px;"><strong>${ui.esc(name)}</strong><span>${pct}%</span></div><div style="height:8px;background:#374151;border-radius:8px;overflow:hidden;margin:8px 0;"><div style="height:100%;width:${pct}%;background:#22d3ee;"></div></div><div>Sunucuda okunan: ${(bytesRead/1024/1024).toFixed(1)} / ${(totalBytes/1024/1024).toFixed(1)} MB · İşlenen satır: ${rowsProcessed.toLocaleString("tr-TR")}</div><div style="color:#9ca3af;margin-top:4px;">Durum: ${complete ? "Tamamlandı" : "Vercel → Test Turso aktarımı sürüyor"} · CSV içeriği telefona indirilmez. ${note}</div></div>`;
+              };
+              renderRemoteProgress(false, started.resumed ? "Önceki aktarımın kaldığı yerden devam ediliyor." : "Aktarım başlatıldı.");
+              let complete = started.completed === true;
+              while (!complete) {
+                let result = null, lastError = null;
+                for (let attempt = 0; attempt < 6 && !result; attempt++) {
+                  try {
+                    result = await ui.API("/admin/hf-import/remote/import/step", { method: "POST", body: { jobId: started.jobId, url: source.remoteUrl, auth: source.remoteAuth || {} } });
+                  } catch (stepError) {
+                    lastError = stepError;
+                    const retryable = /failed to fetch|network|timeout|timed out|zaman aşımı|ağ|502|503|504|bağlantı/i.test(String(stepError?.message || stepError));
+                    if (!retryable || attempt === 5) throw stepError;
+                    const delay = Math.min(30000, 1500 * (2 ** attempt));
+                    renderRemoteProgress(false, `Bağlantı geçici olarak kesildi; aynı sunucu işi güvenle yeniden denenecek (${attempt + 1}/6, ${Math.ceil(delay/1000)} sn).`);
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                  }
+                }
+                if (!result) throw lastError || new Error("Uzak CSV aktarım adımı tamamlanamadı.");
+                bytesRead = Number(result.bytesRead || bytesRead); totalBytes = Number(result.totalBytes || totalBytes); rowsProcessed = Number(result.rowsProcessed || rowsProcessed); session = result.session || session; complete = result.completed === true;
+                renderRemoteProgress(complete);
+              }
+              return;
+            }
             // Kullanıcı başlık eşleşmesini onayladıktan sonra dosya akış halinde taranır;
             // tüm satırlar belleğe yüklenmez. Hash ve toplam satır sayısı ikinci geçişte hesaplanır.
             fileProgress.textContent = "Dosya akış halinde taranıyor; içerik özeti ve satır sayısı hesaplanıyor...";
@@ -608,10 +639,8 @@
         view.querySelector("#hf-remote-load")?.addEventListener("click", async () => {
           const remoteUrlRaw = view.querySelector("#hf-remote-url")?.value || "";
           let parsedRemoteUrl;
-          try {
-            parsedRemoteUrl = new URL(remoteUrlRaw.trim());
-            if (parsedRemoteUrl.protocol !== "https:" || !parsedRemoteUrl.hostname) throw new Error("invalid");
-          } catch { remoteStatus.textContent = "Geçerli bir CSV URL adresi girin. https:// ile başlayan tam adresi yapıştırın."; return; }
+          try { parsedRemoteUrl = new URL(remoteUrlRaw.trim()); if (parsedRemoteUrl.protocol !== "https:" || !parsedRemoteUrl.hostname) throw new Error("invalid"); }
+          catch { remoteStatus.textContent = "Geçerli bir CSV URL adresi girin. https:// ile başlayan tam adresi yapıştırın."; return; }
           const remoteUrl = parsedRemoteUrl.href;
           let isHF = false;
           try { const host = parsedRemoteUrl.hostname.toLowerCase(); isHF = host === "huggingface.co" || host.endsWith(".huggingface.co"); } catch {}
@@ -623,15 +652,13 @@
           const button = view.querySelector("#hf-remote-load");
           button.disabled = true; remoteStatus.textContent = "Uzak sunucu güvenli bağlantı, boyut, sürüm ve Range desteği açısından inceleniyor...";
           try {
-            const metadata = await ui.API("/admin/hf-import/remote/inspect", { method: "POST", body: { url: remoteUrl, auth } });
-            remoteStatus.textContent = `${metadata.fileName} · ${(metadata.size / 1024 / 1024).toFixed(1)} MB · ${metadata.etag || metadata.lastModified} · Range destekli`;
-            const fetchRange = (start, end) => ui.API("/admin/hf-import/remote/range", { method: "POST", body: { url: remoteUrl, auth, identity: metadata.identity, version: metadata.version, size: metadata.size, start, end } });
+            const metadata = await ui.API("/admin/hf-import/remote/headers", { method: "POST", body: { url: remoteUrl, auth } });
+            remoteStatus.textContent = `${metadata.fileName} · ${(metadata.size / 1024 / 1024).toFixed(1)} MB · ${metadata.etag || metadata.lastModified} · Sunucu taraflı aktarım hazır`;
             await startAdminCsvImport({
               name: metadata.fileName, size: metadata.size,
               sourceUrlIdentity: metadata.identity, sourceRevision: metadata.version,
-              readHeaders: () => I.readRemoteCSVHeader(fetchRange, metadata.size, metadata.maxRangeBytes),
-              scan: () => I.scanRemoteCSV(fetchRange, metadata.size, metadata.maxRangeBytes, metadata.identity, metadata.version),
-              iterate: () => I.iterateRemoteCSVRows(fetchRange, metadata.size, metadata.maxRangeBytes)
+              serverSide: true, remoteUrl, remoteAuth: auth,
+              readHeaders: async () => metadata.headers
             });
           } catch (error) { remoteStatus.textContent = `Uzak aktarım hatası: ${error.message}`; }
           finally { button.disabled = false; }
