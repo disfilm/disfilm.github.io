@@ -511,7 +511,7 @@ async function loadNextPage(signal) {
       }
       stats.aiEvaluated += researched.length;
       researchText = "";
-      for (const m of researched) { if (m._source_errors) { window.__sourceErrors = window.__sourceErrors || []; for (const se of m._source_errors) window.__sourceErrors.push({ movie: m.original_title || m.title, ...se }); } }
+      for (const m of researched) { if (m._source_errors || m._persistence_errors) { window.__sourceErrors = window.__sourceErrors || []; for (const se of [...(m._source_errors || []), ...(m._persistence_errors || []).map(item => ({ source: "kalıcı kayıt", error: `${item.operation}: ${item.error}` }))]) window.__sourceErrors.push({ movie: m.original_title || m.title, ...se }); } }
       const passing = researched.filter(m => { if (m.filter_match === false) { console.warn("[filter] " + (m.original_title || m.title || m.id) + " — " + (m.filter_reasons || []).join("; ")); return false; } if (verifyWatched(m).verified) return false; if (isAccountExcluded(m)) return false; return true; });
       stats.researchRejected += Math.max(0, researched.length - passing.length);
       let discoveryIndex = searchState.lastMovies.length;

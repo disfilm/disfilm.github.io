@@ -801,7 +801,7 @@ function buildSourceHtml(movie) {
   const lines = [`Film: ${esc(title)}`, "", "▸ Kaynak Bağlantıları"];
   if (id) lines.push(`  • TMDB: https://www.themoviedb.org/movie/${id}`);
   if (imdbId) lines.push(`  • IMDb: https://www.imdb.com/title/${String(imdbId).replace(/^tt?/, "tt")}/`);
-  const SKIP = new Set(["id","overview","poster_path","backdrop_path","title","original_title","release_date","user_rating","filter_match","filter_reasons","unknown","conflicts","semantic_used","semantic_ok","web_used","web_ok","ai_model_used","_source_errors","_fromCache","location_count","location_count_estimated","location_count_source","related_films_detail","movie_lists","stage1_error","stage2b_used","vote_average","vote_count","imdb_id","imdbID","genres","genres_ids","production_countries","production_countries_ids","production_companies","production_companies_ids","spoken_languages","spoken_languages_ids","keywords","keywords_ids","director","director_ids","writers","writers_ids","producers","cast","cast_ids","actors","omdb_directors","original_poster_path","omdb_poster","site_rating","site_rating_count","_field_sources"]);
+  const SKIP = new Set(["id","overview","poster_path","backdrop_path","title","original_title","release_date","user_rating","filter_match","filter_reasons","unknown","conflicts","semantic_used","semantic_ok","web_used","web_ok","ai_model_used","_source_errors","_persistence_status","_persistence_errors","_fromCache","location_count","location_count_estimated","location_count_source","related_films_detail","movie_lists","stage1_error","stage2b_used","vote_average","vote_count","imdb_id","imdbID","genres","genres_ids","production_countries","production_countries_ids","production_companies","production_companies_ids","spoken_languages","spoken_languages_ids","keywords","keywords_ids","director","director_ids","writers","writers_ids","producers","cast","cast_ids","actors","omdb_directors","original_poster_path","omdb_poster","site_rating","site_rating_count","_field_sources"]);
   const grouped = {};
   for (const [field, val] of Object.entries(movie)) {
     if (SKIP.has(field)) continue;
@@ -819,7 +819,11 @@ function buildSourceHtml(movie) {
   lines.push("", `▸ ${tr("Alan → Kaynak Dökümü")}`);
   for (const [src, fields] of Object.entries(grouped)) { lines.push(`  [${tr(SOURCE_LABEL[src] || src)}]`); lines.push(...fields); }
   if (movie.site_rating != null && movie.site_rating_count > 0) { lines.push("", `▸ ${tr("Site Puanı")}`); lines.push(`  ${tr("Ortalama")}: ${movie.site_rating} (${movie.site_rating_count} ${tr("oy")})`); lines.push(`  ${tr("Not")}: ${tr("Tüm kullanıcıların puanları dahil edilir; isimler sadece puanını public yapanlar için gösterilir.")}`); }
-  return { text: lines.join("\n"), errors: Array.isArray(movie._source_errors) ? movie._source_errors : [] };
+  const errors = Array.isArray(movie._source_errors) ? [...movie._source_errors] : [];
+  if (Array.isArray(movie._persistence_errors) && movie._persistence_errors.length) {
+    for (const item of movie._persistence_errors) errors.push({ source: "kalıcı kayıt", error: `${item.operation}: ${item.error}` });
+  }
+  return { text: lines.join("\n"), errors };
 }
 async function showSourceInfo(movie) {
   const sourceInfo = buildSourceHtml(movie);
