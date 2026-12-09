@@ -511,7 +511,21 @@ async function loadNextPage(signal) {
       }
       stats.aiEvaluated += researched.length;
       researchText = "";
-      for (const m of researched) { if (m._source_errors || m._persistence_errors) { window.__sourceErrors = window.__sourceErrors || []; for (const se of [...(m._source_errors || []), ...(m._persistence_errors || []).map(item => ({ source: "kalıcı kayıt", error: `${item.operation}: ${item.error}` }))]) window.__sourceErrors.push({ movie: m.original_title || m.title, ...se }); } }
+      for (const m of researched) {
+        const persistenceErrors = Array.isArray(m._persistence_errors) ? m._persistence_errors : [];
+        const sourceErrors = Array.isArray(m._source_errors) ? m._source_errors : [];
+        const reportedErrors = [
+          ...sourceErrors,
+          ...persistenceErrors.map(item => ({ source: "kalıcı kayıt", error: `${item.operation || "veritabanı yazımı"}: ${item.error || "Kayıt başarısız"}` }))
+        ];
+        if (!persistenceErrors.length && ["partial", "not_saved"].includes(m._persistence_status)) {
+          reportedErrors.push({ source: "kalıcı kayıt", error: m._persistence_status === "partial" ? "Bazı veriler geçici olarak kaydedilemedi." : "Veriler geçici olarak kalıcı veritabanına kaydedilemedi." });
+        }
+        if (reportedErrors.length) {
+          window.__sourceErrors = window.__sourceErrors || [];
+          for (const se of reportedErrors) window.__sourceErrors.push({ movie: m.original_title || m.title, ...se });
+        }
+      }
       const passing = researched.filter(m => { if (m.filter_match === false) { console.warn("[filter] " + (m.original_title || m.title || m.id) + " — " + (m.filter_reasons || []).join("; ")); return false; } if (verifyWatched(m).verified) return false; if (isAccountExcluded(m)) return false; return true; });
       stats.researchRejected += Math.max(0, researched.length - passing.length);
       let discoveryIndex = searchState.lastMovies.length;

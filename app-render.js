@@ -821,7 +821,9 @@ function buildSourceHtml(movie) {
   if (movie.site_rating != null && movie.site_rating_count > 0) { lines.push("", `▸ ${tr("Site Puanı")}`); lines.push(`  ${tr("Ortalama")}: ${movie.site_rating} (${movie.site_rating_count} ${tr("oy")})`); lines.push(`  ${tr("Not")}: ${tr("Tüm kullanıcıların puanları dahil edilir; isimler sadece puanını public yapanlar için gösterilir.")}`); }
   const errors = Array.isArray(movie._source_errors) ? [...movie._source_errors] : [];
   if (Array.isArray(movie._persistence_errors) && movie._persistence_errors.length) {
-    for (const item of movie._persistence_errors) errors.push({ source: "kalıcı kayıt", error: `${item.operation}: ${item.error}` });
+    for (const item of movie._persistence_errors) errors.push({ source: "kalıcı kayıt", error: `${item.operation || "veritabanı yazımı"}: ${item.error || "Kayıt başarısız"}` });
+  } else if (["partial", "not_saved"].includes(movie._persistence_status)) {
+    errors.push({ source: "kalıcı kayıt", error: movie._persistence_status === "partial" ? "Bazı veriler geçici olarak kaydedilemedi." : "Veriler geçici olarak kalıcı veritabanına kaydedilemedi." });
   }
   return { text: lines.join("\n"), errors };
 }
