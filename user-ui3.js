@@ -324,7 +324,7 @@
             <button type="button" id="uui-bulk-create" style="${ui.btnStyle}">Görev oluştur ve başlat</button>
             <button type="button" id="uui-bulk-refresh" style="${ui.btnSecondary}">Yenile</button>
           </div>
-          <div id="uui-bulk-message" style="font-size:.78rem;color:#9ca3af;margin-top:8px;">Görevler Turso'da saklanır; Worker zamanlayıcısı kesintiden sonra devam eder.</div>
+          <div id="uui-bulk-message" style="font-size:.78rem;color:#9ca3af;margin-top:8px;">Görevler D1 uygulama veritabanında saklanır; Cloudflare Cron zamanlayıcısı kesintiden sonra devam eder.</div>
         </div><div id="uui-bulk-list" style="color:#9ca3af;font-size:.82rem;">Görevler yükleniyor...</div>`;
 
         const listEl = view.querySelector("#uui-bulk-list");
@@ -425,19 +425,65 @@
         if (fileInput) window.DISFILM_UPDATE_FILE_INPUT?.(fileInput);
         const fileProgress = view.querySelector("#hf-file-progress");
         let cachedAdminCsvSchema = null;
+        let archiveImportEnabled = false;
+        const archiveImportControlIds = ["hf-file", "hf-chunk-size", "hf-remote-url", "hf-remote-auth", "hf-remote-user", "hf-remote-pass", "hf-remote-token", "hf-remote-hf-token", "hf-remote-load", "hf-dataset", "hf-revision", "hf-chunks", "hf-rows", "hf-headers", "hf-start"];
+        for (const id of archiveImportControlIds) {
+          const control = view.querySelector(`#${id}`);
+          if (control) control.disabled = true;
+        }
         const expectedColumnsEl = view.querySelector("#hf-expected-columns");
         ui.API("/admin/hf-import/schema").then(result => {
           cachedAdminCsvSchema = result;
+          archiveImportEnabled = result.writeEnabled === true;
+          for (const id of archiveImportControlIds) {
+            const control = view.querySelector(`#${id}`);
+            if (control) control.disabled = !archiveImportEnabled;
+          }
           const fields = result.schema?.fields || [];
           if (expectedColumnsEl) expectedColumnsEl.innerHTML = fields.map(field => `<div><strong>${ui.esc(field.key)}</strong> <span style="color:#9ca3af;">(${ui.esc((field.headers || []).join(" / "))})</span> → ${ui.esc(field.target || field.key)} · ${ui.esc(field.converter || field.type || "text")} — ${ui.esc(field.description || "")}</div>`).join("");
-        }).catch(error => { if (expectedColumnsEl) expectedColumnsEl.textContent = `Şema yüklenemedi: ${error.message}`; });
+          if (result.writeEnabled === false) {
+            const notice = document.createElement("div");
+            notice.style.cssText = "border:1px solid #a16207;background:#422006;color:#fde68a;border-radius:8px;padding:11px;margin:0 0 12px;font-size:.82rem;line-height:1.5;";
+            notice.textContent = `CSV arşiv yüklemeleri geçici olarak duraklatıldı. ${result.pauseReason || "Turso salt okunur modda."} Bu aşamada yeni dosya yüklenmeyecek; mevcut global arşiv Turso'dan okunmaya devam edecek.`;
+            view.insertBefore(notice, view.firstChild);
+          }
+          updateRemoteAuthControls();
+        }).catch(error => {
+          if (expectedColumnsEl) expectedColumnsEl.textContent = `Şema yüklenemedi: ${error.message}`;
+          const notice = document.createElement("div");
+          notice.style.cssText = "border:1px solid #991b1b;background:#450a0a;color:#fecaca;border-radius:8px;padding:11px;margin:0 0 12px;font-size:.82rem;line-height:1.5;";
+          notice.textContent = "CSV aktarım şeması doğrulanamadı. Güvenlik için yeni arşiv yüklemeleri devre dışı bırakıldı.";
+          view.insertBefore(notice, view.firstChild);
+        });
         const startAdminCsvImport = async source => {
           const name = source.name, size = source.size;
-          let parsed, session, schemaResult = null, running = false, stopRequested = false, cancelRequested = false, wakeRetryWait = null;
+          let parsed, session, schemaResult = null, running = false, stopRequested = false, cancelRequested = false, wakeRetryWait = null, lastErrorCount = -1;
+          const loadFieldErrors = async sessionId => {
+            let host = fileProgress.querySelector("#hf-field-errors");
+            if (!host || !sessionId) return;
+            try {
+              const report = await ui.API(`/admin/hf-import/file/errors?id=${encodeURIComponent(sessionId)}`);
+              host = fileProgress.querySelector("#hf-field-errors");
+              if (!host) return;
+              const total = Number(report.totalErrors || 0);
+              if (!total) { host.innerHTML = ""; return; }
+              const rows = (report.errors || []).map(error => `<tr><td>${Number(error.rowNumber || 0)}</td><td>${ui.esc(error.csvColumn)}</td><td>${ui.esc(error.mappedField)}</td><td>${ui.esc(error.errorType)} (${ui.esc(error.expectedType)})</td><td>${ui.esc(error.safeValue)}</td><td>${error.action === "cleared" ? "Alan temizlendi" : "Mevcut değer korundu"}</td></tr>`).join("");
+              host.innerHTML = `<details><summary style="cursor:pointer;color:#fbbf24;margin-top:8px;">Ayrıntılı alan hata raporu: ${total.toLocaleString("tr-TR")} hata · ${Number(report.shown || 0)} örnek</summary><div style="overflow-x:auto;margin-top:6px;"><table style="width:100%;border-collapse:collapse;font-size:.72rem;text-align:left;"><thead><tr><th>Satır</th><th>CSV sütunu</th><th>Eşlenen alan</th><th>Hata türü</th><th>Güvenli değer</th><th>Uygulanan işlem</th></tr></thead><tbody>${rows}</tbody></table></div>${report.truncated ? `<p style="color:#fbbf24;margin-top:6px;">Toplam hata sayısı daha yüksek; raporda ilk ${Number(report.shown || 0)} güvenli örnek gösteriliyor.</p>` : ""}</details>`;
+            } catch (error) {
+              host.textContent = `Ayrıntılı hata raporu yüklenemedi: ${error.message}`;
+            }
+          };
+          const refreshFieldErrors = (sessionId, count) => {
+            const nextCount = Number(count || 0);
+            if (nextCount === lastErrorCount) return;
+            lastErrorCount = nextCount;
+            loadFieldErrors(sessionId).catch(() => {});
+          };
           const draw = (state, note = "") => {
             const done = Number(state?.next_row || 0), total = Number(state?.total_rows || parsed?.totalRows || 0);
             const pct = total ? Math.min(100, Math.floor(done * 100 / total)) : 0;
-            fileProgress.innerHTML = `<div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;color:#e5e7eb;font-size:.78rem;"><div style="display:flex;justify-content:space-between;gap:8px;"><strong>${ui.esc(name)}</strong><span>${pct}%</span></div><div style="height:8px;background:#374151;border-radius:8px;overflow:hidden;margin:8px 0;"><div style="height:100%;width:${pct}%;background:#22d3ee;"></div></div><div>Toplam: ${total.toLocaleString("tr-TR")} · Bekleyen: ${Math.max(0,total-done).toLocaleString("tr-TR")} · Başarılı: ${Number(state?.inserted_rows || 0).toLocaleString("tr-TR")} · Atlanan satır: ${Number(state?.skipped_rows || 0).toLocaleString("tr-TR")} · Hatalı alan: ${Number(state?.invalid_fields || 0).toLocaleString("tr-TR")} · Parça hatası: ${state?.error_log ? "1+" : state?.status === "failed" ? "1+" : "0"}</div><div style="color:#9ca3af;margin-top:4px;">Durum: ${ui.esc(state?.status || "hazırlanıyor")} · Otomatik devam: açık · Son başarılı parça: ${state?.last_success_at ? new Date(Number(state.last_success_at)*1000).toLocaleString("tr-TR") : "Henüz yok"} ${note}</div>${state?.error_log ? `<div style="color:#f87171;margin-top:4px;">Son hata: ${ui.esc(state.error_log)}</div>` : ""}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;"><button type="button" id="hf-file-stop" style="${ui.btnSecondary}" ${state?.status !== "running" ? "disabled" : ""}>Durdur ve kaydet</button><button type="button" id="hf-file-cancel" style="${ui.btnSecondary}color:#f87171;border-color:#f87171;" ${["completed", "cancelled"].includes(state?.status) ? "disabled" : ""}>İptal et</button><button type="button" id="hf-file-resume" style="${ui.btnSecondary}" ${running || ["completed", "cancelled"].includes(state?.status) ? "disabled" : ""}>Hemen devam et</button></div></div>`;
+            fileProgress.innerHTML = `<div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;color:#e5e7eb;font-size:.78rem;"><div style="display:flex;justify-content:space-between;gap:8px;"><strong>${ui.esc(name)}</strong><span>${pct}%</span></div><div style="height:8px;background:#374151;border-radius:8px;overflow:hidden;margin:8px 0;"><div style="height:100%;width:${pct}%;background:#22d3ee;"></div></div><div>Toplam: ${total.toLocaleString("tr-TR")} · Bekleyen: ${Math.max(0,total-done).toLocaleString("tr-TR")} · Başarılı: ${Number(state?.inserted_rows || 0).toLocaleString("tr-TR")} · Atlanan satır: ${Number(state?.skipped_rows || 0).toLocaleString("tr-TR")} · Hatalı alan: ${Number(state?.invalid_fields || 0).toLocaleString("tr-TR")} · Parça hatası: ${state?.error_log ? "1+" : state?.status === "failed" ? "1+" : "0"}</div><div style="color:#9ca3af;margin-top:4px;">Durum: ${ui.esc(state?.status || "hazırlanıyor")} · Otomatik devam: açık · Son başarılı parça: ${state?.last_success_at ? new Date(Number(state.last_success_at)*1000).toLocaleString("tr-TR") : "Henüz yok"} ${note}</div>${state?.error_log ? `<div style="color:#f87171;margin-top:4px;">Son hata: ${ui.esc(state.error_log)}</div>` : ""}<div id="hf-field-errors"></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;"><button type="button" id="hf-file-stop" style="${ui.btnSecondary}" ${state?.status !== "running" ? "disabled" : ""}>Durdur ve kaydet</button><button type="button" id="hf-file-cancel" style="${ui.btnSecondary}color:#f87171;border-color:#f87171;" ${["completed", "cancelled"].includes(state?.status) ? "disabled" : ""}>İptal et</button><button type="button" id="hf-file-resume" style="${ui.btnSecondary}" ${running || ["completed", "cancelled"].includes(state?.status) ? "disabled" : ""}>Hemen devam et</button></div></div>`;
+            refreshFieldErrors(state?.id, state?.invalid_fields);
             fileProgress.querySelector("#hf-file-stop").onclick = async () => {
               stopRequested = true;
               if (wakeRetryWait) wakeRetryWait();
@@ -549,34 +595,54 @@
             const approved = await new Promise(resolve => { const stopButton = review.querySelector("#hf-csv-stop"); const continueButton = review.querySelector("#hf-csv-continue"); if (stopButton) stopButton.onclick = () => resolve(false); if (continueButton) continueButton.onclick = () => resolve(true); });
             if (!approved) { fileProgress.insertAdjacentHTML("beforeend", `<p style="color:#fbbf24;">Aktarım başlatılmadı. CSV dosyasını düzeltip yeniden seçin.</p>`); return; }
             if (source.serverSide) {
-              fileProgress.textContent = "Uzak CSV Vercel üzerinden Test Turso'ya aktarılıyor; dosya içeriği bu cihaza gönderilmiyor...";
+              fileProgress.textContent = "Uzak CSV Vercel üzerinden Turso arşivine aktarılıyor; dosya içeriği bu cihaza gönderilmiyor...";
               const started = await ui.API("/admin/hf-import/remote/import/start", { method: "POST", body: { url: source.remoteUrl, auth: source.remoteAuth || {}, identity: source.sourceUrlIdentity, version: source.sourceRevision, size, headers: headerPreview, confirmMatchingOnly: source.confirmMatchingOnly === true } });
               session = started.session;
               let bytesRead = Number(started.bytesRead || 0), totalBytes = Number(started.totalBytes || size), rowsProcessed = Number(started.rowsProcessed || session?.next_row || 0);
               const renderRemoteProgress = (complete, note = "") => {
                 const pct = totalBytes ? Math.min(100, Math.floor(bytesRead * 100 / totalBytes)) : 0;
-                fileProgress.innerHTML = `<div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;color:#e5e7eb;font-size:.78rem;"><div style="display:flex;justify-content:space-between;gap:8px;"><strong>${ui.esc(name)}</strong><span>${pct}%</span></div><div style="height:8px;background:#374151;border-radius:8px;overflow:hidden;margin:8px 0;"><div style="height:100%;width:${pct}%;background:#22d3ee;"></div></div><div>Sunucuda okunan: ${(bytesRead/1024/1024).toFixed(1)} / ${(totalBytes/1024/1024).toFixed(1)} MB · İşlenen satır: ${rowsProcessed.toLocaleString("tr-TR")}</div><div style="color:#9ca3af;margin-top:4px;">Durum: ${complete ? "Tamamlandı" : "Vercel → Test Turso aktarımı sürüyor"} · CSV içeriği telefona indirilmez. ${note}</div></div>`;
+                fileProgress.innerHTML = `<div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;color:#e5e7eb;font-size:.78rem;"><div style="display:flex;justify-content:space-between;gap:8px;"><strong>${ui.esc(name)}</strong><span>${pct}%</span></div><div style="height:8px;background:#374151;border-radius:8px;overflow:hidden;margin:8px 0;"><div style="height:100%;width:${pct}%;background:#22d3ee;"></div></div><div>Sunucuda okunan: ${(bytesRead/1024/1024).toFixed(1)} / ${(totalBytes/1024/1024).toFixed(1)} MB · İşlenen satır: ${rowsProcessed.toLocaleString("tr-TR")} · Hatalı alan: ${Number(session?.invalid_fields || 0).toLocaleString("tr-TR")}</div><div style="color:#9ca3af;margin-top:4px;">Durum: ${complete ? "Tamamlandı" : "Vercel → Turso arşiv aktarımı sürüyor"} · CSV içeriği telefona indirilmez. ${note}</div><div id="hf-field-errors"></div>${complete || stopRequested ? "" : `<button type="button" id="hf-remote-stop" style="${ui.btnSecondary};margin-top:8px;">Durdur ve kaydet</button>`}</div>`;
+                refreshFieldErrors(session?.id, session?.invalid_fields);
+                const stopButton = fileProgress.querySelector("#hf-remote-stop");
+                if (stopButton) stopButton.onclick = async () => {
+                  stopRequested = true;
+                  stopButton.disabled = true;
+                  if (wakeRetryWait) wakeRetryWait();
+                  try {
+                    await ui.API("/admin/hf-import/remote/import/stop", { method: "POST", body: { jobId: started.jobId } });
+                    renderRemoteProgress(false, "Aktarım durduruldu ve sunucu tarafındaki ilerleme kaydedildi. Aynı URL ve sürümle daha sonra yeniden başlatabilirsiniz.");
+                  } catch (error) {
+                    stopRequested = false;
+                    renderRemoteProgress(false, `Durdurma isteği tamamlanamadı: ${ui.esc(error.message)}`);
+                  }
+                };
               };
               renderRemoteProgress(false, started.resumed ? "Önceki aktarımın kaldığı yerden devam ediliyor." : "Aktarım başlatıldı.");
               let complete = started.completed === true;
-              while (!complete) {
+              while (!complete && !stopRequested) {
                 let result = null, lastError = null;
-                for (let attempt = 0; attempt < 6 && !result; attempt++) {
+                for (let attempt = 0; attempt < 8 && !result; attempt++) {
                   try {
                     result = await ui.API("/admin/hf-import/remote/import/step", { method: "POST", body: { jobId: started.jobId, url: source.remoteUrl, auth: source.remoteAuth || {} } });
                   } catch (stepError) {
                     lastError = stepError;
-                    const retryable = /failed to fetch|network|timeout|timed out|zaman aşımı|ağ|502|503|504|bağlantı/i.test(String(stepError?.message || stepError));
-                    if (!retryable || attempt === 5) throw stepError;
+                    if (stopRequested) break;
+                    const retryable = /failed to fetch|network|timeout|timed out|zaman aşımı|ağ|502|503|504|bağlantı|başka bir Vercel isteği|başka bir istek tarafından işleniyor/i.test(String(stepError?.message || stepError));
+                    if (!retryable || attempt === 7) throw stepError;
                     const delay = Math.min(30000, 1500 * (2 ** attempt));
-                    renderRemoteProgress(false, `Bağlantı geçici olarak kesildi; aynı sunucu işi güvenle yeniden denenecek (${attempt + 1}/6, ${Math.ceil(delay/1000)} sn).`);
-                    await new Promise(resolve => setTimeout(resolve, delay));
+                    renderRemoteProgress(false, `Bağlantı geçici olarak kesildi; aynı sunucu işi güvenle yeniden denenecek (${attempt + 1}/8, ${Math.ceil(delay/1000)} sn).`);
+                    await new Promise(resolve => {
+                      const timer = setTimeout(() => { wakeRetryWait = null; resolve(); }, delay);
+                      wakeRetryWait = () => { clearTimeout(timer); wakeRetryWait = null; resolve(); };
+                    });
                   }
                 }
+                if (stopRequested) break;
                 if (!result) throw lastError || new Error("Uzak CSV aktarım adımı tamamlanamadı.");
                 bytesRead = Number(result.bytesRead || bytesRead); totalBytes = Number(result.totalBytes || totalBytes); rowsProcessed = Number(result.rowsProcessed || rowsProcessed); session = result.session || session; complete = result.completed === true;
                 renderRemoteProgress(complete);
               }
+              if (stopRequested) renderRemoteProgress(false, "Aktarım durduruldu. Aynı URL ve sürümle yeniden başlatarak kaldığı yerden devam edebilirsiniz.");
               return;
             }
             // Kullanıcı başlık eşleşmesini onayladıktan sonra dosya akış halinde taranır;
@@ -592,6 +658,7 @@
           } catch (err) { fileProgress.innerHTML = `<div style="color:#f87171;font-size:.8rem;">CSV hatası: ${ui.esc(err.message)}</div>`; }
         };
         fileInput?.addEventListener("change", async event => {
+          if (!archiveImportEnabled) { event.target.value = ""; return; }
           const file = event.target.files?.[0];
           if (!file) return;
           await startAdminCsvImport({
@@ -612,8 +679,8 @@
         const updateRemoteAuthControls = () => {
           let isHF = false;
           try { const host = new URL(remoteUrlInput?.value || "").hostname.toLowerCase(); isHF = host === "huggingface.co" || host.endsWith(".huggingface.co"); } catch {}
-          for (const control of [remoteAuthMode, remoteUser, remotePass, remoteToken]) if (control) control.disabled = isHF;
-          if (remoteHfToken) remoteHfToken.disabled = !isHF;
+          for (const control of [remoteAuthMode, remoteUser, remotePass, remoteToken]) if (control) control.disabled = !archiveImportEnabled || isHF;
+          if (remoteHfToken) remoteHfToken.disabled = !archiveImportEnabled || !isHF;
           if (isHF) {
             if (remoteAuthMode) remoteAuthMode.value = "none";
             if (remoteUser) remoteUser.value = "";
@@ -637,6 +704,7 @@
         remoteAuthMode?.addEventListener("change", updateRemoteAuthFields);
         updateRemoteAuthFields();
         view.querySelector("#hf-remote-load")?.addEventListener("click", async () => {
+          if (!archiveImportEnabled) return;
           const remoteUrlRaw = view.querySelector("#hf-remote-url")?.value || "";
           let parsedRemoteUrl;
           try { parsedRemoteUrl = new URL(remoteUrlRaw.trim()); if (parsedRemoteUrl.protocol !== "https:" || !parsedRemoteUrl.hostname) throw new Error("invalid"); }

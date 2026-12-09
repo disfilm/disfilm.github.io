@@ -220,12 +220,21 @@ async function fetchBothPools({ query, filters, page, signal }) {
 }
 
 async function searchGlobalMovies(filters, limit, signal, query) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  const abortFromCaller = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener("abort", abortFromCaller, { once: true });
   try {
-    const res = await fetch(`${API_BASE}/user/global-search`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ filters, limit, query: query || "" }), signal });
-    if (!res.ok) return [];
+    const res = await fetch(`${API_BASE}/user/global-search`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ filters, limit, query: query || "" }), signal: controller.signal });
+    if (!res.ok) throw new Error(`Global katalog HTTP ${res.status}`);
     const data = await res.json();
-    return Array.isArray(data.movies) ? data.movies : [];
-  } catch { return []; }
+    if (!data || !Array.isArray(data.movies)) throw new Error("Global katalog yanıtı beklenen biçimde değil.");
+    return data.movies;
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener("abort", abortFromCaller);
+  }
 }
 async function searchCsvCache(filters, limit, signal, query) {
   try {
@@ -416,9 +425,17 @@ async function loadNextPage(signal) {
             searchState.processedIds.add(gid);
             if (batch.length < TARGET_COUNT) batch.push(gm); else searchState.queue.push(gm);
           }
-          if (gMovies.length) { researchText = `Global katalogdan ${gMovies.length} aday`; updateProgress(); }
-          else { researchText = ""; }
-        } catch (e) { console.warn("[global-search]", e.message); researchText = ""; }
+          if (gMovies.length) researchText = `Global katalogdan ${gMovies.length} aday bulundu; diğer kaynaklar da taranıyor.`;
+          else researchText = "Global katalogda eşleşme bulunamadı; diğer kaynaklarda arama sürüyor.";
+          updateProgress();
+        } catch (e) {
+          console.warn("[global-search]", e.message);
+          if (signal?.aborted) return;
+          researchText = e?.name === "AbortError"
+            ? "Global katalog isteği zaman aşımına uğradı; diğer kaynaklarda arama sürüyor."
+            : `Global katalog hatası: ${String(e?.message || e).slice(0, 120)}; diğer kaynaklarda arama sürüyor.`;
+          updateProgress();
+        }
       }
       let exhaustedAllSorts = false;
       // Araştırma servisine tek istekte en fazla 10 aday göndermek için grup doldurulur.
