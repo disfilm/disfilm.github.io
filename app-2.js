@@ -158,7 +158,27 @@ async function fetchMoviesPage({ query, filters, page, signal, poolMode = "auto"
     // Arama havuzunda iki tür de bulunmalı; kesin filtre backend'de uygulanır.
     params.set("include_adult", "true");
     const res = await fetch(`${API_BASE}/tmdb/search/movie?${params.toString()}`, { signal, credentials: "include" });
-    if (!res.ok) throw new Error(`TMDB arama hatası: ${res.status}`);
+    if (!res.ok) {
+      const responseText = await res.text().catch(() => "");
+      let detail = "";
+      try {
+        const errorData = JSON.parse(responseText);
+        detail = String(
+          errorData.status_message ||
+          errorData.message ||
+          errorData.error ||
+          errorData.details?.status_message ||
+          errorData.details?.message ||
+          errorData.details?.error ||
+          ""
+        ).trim();
+      } catch {
+        detail = responseText.trim().slice(0, 400);
+      }
+      if (!detail && responseText.trim()) detail = responseText.trim().slice(0, 400);
+      console.error("[tmdb-search] HTTP error", { status: res.status, detail });
+      throw new Error(`TMDB arama hatası: ${res.status}${detail ? ` — ${detail}` : ""}`);
+    }
     const data = await res.json();
     return { results: data.results || [], totalPages: data.total_pages || 1 };
   }
