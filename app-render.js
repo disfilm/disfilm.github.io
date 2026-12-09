@@ -519,7 +519,7 @@ function getPeopleGalleryItems(movie) {
 async function doRefresh(card, btn, forceAll) {
   if (!card || !btn || btn.classList.contains("spinning")) return;
   btn.classList.add("spinning");
-  try { await refreshMovie(card, true); }
+  try { await refreshMovie(card, forceAll); }
   catch (err) { console.error("[refresh error]", err); btn.classList.add("error"); setTimeout(() => btn.classList.remove("error"), 2000); alert("Yenileme başarısız: " + (err.message || err)); }
   finally { btn.classList.remove("spinning"); }
 }
@@ -658,27 +658,24 @@ function bindFilmCardEvents(container) {
         } else if (hasIncoming(updated[field])) merged[field] = mergeIncoming(currentMovie[field], updated[field]);
         const refreshedSources = Object.fromEntries(refreshFields.filter(target => updated._field_sources?.[target]).map(target => [target, updated._field_sources[target]]));
         if (Object.keys(refreshedSources).length || updated._field_sources?.[field]) merged._field_sources = { ...(currentMovie._field_sources || {}), ...refreshedSources, ...(updated._field_sources?.[field] ? { [field]: updated._field_sources[field] } : {}) };
-        ARTICLE_MOVIE.set(card, merged);
+        const detailsWereOpen = !!card.querySelector(".film-details.open");
+        const galleryWasOpen = !!card.querySelector(".film-gallery.open");
         const idx = searchState.lastMovies.findIndex(x => String(x.id) === String(movie.id));
         if (idx >= 0) searchState.lastMovies[idx] = { ...searchState.lastMovies[idx], ...merged };
         const wrap = document.createElement("div"); wrap.innerHTML = renderFilmCard(merged, window.__lastFilters || {});
         const newCard = wrap.firstElementChild;
+        ARTICLE_MOVIE.set(newCard, merged);
+        if (detailsWereOpen) newCard.querySelector(".film-details")?.classList.add("open");
+        card.replaceWith(newCard);
         const fallbackError = Array.isArray(updated._source_errors) ? updated._source_errors.find(item => item.source === "llm-field-fallback" && (!item.field || item.field === field || refreshFields.includes(item.field))) : null;
         if (fallbackError && newCard) {
           const refreshedControl = [...newCard.querySelectorAll("[data-field-refresh]")].find(control => control.dataset.fieldRefresh === field);
           if (refreshedControl) refreshedControl.title = `Yeni bilgi bulunamadı; mevcut değer korundu. ${fallbackError.error || ""}`;
         }
-        const displayField = field === "dialogue_density_subtitle" ? "dialogue_density" : field === "adult" ? "family_content" : field;
-        const selector = `[data-detail-field="${CSS.escape(displayField)}"]`;
-        const newRows = selector ? [...(newCard?.querySelectorAll(selector) || [])] : [];
-        const oldRows = selector ? [...card.querySelectorAll(selector)] : [];
-        oldRows.forEach((oldRow, index) => { if (newRows[index]) oldRow.replaceWith(newRows[index]); });
-        if (["mdblist","mdblist_ratings","parents_guide","awards_won","awards_nominated","reviews","formats","justwatch","release_dates_digital","release_dates_physical","vote_average","vote_count","imdbRating","imdbVotes","imdb_rating_bundle","tmdb_rating_bundle",...ratingKeys].includes(field)) {
-          const oldStrip = card.querySelector(".rating-strip"); const newStrip = newCard?.querySelector(".rating-strip");
-          if (oldStrip && newStrip) oldStrip.replaceWith(newStrip);
+        if (galleryWasOpen) {
+          const imageButton = newCard.querySelector(`[data-images-id="${CSS.escape(String(movie.id))}"]`);
+          if (imageButton) imageButton.click();
         }
-        const oldMeta = card.querySelector(".film-meta-line"); const newMeta = newCard?.querySelector(".film-meta-line");
-        if (oldMeta && newMeta) oldMeta.innerHTML = newMeta.innerHTML;
       }).catch(error => {
         fieldRefreshBtn.disabled = false; fieldRefreshBtn.innerHTML = originalRefreshHtml;
         fieldRefreshBtn.title = `Yenileme başarısız: ${error.message}. Yeniden deneyin.`;
@@ -745,7 +742,7 @@ function bindFilmCardEvents(container) {
       // Normal Görseller alanı yalnızca filmin sahne/görsel kaynaklarını içerir.
       // Kişi portreleri isim bağlantılarından açılan ayrı birleşik lightbox grubundadır.
       gallery.innerHTML = "";
-      try { const params = new URLSearchParams({ id: btn.dataset.imagesId, title: btn.dataset.imagesTitle || "", original_title: btn.dataset.imagesOriginal || "", imdb_id: btn.dataset.imagesImdb || "" }); const res = await fetch(`${API_BASE}/images?${params.toString()}`, { credentials: "include" }); if (!res.ok) throw new Error(`Görseller: ${res.status}`); const data = await res.json(); const images = Array.isArray(data.images) ? data.images.slice(0, window.FILM_OPTIONS.ui.resultGalleryMaxImages) : []; if (images.length) gallery.insertAdjacentHTML("afterbegin", `<div class="film-image-gallery">${images.map(img => { const thumb = `${API_BASE}${img.thumbnailPath || `/image/thumbnail?src=${encodeURIComponent(img.url)}`}`; const sourceKey = String(img.source || "").toLowerCase(); const sourceLabels = { crawlora: ["Cl", "Crawlora"], tmdb: ["Tm", "TMDB"], commons: ["Cm", "Wikimedia Commons"], wikidata: ["Wd", "Wikidata"] }; const sourceInfo = sourceLabels[sourceKey] || ["?", "Bilinmeyen kaynak"]; const sourceLabel = sourceInfo[0]; return `<div class="gallery-item"><img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="${esc(img.title || "")}" title="${esc(img.title || sourceInfo[1])}" loading="lazy" data-source="${esc(img.source || "")}" data-thumb-url="${esc(thumb)}"><span class="gallery-source" title="${esc(sourceInfo[1])}">${sourceLabel}</span></div>`; }).join("")}</div>`);
+      try { let images = ARTICLE_MOVIE.get(card)?._visual_images; if (!Array.isArray(images)) { const params = new URLSearchParams({ id: btn.dataset.imagesId, title: btn.dataset.imagesTitle || "", original_title: btn.dataset.imagesOriginal || "", imdb_id: btn.dataset.imagesImdb || "" }); if (btn.dataset.imagesRefresh === "1") params.set("refresh", "1"); const res = await fetch(`${API_BASE}/images?${params.toString()}`, { credentials: "include" }); if (!res.ok) throw new Error(`Görseller: ${res.status}`); const data = await res.json(); images = Array.isArray(data.images) ? data.images : []; const current = ARTICLE_MOVIE.get(card); if (current && images.length) { current._visual_images = images; current._visual_analysis_status = data.analysisStatus || "pending"; ARTICLE_MOVIE.set(card, current); } } images = images.slice(0, window.FILM_OPTIONS.ui.resultGalleryMaxImages); if (images.length) gallery.insertAdjacentHTML("afterbegin", `<div class="film-image-gallery">${images.map(img => { const thumb = `${API_BASE}${img.thumbnailPath || `/image/thumbnail?src=${encodeURIComponent(img.url)}`}`; const sourceKey = String(img.source || "").toLowerCase(); const sourceLabels = { crawlora: ["Cl", "Crawlora"], tmdb: ["Tm", "TMDB"], commons: ["Cm", "Wikimedia Commons"], wikidata: ["Wd", "Wikidata"] }; const sourceInfo = sourceLabels[sourceKey] || ["?", "Bilinmeyen kaynak"]; const sourceLabel = sourceInfo[0]; return `<div class="gallery-item"><img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="${esc(img.title || "")}" title="${esc(img.title || sourceInfo[1])}" loading="lazy" data-source="${esc(img.source || "")}" data-thumb-url="${esc(thumb)}"><span class="gallery-source" title="${esc(sourceInfo[1])}">${sourceLabel}</span></div>`; }).join("")}</div>`);
       const thumbnailResults = await Promise.all([...gallery.querySelectorAll("img[data-thumb-url]")].map(async image => {
         try {
           const response = await fetch(image.dataset.thumbUrl, { credentials: "include", cache: "no-store" });
@@ -778,10 +775,13 @@ function bindFilmCardEvents(container) {
           return false;
         }
       }));
-      if (!thumbnailResults.some(Boolean)) gallery.querySelector(".film-image-gallery")?.remove();
+      if (!thumbnailResults.some(Boolean)) {
+        gallery.querySelector(".film-image-gallery")?.remove();
+        gallery.innerHTML = `<p class="gallery-empty">${images.length ? "Görseller kaynaklardan alındı ancak küçük resimler yüklenemedi." : "Bu film için görüntülenebilir görsel bulunamadı."}</p>`;
+      }
       gallery.classList.add("open"); btn.textContent = "Görselleri gizle";
       // Visual analysis runs silently; status/error text must never alter the gallery grid.
-      if (images.length && data.analysisStatus !== "complete" && gallery.dataset.analysisStarted !== "1") {
+      if (images.length && ARTICLE_MOVIE.get(card)?._visual_analysis_status !== "complete" && gallery.dataset.analysisStarted !== "1") {
         gallery.dataset.analysisStarted = "1";
         fetch(`${API_BASE}/visual/analyze`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ movieId: btn.dataset.imagesId }) })
           .then(async r => { const result = await r.json(); if (!r.ok) throw new Error(result.error || `Analiz HTTP ${r.status}`); })
@@ -872,7 +872,7 @@ async function refreshMovie(cardEl, forceAll = true) {
   if (!movie) { console.warn("[refreshMovie] ARTICLE_MOVIE boş"); alert("Film verisi bulunamadı, sayfayı yenileyin."); return; }
   DETAILS_FETCHED.delete(cardEl);
   const filters = window.__lastFilters || {};
-  const data = await runResearch([movie], filters, { refresh: true, forceAll: true });
+  const data = await runResearch([movie], filters, { refresh: true, forceAll: !!forceAll });
   const updated = data[0];
   if (updated && window.UserUI?.loadEksiReviews) window.UserUI.loadEksiReviews(updated.id || movie.id, updated, true).catch(error => console.warn("Ekşi yenileme:", error.message));
   if (!updated || !cardEl) { alert("Yenileme sonuç döndürmedi."); return; }
@@ -894,11 +894,35 @@ async function refreshMovie(cardEl, forceAll = true) {
   };
   const merged = mergeRefreshEvidence(movie, updated);
   // Kartın mevcut içeriği, yeni kart başarıyla hazırlanıp DOM'a eklenecek ana kadar korunur.
+  const galleryWasOpen = !!cardEl.querySelector(".film-gallery.open");
   const wrapper = document.createElement("div");
   wrapper.innerHTML = renderFilmCard(merged, filters);
   const newEl = wrapper.firstElementChild;
   ARTICLE_MOVIE.set(newEl, merged);
   cardEl.replaceWith(newEl);
+  // Genel kart yenilemesi de MDBList ile aynı geçici-sonuç/kalıcı-kayıt
+  // ayrımını görsel kaynaklarına uygular. Görsel servisi kendi DB kaydını
+  // best-effort yapar; yanıtın kendisi arayüz oturumunda kullanılabilir.
+  try {
+    const params = new URLSearchParams({ id: String(merged.id), title: merged.title || "", original_title: merged.original_title || merged.title || "", imdb_id: merged.imdb_id || merged.imdbID || "", refresh: "1" });
+    const response = await fetch(`${API_BASE}/images?${params.toString()}`, { credentials: "include" });
+    if (response.ok) {
+      const imageData = await response.json();
+      const freshImages = Array.isArray(imageData.images) ? imageData.images : [];
+      if (freshImages.length) {
+        merged._visual_images = freshImages;
+        merged._visual_analysis_status = imageData.analysisStatus || "pending";
+      } else {
+        delete merged._visual_images;
+        delete merged._visual_analysis_status;
+      }
+      ARTICLE_MOVIE.set(newEl, merged);
+    }
+  } catch (error) { console.warn("[refreshMovie] görseller geçici yenilenemedi:", error.message); }
+  if (galleryWasOpen) {
+    const imageButton = newEl.querySelector(`[data-images-id="${CSS.escape(String(merged.id))}"]`);
+    if (imageButton) imageButton.click();
+  }
 }
 
 // İlişkili film adına tıklandığında aynı kart bileşeniyle küçük pencerede aç.
