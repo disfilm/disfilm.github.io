@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Orijinal Standartlarda 8 Platform Puan Panosu</title>
+  <title>4 Sütun x 2 Satır - 8 Platform Puan Panosu</title>
 
   <link rel="preconnect" href="https://googleapis.com">
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
@@ -19,11 +19,10 @@
     body {
       background-color: #ECEEF2;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      padding: 24px;
+      padding: 20px;
       width: 100%;
     }
 
-    /* Genişliğe Tam Sığan Ana Film Kartı */
     .movie-card {
       width: 100%;
       background-color: #FFFFFF;
@@ -35,16 +34,16 @@
 
     .movie-header {
       display: flex;
-      gap: 20px;
-      padding: 22px 24px;
+      gap: 18px;
+      padding: 20px 24px;
       background: linear-gradient(135deg, #161920 0%, #232834 100%);
       color: #FFFFFF;
       align-items: center;
     }
 
     .movie-poster {
-      width: 76px;
-      height: 114px;
+      width: 72px;
+      height: 108px;
       border-radius: 8px;
       background: linear-gradient(160deg, #FA320A, #F59F00);
       display: flex;
@@ -52,7 +51,7 @@
       justify-content: center;
       font-family: 'Barlow Condensed', sans-serif;
       font-weight: 800;
-      font-size: 19px;
+      font-size: 18px;
       color: #FFF;
       flex-shrink: 0;
       text-align: center;
@@ -61,7 +60,7 @@
 
     .movie-meta h1 {
       font-family: 'Barlow Condensed', sans-serif;
-      font-size: 32px;
+      font-size: 30px;
       font-weight: 800;
       line-height: 1.1;
       margin-bottom: 6px;
@@ -70,39 +69,39 @@
     .movie-meta .sub {
       font-size: 13px;
       color: #B0B7C3;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     .movie-meta .desc {
-      font-size: 13.5px;
+      font-size: 13px;
       color: #D8DEE9;
-      line-height: 1.5;
+      line-height: 1.45;
     }
 
-    /* ==================== 4 ÜST + 4 ALT TAM GENİŞLİK IZGARASI ==================== */
+    /* ==================== KESİN 4 SÜTUN x 2 SATIR IZGARASI ==================== */
     .ratings-section {
       width: 100%;
-      padding: 20px 24px 24px 24px;
+      padding: 18px 20px 20px 20px;
       background-color: #FFFFFF;
     }
 
     .ratings-grid {
       width: 100%;
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      grid-auto-rows: 94px;
-      gap: 12px;
+      display: grid !important;
+      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      grid-template-rows: repeat(2, 92px) !important;
+      gap: 10px;
     }
 
     .score-frame {
       position: relative;
       width: 100%;
-      height: 100%;
-      border-radius: 12px; /* Rotten Tomatoes köşe yuvarlanma oranı */
-      padding: 12px 34px 12px 14px;
+      height: 92px;
+      border-radius: 12px;
+      padding: 10px 30px 10px 12px;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       overflow: hidden;
       transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
@@ -113,21 +112,20 @@
     }
 
     .badge-slot {
-      width: 46px;
-      height: 46px;
+      width: 44px;
+      height: 44px;
       flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    /* Sağ Üst Yenileme Butonu */
     .refresh-btn {
       position: absolute;
-      top: 8px;
-      right: 8px;
-      width: 22px;
-      height: 22px;
+      top: 7px;
+      right: 7px;
+      width: 21px;
+      height: 21px;
       border-radius: 6px;
       display: flex;
       align-items: center;
@@ -138,8 +136,8 @@
     }
 
     .refresh-btn svg {
-      width: 12px;
-      height: 12px;
+      width: 11px;
+      height: 11px;
       transition: transform 0.4s ease;
     }
 
@@ -156,7 +154,7 @@
     }
 
     .btn-light {
-      background-color: rgba(255, 255, 255, 0.82);
+      background-color: rgba(255, 255, 255, 0.85);
       border: 1px solid rgba(0, 0, 0, 0.12);
       color: #4A4E58;
     }
@@ -196,14 +194,14 @@
       text-decoration: underline;
     }
 
-    /* 1 & 5: ROTTEN TOMATOES (Tomatometer & Popcornmeter) */
+    /* 1 & 5: ROTTEN TOMATOES */
     .rt-frame {
       background-color: #F3F3F3;
       border: 1px solid #E6E6E6;
     }
     .rt-frame .val {
       font-family: 'Barlow Condensed', sans-serif;
-      font-size: 34px;
+      font-size: 33px;
       font-weight: 800;
       line-height: 0.92;
       letter-spacing: -0.02em;
@@ -211,46 +209,48 @@
     }
     .rt-frame .title {
       font-family: 'Inter', sans-serif;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 700;
-      text-transform: none; /* Orijinal: Tomatometer / Popcornmeter */
       color: #2A2C32;
       margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .rt-frame .sub-link {
       font-family: 'Inter', sans-serif;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 500;
       color: #2B71C4;
       margin-top: 2px;
     }
 
-    /* 2 & 6: METACRITIC (Metascore & User Score) */
+    /* 2 & 6: METACRITIC */
     .mc-frame {
       background-color: #F4F4F4;
       border: 1px solid #E0E0E0;
     }
     .mc-square {
-      width: 46px;
-      height: 46px;
+      width: 44px;
+      height: 44px;
       border-radius: 6px;
       background-color: #00CE7A;
       color: #FFFFFF;
       font-family: 'Inter', sans-serif;
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
     }
     .mc-circle {
-      width: 46px;
-      height: 46px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       background-color: #00CE7A;
       color: #FFFFFF;
       font-family: 'Inter', sans-serif;
-      font-size: 19px;
+      font-size: 18px;
       font-weight: 800;
       display: flex;
       align-items: center;
@@ -258,15 +258,15 @@
     }
     .mc-frame .kicker {
       font-family: 'Inter', sans-serif;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 700;
       letter-spacing: 0.08em;
-      text-transform: uppercase; /* Orijinal: METASCORE / USER SCORE */
+      text-transform: uppercase;
       color: #555555;
     }
     .mc-frame .status {
       font-family: 'Inter', sans-serif;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
       color: #111111;
       margin-top: 2px;
@@ -276,7 +276,7 @@
     }
     .mc-frame .sub-link {
       font-family: 'Inter', sans-serif;
-      font-size: 11.5px;
+      font-size: 11px;
       color: #1B6EC2;
       margin-top: 2px;
     }
@@ -288,45 +288,46 @@
     }
     .lb-frame .kicker {
       font-family: 'Inter', sans-serif;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 600;
       letter-spacing: 0.1em;
-      text-transform: uppercase; /* Orijinal: LETTERBOXD RATINGS */
+      text-transform: uppercase;
       color: #99AABB;
     }
     .lb-row {
       display: flex;
       align-items: baseline;
-      gap: 6px;
+      gap: 5px;
       margin-top: 2px;
     }
     .lb-frame .val {
       font-family: 'Inter', sans-serif;
-      font-size: 24px;
+      font-size: 23px;
       font-weight: 600;
       line-height: 1;
       color: #FFFFFF;
     }
     .lb-frame .stars {
       color: #00E054;
-      font-size: 13px;
-      letter-spacing: 1px;
+      font-size: 12px;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
     }
     .lb-frame .sub-link {
       font-family: 'Inter', sans-serif;
-      font-size: 11.5px;
+      font-size: 11px;
       color: #40BCF4;
       margin-top: 3px;
     }
 
-    /* 4: TMDB (The Movie Database) */
+    /* 4: TMDB */
     .tmdb-frame {
       background-color: #032541;
       border: 1px solid #081C22;
     }
     .tmdb-circle {
-      width: 46px;
-      height: 46px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       background-color: #081C22;
       position: relative;
@@ -341,7 +342,7 @@
     }
     .tmdb-circle span {
       font-family: 'Source Sans 3', sans-serif;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 800;
       color: #FFFFFF;
       z-index: 1;
@@ -351,14 +352,17 @@
     }
     .tmdb-frame .title {
       font-family: 'Source Sans 3', sans-serif;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 700;
       line-height: 1.15;
       color: #FFFFFF;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .tmdb-frame .sub-link {
       font-family: 'Source Sans 3', sans-serif;
-      font-size: 11.5px;
+      font-size: 11px;
       color: #01B4E4;
       margin-top: 3px;
     }
@@ -369,8 +373,8 @@
       border: 1px solid #383838;
     }
     .trakt-badge {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
       background-color: #ED1C24;
       display: flex;
@@ -379,23 +383,23 @@
     }
     .trakt-frame .val {
       font-family: 'Barlow Condensed', sans-serif;
-      font-size: 33px;
+      font-size: 32px;
       font-weight: 800;
       line-height: 0.92;
       color: #FFFFFF;
     }
     .trakt-frame .kicker {
       font-family: 'Inter', sans-serif;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 700;
       letter-spacing: 0.07em;
-      text-transform: uppercase; /* Orijinal: TRAKT RATING */
+      text-transform: uppercase;
       color: #CCCCCC;
       margin-top: 3px;
     }
     .trakt-frame .sub-link {
       font-family: 'Inter', sans-serif;
-      font-size: 11.5px;
+      font-size: 11px;
       color: #999999;
       margin-top: 2px;
     }
@@ -409,8 +413,8 @@
       border: 1px solid #E2E2E2;
     }
     .ebert-badge {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       border-radius: 6px;
       background-color: #E31B23;
       color: #FFFFFF;
@@ -424,49 +428,35 @@
     .ebert-row {
       display: flex;
       align-items: baseline;
-      gap: 6px;
+      gap: 5px;
     }
     .ebert-frame .val {
       font-family: 'Lora', serif;
-      font-size: 21px;
+      font-size: 20px;
       font-weight: 700;
       line-height: 1;
       color: #1A1A1A;
     }
     .ebert-frame .stars {
       color: #E31B23;
-      font-size: 14px;
-      letter-spacing: 1px;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
     }
     .ebert-frame .kicker {
       font-family: 'Inter', sans-serif;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 700;
       letter-spacing: 0.06em;
-      text-transform: uppercase; /* Orijinal: ROGEREBERT.COM */
+      text-transform: uppercase;
       color: #1A1A1A;
       margin-top: 4px;
     }
     .ebert-frame .sub-link {
       font-family: 'Lora', serif;
-      font-size: 11.5px;
+      font-size: 11px;
       color: #E31B23;
       margin-top: 2px;
-    }
-
-    @media (max-width: 960px) {
-      .ratings-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-    @media (max-width: 520px) {
-      .movie-header {
-        flex-direction: column;
-        text-align: center;
-      }
-      .ratings-grid {
-        grid-template-columns: 1fr;
-      }
     }
   </style>
 </head>
@@ -491,7 +481,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
           </button>
           <div class="badge-slot">
-            <svg width="44" height="44" viewBox="0 0 64 64" fill="none">
+            <svg width="42" height="42" viewBox="0 0 64 64" fill="none">
               <circle cx="32" cy="32" r="29" fill="#F59F00" stroke="#995C00" stroke-width="1.5"/>
               <circle cx="32" cy="32" r="23.5" fill="#FFFDF0"/>
               <circle cx="32" cy="34" r="16.5" fill="#FA320A"/>
@@ -526,7 +516,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
           </button>
           <div class="badge-slot">
-            <svg width="42" height="42" viewBox="0 0 48 48" fill="none">
+            <svg width="40" height="40" viewBox="0 0 48 48" fill="none">
               <circle cx="14" cy="24" r="9" fill="#FF8000" fill-opacity="0.92"/>
               <circle cx="24" cy="24" r="9" fill="#00E054" fill-opacity="0.92"/>
               <circle cx="34" cy="24" r="9" fill="#40BCF4" fill-opacity="0.92"/>
@@ -549,7 +539,7 @@
           </button>
           <div class="badge-slot">
             <div class="tmdb-circle">
-              <svg width="46" height="46" viewBox="0 0 46 46">
+              <svg width="44" height="44" viewBox="0 0 46 46">
                 <circle cx="23" cy="23" r="19" stroke="#204529" stroke-width="3.5" fill="none"/>
                 <circle cx="23" cy="23" r="19" stroke="#21D07A" stroke-width="3.5" fill="none" stroke-dasharray="119.38" stroke-dashoffset="21.5" stroke-linecap="round"/>
               </svg>
@@ -567,7 +557,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
           </button>
           <div class="badge-slot">
-            <svg width="44" height="44" viewBox="0 0 64 64" fill="none">
+            <svg width="42" height="42" viewBox="0 0 64 64" fill="none">
               <circle cx="32" cy="32" r="29" fill="#F59F00" stroke="#995C00" stroke-width="1.5"/>
               <circle cx="32" cy="32" r="23.5" fill="#FFFDF0"/>
               <circle cx="26" cy="25" r="5" fill="#FFE066"/>
@@ -608,7 +598,7 @@
           </button>
           <div class="badge-slot">
             <div class="trakt-badge">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="#FFFFFF">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="#FFFFFF">
                 <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
               </svg>
             </div>
