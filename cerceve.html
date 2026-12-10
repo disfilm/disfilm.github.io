@@ -52,7 +52,7 @@
       border-color: #2563eb;
     }
 
-    /* Üst çerçeve çizgisine tam 5px mesafe */
+    /* Standart logo boyutu (1., 5., 7. çerçeveler) */
     .logo-link {
       position: absolute;
       top: 5px;
@@ -78,7 +78,7 @@
       transform: scale(1.05);
     }
 
-    /* 2., 6. ve 8. görseller için bir ölçek daha büyük boyut */
+    /* Büyük ölçek (2., 3., 6., 8. çerçeveler) */
     .logo-link.logo-large {
       height: 46%;
       padding: 0 4px;
@@ -88,7 +88,17 @@
       width: 96%;
     }
 
-    /* Bir ölçek küçültülmüş (18%) ve çerçeveye 1px daha yaklaştırılmış (3px) buton */
+    /* Küçük ölçek (4. çerçeve) */
+    .logo-link.logo-small {
+      height: 26%;
+      padding: 0 16px;
+    }
+
+    .logo-link.logo-small img {
+      width: 72%;
+    }
+
+    /* Yenileme butonu */
     .refresh-btn {
       position: absolute;
       bottom: 3px;
@@ -140,7 +150,7 @@
       </button>
     </div>
 
-    <!-- 2. Çerçeve (Büyütüldü) -->
+    <!-- 2. Çerçeve (Büyük) -->
     <div class="card">
       <a href="https://metacritic.com" target="_blank" rel="noopener noreferrer" class="logo-link logo-large">
         <img src="/assets/source-logos/metacritic_1.png" alt="Metacritic">
@@ -153,9 +163,9 @@
       </button>
     </div>
 
-    <!-- 3. Çerçeve -->
+    <!-- 3. Çerçeve (Büyük yapıldı) -->
     <div class="card">
-      <a href="https://letterboxd.com" target="_blank" rel="noopener noreferrer" class="logo-link">
+      <a href="https://letterboxd.com" target="_blank" rel="noopener noreferrer" class="logo-link logo-large">
         <img src="/assets/source-logos/letterboxd_logo.png" alt="Letterboxd">
       </a>
       <button class="refresh-btn" title="Yenile">
@@ -166,9 +176,9 @@
       </button>
     </div>
 
-    <!-- 4. Çerçeve -->
+    <!-- 4. Çerçeve (Küçük yapıldı) -->
     <div class="card">
-      <a href="https://themoviedb.org" target="_blank" rel="noopener noreferrer" class="logo-link">
+      <a href="https://themoviedb.org" target="_blank" rel="noopener noreferrer" class="logo-link logo-small">
         <img src="/assets/source-logos/tmdb3.svg" alt="TMDB">
       </a>
       <button class="refresh-btn" title="Yenile">
@@ -192,7 +202,7 @@
       </button>
     </div>
 
-    <!-- 6. Çerçeve (Büyütüldü) -->
+    <!-- 6. Çerçeve (Büyük) -->
     <div class="card">
       <a href="https://metacritic.com" target="_blank" rel="noopener noreferrer" class="logo-link logo-large">
         <img src="/assets/source-logos/metacritic_1.png" alt="Metacritic">
@@ -218,7 +228,7 @@
       </button>
     </div>
 
-    <!-- 8. Çerçeve (Büyütüldü) -->
+    <!-- 8. Çerçeve (Büyük) -->
     <div class="card">
       <a href="https://rogerebert.com" target="_blank" rel="noopener noreferrer" class="logo-link logo-large">
         <img src="/assets/source-logos/refl.png" alt="Roger Ebert">
