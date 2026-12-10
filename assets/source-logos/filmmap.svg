@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://w3.org" viewBox="0 0 262 64" width="524" height="128" fill="none">
+<svg xmlns="http://w3.org/2000/svg" viewBox="0 0 262 64" width="524" height="128" fill="none">
   <g transform="translate(12, 12) scale(1.25)">
     <rect width="32" height="32" rx="7" fill="#000000"/>
     <g transform="translate(4, 4)" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
