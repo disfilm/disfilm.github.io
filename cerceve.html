@@ -1,148 +1,148 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta http-equiv="Pragma" content="no-cache">
-  <meta http-equiv="Expires" content="0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>8 Platform Puan Panosu</title>
+
   <link rel="preconnect" href="https://googleapis.com">
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <link href="https://googleapis.com" rel="stylesheet">
+
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      font-family: 'Inter', system-ui, sans-serif;
-      background-color: #f8fafc;
+      background-color: #ECEEF2;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       padding: 4px;
       display: flex;
       flex-direction: column;
       gap: 16px;
-      min-height: 100vh;
-    }
-    .grid-container {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 4px;
       width: 100%;
     }
+
+    .grid-container {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+    }
+
     .card {
       position: relative;
       aspect-ratio: 1 / 1;
-      border: 2px solid #334155;
       border-radius: 12px;
-      background-color: #ffffff;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      overflow: hidden;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+    }
+
+    /* Platform Arka Planları ve Çerçeveleri */
+    .rt-card { background-color: #F3F3F3; border: 2px solid #E0E0E0; }
+    .mc-card { background-color: #F4F4F4; border: 2px solid #DCDCDC; }
+    .lb-card { background-color: #14181C; border: 2px solid #2C3440; }
+    .tmdb-card { background-color: #032541; border: 2px solid #01B4E4; }
+    .trakt-card { background-color: #1D1D1D; border: 2px solid #ED1C24; }
+    .re-card { background-color: #FFFFFF; border: 2px solid #D4AF37; }
+
+    /* Üst Logo Bölümü (Üst üste binmeyi önleyen flex yapısı) */
+    .logo-link {
+      width: 100%;
+      height: 26%;
       display: flex;
       justify-content: center;
       align-items: center;
-      overflow: hidden;
-      transition: transform 0.2s ease, border-color 0.2s ease;
-    }
-    .card:hover { transform: translateY(-4px); border-color: #2563eb; }
-
-    /* Orijinal Platform Arka Planları */
-    .card.rt-card { background-color: #f3f3f3; }
-    .card.mc-card { background-color: #f2f2f2; }
-    .card.lb-card { background-color: #14181c; border-color: #2c3440; }
-    .card.tmdb-card { background-color: #032541; border-color: #01b4e4; }
-    .card.trakt-card { background-color: #1d1d1d; border-color: #ed1c24; }
-    .card.re-card { background-color: #ffffff; border-color: #d4af37; }
-
-    .logo-link {
-      position: absolute;
-      top: 5px;
-      left: 0;
-      width: 100%;
-      height: 36%;
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      padding: 0 10px;
       text-decoration: none;
-      z-index: 2;
+      flex-shrink: 0;
     }
     .logo-link img {
-      width: 85%;
-      height: 100%;
+      max-width: 85%;
+      max-height: 100%;
       object-fit: contain;
-      object-position: top center;
-      transition: transform 0.2s ease;
     }
-    .logo-link:hover img { transform: scale(1.05); }
-    .logo-link.logo-large { height: 46%; padding: 0 4px; }
-    .logo-link.logo-large img { width: 96%; }
-    .logo-link.logo-small { height: 26%; padding: 0 16px; }
-    .logo-link.logo-small img { width: 72%; }
-    /* Ortak Puan Alanı Konumu */
+    .logo-link.logo-large { height: 32%; }
+    .logo-link.logo-large img { max-width: 94%; }
+    .logo-link.logo-small { height: 22%; }
+    .logo-link.logo-small img { max-width: 72%; }
+    /* Orta Puan Alanı (Logo ve alt bar arasına tam oturur, çakışma yapmaz) */
     .score-area {
-      position: absolute;
-      top: 30%;
-      bottom: 21%;
-      left: 6px;
-      right: 6px;
+      width: 100%;
+      flex: 1;
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      gap: 3px;
-      z-index: 1;
+      gap: 2px;
+      min-height: 0;
     }
 
     /* 1 & 5: Rotten Tomatoes */
-    .rt-main-row { display: flex; align-items: center; justify-content: center; gap: 6px; }
-    .rt-icon { width: clamp(24px, 3.8vw, 44px); height: clamp(24px, 3.8vw, 44px); object-fit: contain; }
-    .rt-score-value {
-      font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    .rt-main-row { display: flex; align-items: center; justify-content: center; gap: 5px; }
+    .rt-icon { width: clamp(22px, 3.4vw, 40px); height: clamp(22px, 3.4vw, 40px); object-fit: contain; }
+    .rt-val {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: clamp(1.5rem, 3.2vw, 2.7rem);
       font-weight: 800;
-      font-size: clamp(1.55rem, 3.4vw, 2.9rem);
+      line-height: 0.92;
+      letter-spacing: -0.02em;
       color: #2A2C32;
-      line-height: 0.95;
     }
-    .rt-sub-title { font-size: clamp(0.6rem, 0.95vw, 0.8rem); font-weight: 700; color: #2A2C32; }
-    .rt-count-text { font-size: clamp(0.58rem, 0.9vw, 0.78rem); font-weight: 600; color: #55575B; text-align: center; }
+    .rt-title { font-size: clamp(0.6rem, 0.95vw, 0.8rem); font-weight: 700; color: #2A2C32; }
+    .rt-sub { font-size: clamp(0.56rem, 0.88vw, 0.75rem); font-weight: 600; color: #2B71C4; }
 
-    /* 2 & 6: Metacritic */
+    /* 2 & 6: Metacritic (Metascore Kare & User Score Tam Yuvarlak) */
     .mc-badge {
-      width: clamp(36px, 4.8vw, 58px);
-      height: clamp(36px, 4.8vw, 58px);
+      width: clamp(34px, 4.6vw, 54px);
+      height: clamp(34px, 4.6vw, 54px);
+      aspect-ratio: 1 / 1;
+      flex-shrink: 0;
       display: flex;
-      justify-content: center;
       align-items: center;
+      justify-content: center;
       font-weight: 800;
-      font-size: clamp(1.1rem, 2.1vw, 1.85rem);
+      font-size: clamp(1.05rem, 2vw, 1.7rem);
       line-height: 1;
     }
-    .mc-badge.square { border-radius: 6px; }
-    .mc-badge.circle { border-radius: 50%; }
-    .mc-green { background-color: #00CE7A; color: #111111; }
+    .mc-square { border-radius: 6px; }
+    .mc-circle { border-radius: 50%; }
+    .mc-green { background-color: #00CE7A; color: #FFFFFF; }
     .mc-yellow { background-color: #FFBD3F; color: #111111; }
     .mc-red { background-color: #FF6874; color: #FFFFFF; }
-    .mc-label { font-size: clamp(0.66rem, 1.05vw, 0.88rem); font-weight: 700; color: #111111; }
-    .mc-sub { font-size: clamp(0.55rem, 0.85vw, 0.74rem); font-weight: 500; color: #55575B; text-align: center; }
+    .mc-kicker {
+      font-size: clamp(0.55rem, 0.85vw, 0.72rem);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #555555;
+    }
+    .mc-status { font-size: clamp(0.62rem, 0.95vw, 0.82rem); font-weight: 700; color: #111111; text-align: center; }
 
     /* 3: Letterboxd */
-    .lb-score {
-      font-family: 'Inter', sans-serif;
-      font-weight: 700;
-      font-size: clamp(1.5rem, 3.2vw, 2.7rem);
-      color: #ffffff;
-      line-height: 1;
-    }
-    .lb-stars {
-      font-size: clamp(0.85rem, 1.5vw, 1.35rem);
-      color: #00e054;
-      letter-spacing: 2px;
-      line-height: 1.1;
-    }
-    .lb-count { font-size: clamp(0.58rem, 0.9vw, 0.78rem); font-weight: 600; color: #9ab; }
+    .lb-val { font-size: clamp(1.4rem, 3vw, 2.4rem); font-weight: 700; line-height: 1; color: #FFFFFF; }
+    .lb-stars { color: #00E054; font-size: clamp(0.75rem, 1.35vw, 1.2rem); letter-spacing: 1px; }
+    .lb-sub { font-size: clamp(0.56rem, 0.88vw, 0.75rem); font-weight: 500; color: #40BCF4; }
 
-    /* 4: TMDB Dairesel Halka */
+    /* 4: TMDB (Tam Yuvarlak Halka - Elips Olmaz) */
     .tmdb-ring {
-      width: clamp(44px, 5.8vw, 68px);
-      height: clamp(44px, 5.8vw, 68px);
+      width: clamp(40px, 5.2vw, 62px);
+      height: clamp(40px, 5.2vw, 62px);
+      aspect-ratio: 1 / 1;
+      flex-shrink: 0;
       border-radius: 50%;
-      background: conic-gradient(var(--ring-color, #21d07a) calc(var(--pct, 82) * 1%), #204529 0);
+      background: conic-gradient(var(--ring-color, #21D07A) calc(var(--pct, 82) * 1%), #204529 0);
       display: flex;
       justify-content: center;
       align-items: center;
@@ -152,106 +152,109 @@
       width: 100%;
       height: 100%;
       border-radius: 50%;
-      background-color: #081c22;
-      color: #ffffff;
+      background-color: #081C22;
+      color: #FFFFFF;
       display: flex;
       justify-content: center;
       align-items: center;
       font-weight: 800;
-      font-size: clamp(0.95rem, 1.8vw, 1.5rem);
+      font-size: clamp(0.9rem, 1.7vw, 1.4rem);
     }
     .tmdb-inner sup { font-size: 0.55em; margin-left: 1px; }
-    .tmdb-label { font-size: clamp(0.62rem, 0.95vw, 0.8rem); font-weight: 700; color: #ffffff; }
-    .tmdb-votes { font-size: clamp(0.55rem, 0.85vw, 0.74rem); font-weight: 500; color: #90cea1; }
+    .tmdb-votes { font-size: clamp(0.56rem, 0.88vw, 0.75rem); font-weight: 600; color: #90CEA1; }
 
     /* 7: Trakt */
-    .trakt-row { display: flex; align-items: center; gap: 5px; }
-    .trakt-heart { color: #ed1c24; font-size: clamp(1.2rem, 2.5vw, 2.2rem); line-height: 1; }
-    .trakt-score {
+    .trakt-row { display: flex; align-items: center; gap: 4px; }
+    .trakt-heart { color: #ED1C24; font-size: clamp(1.1rem, 2.3vw, 2rem); line-height: 1; }
+    .trakt-val {
       font-family: 'Barlow Condensed', sans-serif;
+      font-size: clamp(1.5rem, 3.1vw, 2.6rem);
       font-weight: 800;
-      font-size: clamp(1.55rem, 3.3vw, 2.85rem);
-      color: #ffffff;
       line-height: 0.95;
+      color: #FFFFFF;
     }
-    .trakt-votes { font-size: clamp(0.58rem, 0.9vw, 0.78rem); font-weight: 600; color: #a3a3a3; }
+    .trakt-votes { font-size: clamp(0.56rem, 0.88vw, 0.75rem); font-weight: 600; color: #A3A3A3; }
 
-    /* 8: Roger Ebert (Altın Kenarlıklı 4 Yıldız) */
-    .re-stars { display: flex; align-items: center; justify-content: center; gap: 3px; }
-    .re-star-svg { width: clamp(18px, 2.6vw, 30px); height: clamp(18px, 2.6vw, 30px); }
+    /* 8: Roger Ebert (2 Üst + 2 Alt Altın Kenarlıklı 4 Yıldız) */
+    .re-grid-stars {
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 2px 4px;
+      justify-content: center;
+      align-items: center;
+    }
+    .re-star-svg { width: clamp(16px, 2.2vw, 26px); height: clamp(16px, 2.2vw, 26px); display: block; }
     .re-score-num {
       font-family: Georgia, 'Times New Roman', serif;
       font-weight: 700;
-      font-size: clamp(0.85rem, 1.4vw, 1.2rem);
+      font-size: clamp(0.75rem, 1.2vw, 1rem);
       color: #111111;
-      margin-top: 2px;
-    }
-    .re-critic {
-      font-family: Georgia, 'Times New Roman', serif;
-      font-style: italic;
-      font-size: clamp(0.58rem, 0.9vw, 0.78rem);
-      color: #555555;
     }
 
-    /* Yenileme Butonu */
-    .refresh-btn {
-      position: absolute;
-      bottom: 3px;
-      left: 3px;
-      width: 18%;
-      aspect-ratio: 1 / 1;
-      border: 2px solid #334155;
-      border-radius: 10px;
-      background-color: #f1f5f9;
-      color: #334155;
+    /* Alt Satır & Sol Alt Yenileme Butonu (Üst üste binmeyi önler) */
+    .card-footer {
+      width: 100%;
+      height: 18%;
       display: flex;
-      justify-content: center;
+      align-items: flex-end;
+      justify-content: flex-start;
+      flex-shrink: 0;
+    }
+    .refresh-btn {
+      height: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      display: flex;
       align-items: center;
+      justify-content: center;
       cursor: pointer;
       padding: 0;
-      z-index: 3;
-      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+      transition: all 0.2s ease;
     }
-    .refresh-btn:hover { background-color: #e2e8f0; border-color: #2563eb; color: #2563eb; }
-    .refresh-btn svg { width: 60%; height: 60%; }
+    .refresh-btn svg { width: 58%; height: 58%; transition: transform 0.3s ease; }
+    .refresh-btn:hover svg { transform: rotate(180deg); }
+    .btn-light { background-color: rgba(255,255,255,0.9); border: 1.5px solid rgba(0,0,0,0.2); color: #334155; }
+    .btn-light:hover { border-color: #2563EB; color: #2563EB; }
+    .btn-dark { background-color: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,255,255,0.22); color: #CBD5E1; }
+    .btn-dark:hover { background-color: rgba(255,255,255,0.2); border-color: #FFFFFF; color: #FFFFFF; }
   </style>
 </head>
 <body>
   <div class="grid-container" id="main-grid"></div>
   <script>
     const rowsData = [
-      // 1. Örnek: Yüksek / Yeşil Puan Seviyesi (Dune: Part Two referansı)
+      // 1. Örnek: Yüksek / Yeşil Seviye
       {
-        rtCritic: 92, rtCriticCount: "450+ Reviews",
-        metascore: 79, metaSub: "62 Critic Reviews",
+        rtCritic: 92, rtCriticCount: "468 Reviews",
+        metascore: 79, metaSub: "62 Reviews",
         lbScore: 4.4, lbCount: "2.1M Ratings",
         tmdbScore: 82, tmdbVotes: "5,840 Votes",
-        rtAudience: 95, rtAudienceCount: "10,000+ Verified Ratings",
+        rtAudience: 95, rtAudienceCount: "14,250 Oy",
         userScore: 8.6, userSub: "1,920 Ratings",
         traktScore: 88, traktVotes: "64.2K Votes",
-        reScore: 4.0, reCritic: "Brian Tallerico"
+        reScore: 4.0
       },
-      // 2. Örnek: Orta / Sarı Puan Seviyesi
+      // 2. Örnek: Orta / Sarı Seviye
       {
         rtCritic: 64, rtCriticCount: "142 Reviews",
-        metascore: 56, metaSub: "38 Critic Reviews",
+        metascore: 56, metaSub: "38 Reviews",
         lbScore: 3.2, lbCount: "480K Ratings",
         tmdbScore: 63, tmdbVotes: "1,920 Votes",
-        rtAudience: 54, rtAudienceCount: "2,500+ Ratings",
+        rtAudience: 54, rtAudienceCount: "3,410 Oy",
         userScore: 6.2, userSub: "640 Ratings",
         traktScore: 68, traktVotes: "18.4K Votes",
-        reScore: 2.5, reCritic: "Matt Zoller Seitz"
+        reScore: 2.5
       },
-      // 3. Örnek: Düşük / Kırmızı Puan Seviyesi
+      // 3. Örnek: Düşük / Kırmızı Seviye
       {
         rtCritic: 28, rtCriticCount: "89 Reviews",
-        metascore: 31, metaSub: "24 Critic Reviews",
+        metascore: 31, metaSub: "24 Reviews",
         lbScore: 2.1, lbCount: "110K Ratings",
         tmdbScore: 38, tmdbVotes: "740 Votes",
-        rtAudience: 34, rtAudienceCount: "500+ Ratings",
+        rtAudience: 34, rtAudienceCount: "890 Oy",
         userScore: 3.8, userSub: "310 Ratings",
         traktScore: 42, traktVotes: "5.1K Votes",
-        reScore: 1.5, reCritic: "Glenn Kenny"
+        reScore: 1.5
       }
     ];
 
@@ -262,8 +265,13 @@
       return score >= 61 ? "mc-green" : score >= 40 ? "mc-yellow" : "mc-red";
     }
 
+    function getMcStatus(score, isUser) {
+      if (isUser) return score >= 7.5 ? "Universal Acclaim" : score >= 5.0 ? "Mixed or Average" : "Generally Unfavorable";
+      return score >= 61 ? "Generally Favorable" : score >= 40 ? "Mixed or Average" : "Generally Unfavorable";
+    }
+
     function getTmdbColor(score) {
-      return score >= 70 ? "#21d07a" : score >= 40 ? "#d2d531" : "#db2360";
+      return score >= 70 ? "#21D07A" : score >= 40 ? "#D2D531" : "#DB2360";
     }
 
     function renderLbStars(score) {
@@ -272,7 +280,7 @@
       return "★".repeat(full) + half;
     }
 
-    // Roger Ebert Altın Kenarlıklı 4 Yıldız Oluşturucu
+    // Roger Ebert: 2 Üst + 2 Alt Altın Kenarlıklı 4 Yıldız
     function renderReStars(score, uid) {
       let html = "";
       for (let i = 1; i <= 4; i++) {
@@ -301,102 +309,116 @@
     function renderAllRows() {
       const grid = document.getElementById("main-grid");
       grid.innerHTML = rowsData.map((d, idx) => `
-        <!-- 1. Rotten Tomatoes Tomatometer -->
+        <!-- 1. Çerçeve: Rotten Tomatoes Eleştirmen -->
         <div class="card rt-card">
           <a href="https://rottentomatoes.com" target="_blank" class="logo-link"><img src="/assets/source-logos/rt_logo.png" alt="RT"></a>
           <div class="score-area">
             <div class="rt-main-row">
               <img class="rt-icon" src="/assets/source-logos/${d.rtCritic >= 60 ? 'rt_kd.png' : 'rt_yd.png'}" alt="">
-              <span class="rt-score-value">${d.rtCritic}%</span>
+              <span class="rt-val">${d.rtCritic}%</span>
             </div>
-            <div class="rt-sub-title">Tomatometer</div>
-            <div class="rt-count-text">${d.rtCriticCount}</div>
+            <div class="rt-title">Tomatometer</div>
+            <div class="rt-sub">${d.rtCriticCount}</div>
           </div>
-          <button class="refresh-btn" onclick="randomizeRow(${idx})" title="Yenile">${refreshSvg}</button>
+          <div class="card-footer">
+            <button class="refresh-btn btn-light" onclick="randomizeRow(${idx})" title="Yenile">${refreshSvg}</button>
+          </div>
         </div>
 
-        <!-- 2. Metacritic Metascore -->
+        <!-- 2. Çerçeve: Metascore -->
         <div class="card mc-card">
           <a href="https://metacritic.com" target="_blank" class="logo-link logo-large"><img src="/assets/source-logos/metacritic_1.png" alt="MC"></a>
           <div class="score-area">
+            <div class="mc-kicker">METASCORE</div>
             <div class="mc-badge square ${getMcColor(d.metascore, false)}">${d.metascore}</div>
-            <div class="mc-label">Metascore</div>
-            <div class="mc-sub">${d.metaSub}</div>
+            <div class="mc-status">${getMcStatus(d.metascore, false)}</div>
           </div>
-          <button class="refresh-btn" onclick="randomizeRow(${idx})" title="Yenile">${refreshSvg}</button>
+          <div class="card-footer">
+            <button class="refresh-btn btn-light" onclick="randomizeRow(${idx})" title="Yenile">${refreshSvg}</button>
+          </div>
         </div>
 
-        <!-- 3. Letterboxd -->
+        <!-- 3. Çerçeve: Letterboxd -->
         <div class="card lb-card">
           <a href="https://letterboxd.com" target="_blank" class="logo-link logo-large"><img src="/assets/source-logos/letterboxd_logo.png" alt="Letterboxd"></a>
           <div class="score-area">
-            <div class="lb-score">${d.lbScore.toFixed(1)}</div>
+            <div class="lb-val">${d.lbScore.toFixed(1)}</div>
             <div class="lb-stars">${renderLbStars(d.lbScore)}</div>
-            <div class="lb-count">${d.lbCount}</div>
+            <div class="lb-sub">${d.lbCount}</div>
           </div>
-          <button class="refresh-btn" onclick="randomizeRow(${idx})" title="Yenile">${refreshSvg}</button>
+          <div class="card-footer">
+            <button class="refresh-btn btn-dark" onclick="randomizeRow(${idx})" title="Yenile">${refreshSvg}</button>
+          </div>
         </div>
 
-        <!-- 4. TMDB -->
+        <!-- 4. Çerçeve: TMDB (Tam Yuvarlak, User Score yazısı yok) -->
         <div class="card tmdb-card">
           <a href="https://themoviedb.org" target="_blank" class="logo-link logo-small"><img src="/assets/source-logos/tmdb2.svg" alt="TMDB"></a>
           <div class="score-area">
             <div class="tmdb-ring" style="--pct:${d.tmdbScore}; --ring-color:${getTmdbColor(d.tmdbScore)};">
               <div class="tmdb-inner">${d.tmdbScore}<sup>%</sup></div>
             </div>
-            <div class="tmdb-label">User Score</div>
             <div class="tmdb-votes">${d.tmdbVotes}</div>
           </div>
-          <button class="refresh-btn" onclick="randomizeRow(${idx})" title="Yenile">${refreshSvg}</button>
+          <div class="card-footer">
+            <button class="refresh-btn btn-dark" onclick="randomizeRow(${idx})" title="Yenile">${refreshSvg}</button>
+          </div>
         </div>
 
-        <!-- 5. Rotten Tomatoes Popcornmeter -->
+        <!-- 5. Çerçeve: Rotten Tomatoes Seyirci (Sadece net oy sayısı + "Oy", Verified yok) -->
         <div class="card rt-card">
           <a href="https://rottentomatoes.com" target="_blank" class="logo-link"><img src="/assets/source-logos/rt_logo.png" alt="RT"></a>
           <div class="score-area">
             <div class="rt-main-row">
               <img class="rt-icon" src="/assets/source-logos/${d.rtAudience >= 60 ? 'rt_kk.png' : 'rt_yk.png'}" alt="">
-              <span class="rt-score-value">${d.rtAudience}%</span>
+              <span class="rt-val">${d.rtAudience}%</span>
             </div>
-            <div class="rt-sub-title">Popcornmeter</div>
-            <div class="rt-count-text">${d.rtAudienceCount}</div>
+            <div class="rt-title">Popcornmeter</div>
+            <div class="rt-sub">${d.rtAudienceCount}</div>
           </div>
-          <button class="refresh-btn" onclick="randomizeRow(${idx})" title="Yenile">${refreshSvg}</button>
+          <div class="card-footer">
+            <button class="refresh-btn btn-light" onclick="randomizeRow(${idx})" title="Yenile">${refreshSvg}</button>
+          </div>
         </div>
 
-        <!-- 6. Metacritic User Score -->
+        <!-- 6. Çerçeve: User Score (Tam Yuvarlak) -->
         <div class="card mc-card">
           <a href="https://metacritic.com" target="_blank" class="logo-link logo-large"><img src="/assets/source-logos/metacritic_1.png" alt="MC"></a>
           <div class="score-area">
+            <div class="mc-kicker">USER SCORE</div>
             <div class="mc-badge circle ${getMcColor(d.userScore, true)}">${d.userScore.toFixed(1)}</div>
-            <div class="mc-label">User Score</div>
-            <div class="mc-sub">${d.userSub}</div>
+            <div class="mc-status">${getMcStatus(d.userScore, true)}</div>
           </div>
-          <button class="refresh-btn" onclick="randomizeRow(${idx})" title="Yenile">${refreshSvg}</button>
+          <div class="card-footer">
+            <button class="refresh-btn btn-light" onclick="randomizeRow(${idx})" title="Yenile">${refreshSvg}</button>
+          </div>
         </div>
 
-        <!-- 7. Trakt -->
+        <!-- 7. Çerçeve: Trakt -->
         <div class="card trakt-card">
           <a href="https://trakt.tv" target="_blank" class="logo-link"><img src="/assets/source-logos/trakt-logo.svg" alt="Trakt"></a>
           <div class="score-area">
             <div class="trakt-row">
               <span class="trakt-heart">♥</span>
-              <span class="trakt-score">${d.traktScore}%</span>
+              <span class="trakt-val">${d.traktScore}%</span>
             </div>
             <div class="trakt-votes">${d.traktVotes}</div>
           </div>
-          <button class="refresh-btn" onclick="randomizeRow(${idx})" title="Yenile">${refreshSvg}</button>
+          <div class="card-footer">
+            <button class="refresh-btn btn-dark" onclick="randomizeRow(${idx})" title="Yenile">${refreshSvg}</button>
+          </div>
         </div>
 
-        <!-- 8. Roger Ebert -->
+        <!-- 8. Çerçeve: Roger Ebert (2 Üst + 2 Alt Altın Kenarlıklı 4 Yıldız, Eleştirmen adı yok) -->
         <div class="card re-card">
           <a href="https://rogerebert.com" target="_blank" class="logo-link logo-large"><img src="/assets/source-logos/refl.png" alt="Roger Ebert"></a>
           <div class="score-area">
-            <div class="re-stars">${renderReStars(d.reScore, idx)}</div>
+            <div class="re-grid-stars">${renderReStars(d.reScore, idx)}</div>
             <div class="re-score-num">${d.reScore.toFixed(1)} / 4.0</div>
-            <div class="re-critic">${d.reCritic}</div>
           </div>
-          <button class="refresh-btn" onclick="randomizeRow(${idx})" title="Yenile">${refreshSvg}</button>
+          <div class="card-footer">
+            <button class="refresh-btn btn-light" onclick="randomizeRow(${idx})" title="Yenile">${refreshSvg}</button>
+          </div>
         </div>
       `).join("");
     }
@@ -405,26 +427,21 @@
       const reOptions = [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0];
       rowsData[idx] = {
         rtCritic: Math.floor(Math.random() * 101),
-        rtCriticCount: `${Math.floor(Math.random() * 350) + 20} Reviews`,
+        rtCriticCount: `${Math.floor(Math.random() * 450) + 20} Reviews`,
         metascore: Math.floor(Math.random() * 101),
-        metaSub: `${Math.floor(Math.random() * 60) + 10} Critic Reviews`,
+        metaSub: `${Math.floor(Math.random() * 60) + 10} Reviews`,
         lbScore: +(Math.random() * 4 + 1).toFixed(1),
         lbCount: `${(Math.random() * 2 + 0.1).toFixed(1)}M Ratings`,
         tmdbScore: Math.floor(Math.random() * 101),
-        tmdbVotes: `${Math.floor(Math.random() * 8000) + 200} Votes`,
-        rtAudience: Math.floor(Math.random() * 101),
-        rtAudienceCount: `${Math.floor(Math.random() * 40) + 1},000+ Ratings`,
-        userScore: +(Math.random() * 10).toFixed(1),
-        userSub: `${Math.floor(Math.random() * 2000) + 100} Ratings`,
-        traktScore: Math.floor(Math.random() * 101),
-        traktVotes: `${(Math.random() * 80 + 1).toFixed(1)}K Votes`,
-        reScore: reOptions[Math.floor(Math.random() * reOptions.length)],
-        reCritic: rowsData[idx].reCritic
-      };
-      renderAllRows();
-    }
-
-    renderAllRows();
-  </script>
-</body>
-</html>
+        tmdbVotes: `${(Math.floor(Math.random() * 8000) + 200).toLocaleString()} Votes`,
+				rtAudience: Math.floor(Math.random() * 101),
+				rtAudienceCount: ${(Math.floor(Math.random() * 25000) + 500).toLocaleString()} Oy,
+				userScore: +(Math.random() * 10).toFixed(1),
+				userSub: ${Math.floor(Math.random() * 2000) + 100} Ratings,
+				traktScore: Math.floor(Math.random() * 101),
+				traktVotes: ${(Math.random() * 80 + 1).toFixed(1)}K Votes,
+				reScore: reOptions[Math.floor(Math.random() * reOptions.length)]
+				};
+				renderAllRows();
+				}
+				renderAllRows();
