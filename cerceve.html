@@ -9,7 +9,13 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   
-  <title>8 Kare Çerçeve</title>
+  <title>8 Kare Çerçeve - Çoklu Puan Örnekleri</title>
+
+  <!-- Rotten Tomatoes ve Metacritic benzeri resmi tipografi fontları -->
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+
   <style>
     * {
       box-sizing: border-box;
@@ -18,13 +24,28 @@
     }
 
     body {
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
       background-color: #f8fafc;
       padding: 4px;
       display: flex;
-      justify-content: center;
+      flex-direction: column;
+      gap: 24px;
       align-items: center;
       min-height: 100vh;
+    }
+
+    .section-wrapper {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .section-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #334155;
+      padding-left: 4px;
     }
 
     .grid-container {
@@ -52,7 +73,14 @@
       border-color: #2563eb;
     }
 
-    /* Standart logo boyutu (1., 5., 7. çerçeveler) */
+    .card.rt-card {
+      background-color: #f3f3f3;
+    }
+
+    .card.mc-card {
+      background-color: #f2f2f2;
+    }
+    /* Üst Logolar */
     .logo-link {
       position: absolute;
       top: 5px;
@@ -64,6 +92,7 @@
       align-items: flex-start;
       padding: 0 10px;
       text-decoration: none;
+      z-index: 2;
     }
 
     .logo-link img {
@@ -78,7 +107,6 @@
       transform: scale(1.05);
     }
 
-    /* Büyük ölçek (2., 3., 6., 8. çerçeveler) */
     .logo-link.logo-large {
       height: 46%;
       padding: 0 4px;
@@ -88,7 +116,6 @@
       width: 96%;
     }
 
-    /* Küçük ölçek (4. çerçeve) */
     .logo-link.logo-small {
       height: 26%;
       padding: 0 16px;
@@ -98,7 +125,113 @@
       width: 72%;
     }
 
-    /* Yenileme butonu */
+    /* Rotten Tomatoes Alanı */
+    .rt-score-area {
+      position: absolute;
+      top: 28%;
+      bottom: 22%;
+      left: 6px;
+      right: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 2px;
+      z-index: 1;
+    }
+
+    .rt-main-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .rt-icon {
+      width: clamp(26px, 4.2vw, 48px);
+      height: clamp(26px, 4.2vw, 48px);
+      object-fit: contain;
+    }
+
+    .rt-score-value {
+      font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+      font-weight: 800;
+      font-size: clamp(1.6rem, 3.6vw, 3.1rem);
+      color: #2A2C32;
+      line-height: 0.95;
+      letter-spacing: -0.5px;
+    }
+
+    .rt-count-text {
+      font-family: 'Inter', -apple-system, sans-serif;
+      font-size: clamp(0.62rem, 1vw, 0.85rem);
+      font-weight: 600;
+      color: #55575B;
+      text-align: center;
+      line-height: 1.15;
+    }
+
+    /* Metacritic Alanı */
+    .mc-score-area {
+      position: absolute;
+      top: 32%;
+      bottom: 22%;
+      left: 6px;
+      right: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 5px;
+      z-index: 1;
+    }
+
+    .mc-badge {
+      width: clamp(38px, 5.2vw, 62px);
+      height: clamp(38px, 5.2vw, 62px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 800;
+      font-size: clamp(1.15rem, 2.3vw, 1.95rem);
+      line-height: 1;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .mc-badge.square {
+      border-radius: 6px;
+    }
+
+    .mc-badge.circle {
+      border-radius: 50%;
+    }
+
+    .mc-green {
+      background-color: #00CE7A;
+      color: #111111;
+    }
+
+    .mc-yellow {
+      background-color: #FFBD3F;
+      color: #111111;
+    }
+
+    .mc-red {
+      background-color: #FF6874;
+      color: #FFFFFF;
+    }
+
+    .mc-label {
+      font-family: 'Inter', -apple-system, sans-serif;
+      font-size: clamp(0.68rem, 1.1vw, 0.92rem);
+      font-weight: 700;
+      color: #111111;
+      letter-spacing: 0.2px;
+      text-align: center;
+    }
+
+    /* Yenileme Butonu */
     .refresh-btn {
       position: absolute;
       bottom: 3px;
@@ -114,6 +247,7 @@
       align-items: center;
       cursor: pointer;
       padding: 0;
+      z-index: 3;
       transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
 
@@ -135,83 +269,86 @@
   </style>
 </head>
 <body>
-
-  <div class="grid-container">
+    <!-- 2. ÖRNEK SATIR (Karışık / Sarı Puan Seviyesi) -->
     <!-- 1. Çerçeve -->
-    <div class="card">
+    <div class="card rt-card" id="card-rt-critic-2">
       <a href="https://rottentomatoes.com" target="_blank" rel="noopener noreferrer" class="logo-link">
         <img src="/assets/source-logos/rt_logo.png" alt="Rotten Tomatoes">
       </a>
+      <div class="rt-score-area">
+        <div class="rt-main-row">
+          <img id="rt-critic-icon-2" class="rt-icon" src="/assets/source-logos/rt_kd.png" alt="Tomatometer">
+          <span id="rt-critic-score-2" class="rt-score-value">64%</span>
+        </div>
+        <div id="rt-critic-count-2" class="rt-count-text">142 Reviews</div>
+      </div>
       <button class="refresh-btn" title="Yenile">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
-          <path d="M21 3v5h-5"/>
-        </svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
       </button>
     </div>
 
-    <!-- 2. Çerçeve (Büyük) -->
-    <div class="card">
+    <!-- 2. Çerçeve -->
+    <div class="card mc-card" id="card-mc-meta-2">
       <a href="https://metacritic.com" target="_blank" rel="noopener noreferrer" class="logo-link logo-large">
         <img src="/assets/source-logos/metacritic_1.png" alt="Metacritic">
       </a>
+      <div class="mc-score-area">
+        <div id="mc-meta-badge-2" class="mc-badge square mc-yellow">56</div>
+        <div class="mc-label">Metascore</div>
+      </div>
       <button class="refresh-btn" title="Yenile">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
-          <path d="M21 3v5h-5"/>
-        </svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
       </button>
     </div>
 
-    <!-- 3. Çerçeve (Büyük yapıldı) -->
+    <!-- 3. Çerçeve -->
     <div class="card">
       <a href="https://letterboxd.com" target="_blank" rel="noopener noreferrer" class="logo-link logo-large">
         <img src="/assets/source-logos/letterboxd_logo.png" alt="Letterboxd">
       </a>
       <button class="refresh-btn" title="Yenile">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
-          <path d="M21 3v5h-5"/>
-        </svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
       </button>
     </div>
 
-    <!-- 4. Çerçeve (Küçük yapıldı) -->
+    <!-- 4. Çerçeve -->
     <div class="card">
       <a href="https://themoviedb.org" target="_blank" rel="noopener noreferrer" class="logo-link logo-small">
-        <img src="/assets/source-logos/tmdb3.svg" alt="TMDB">
+        <img src="/assets/source-logos/tmdb2.svg" alt="TMDB">
       </a>
       <button class="refresh-btn" title="Yenile">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
-          <path d="M21 3v5h-5"/>
-        </svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
       </button>
     </div>
 
     <!-- 5. Çerçeve -->
-    <div class="card">
+    <div class="card rt-card" id="card-rt-audience-2">
       <a href="https://rottentomatoes.com" target="_blank" rel="noopener noreferrer" class="logo-link">
         <img src="/assets/source-logos/rt_logo.png" alt="Rotten Tomatoes">
       </a>
+      <div class="rt-score-area">
+        <div class="rt-main-row">
+          <img id="rt-audience-icon-2" class="rt-icon" src="/assets/source-logos/rt_yk.png" alt="Popcornmeter">
+          <span id="rt-audience-score-2" class="rt-score-value">52%</span>
+        </div>
+        <div id="rt-audience-count-2" class="rt-count-text">2,500+ Ratings</div>
+      </div>
       <button class="refresh-btn" title="Yenile">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
-          <path d="M21 3v5h-5"/>
-        </svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
       </button>
     </div>
 
-    <!-- 6. Çerçeve (Büyük) -->
-    <div class="card">
+    <!-- 6. Çerçeve -->
+    <div class="card mc-card" id="card-mc-user-2">
       <a href="https://metacritic.com" target="_blank" rel="noopener noreferrer" class="logo-link logo-large">
         <img src="/assets/source-logos/metacritic_1.png" alt="Metacritic">
       </a>
+      <div class="mc-score-area">
+        <div id="mc-user-badge-2" class="mc-badge circle mc-yellow">6.3</div>
+        <div class="mc-label">User Score</div>
+      </div>
       <button class="refresh-btn" title="Yenile">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
-          <path d="M21 3v5h-5"/>
-        </svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
       </button>
     </div>
 
@@ -221,26 +358,231 @@
         <img src="/assets/source-logos/trakt-logo.svg" alt="Trakt">
       </a>
       <button class="refresh-btn" title="Yenile">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
-          <path d="M21 3v5h-5"/>
-        </svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
       </button>
     </div>
 
-    <!-- 8. Çerçeve (Büyük) -->
+    <!-- 8. Çerçeve -->
     <div class="card">
       <a href="https://rogerebert.com" target="_blank" rel="noopener noreferrer" class="logo-link logo-large">
         <img src="/assets/source-logos/refl.png" alt="Roger Ebert">
       </a>
       <button class="refresh-btn" title="Yenile">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
-          <path d="M21 3v5h-5"/>
-        </svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+      </button>
+    </div>
+    <!-- 3. ÖRNEK SATIR (Düşük / Kırmızı Puan Seviyesi) -->
+    <!-- 1. Çerçeve -->
+    <div class="card rt-card" id="card-rt-critic-3">
+      <a href="https://rottentomatoes.com" target="_blank" rel="noopener noreferrer" class="logo-link">
+        <img src="/assets/source-logos/rt_logo.png" alt="Rotten Tomatoes">
+      </a>
+      <div class="rt-score-area">
+        <div class="rt-main-row">
+          <img id="rt-critic-icon-3" class="rt-icon" src="/assets/source-logos/rt_yd.png" alt="Tomatometer">
+          <span id="rt-critic-score-3" class="rt-score-value">28%</span>
+        </div>
+        <div id="rt-critic-count-3" class="rt-count-text">89 Reviews</div>
+      </div>
+      <button class="refresh-btn" title="Yenile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+      </button>
+    </div>
+
+    <!-- 2. Çerçeve -->
+    <div class="card mc-card" id="card-mc-meta-3">
+      <a href="https://metacritic.com" target="_blank" rel="noopener noreferrer" class="logo-link logo-large">
+        <img src="/assets/source-logos/metacritic_1.png" alt="Metacritic">
+      </a>
+      <div class="mc-score-area">
+        <div id="mc-meta-badge-3" class="mc-badge square mc-red">31</div>
+        <div class="mc-label">Metascore</div>
+      </div>
+      <button class="refresh-btn" title="Yenile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+      </button>
+    </div>
+
+    <!-- 3. Çerçeve -->
+    <div class="card">
+      <a href="https://letterboxd.com" target="_blank" rel="noopener noreferrer" class="logo-link logo-large">
+        <img src="/assets/source-logos/letterboxd_logo.png" alt="Letterboxd">
+      </a>
+      <button class="refresh-btn" title="Yenile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+      </button>
+    </div>
+
+    <!-- 4. Çerçeve -->
+    <div class="card">
+      <a href="https://themoviedb.org" target="_blank" rel="noopener noreferrer" class="logo-link logo-small">
+        <img src="/assets/source-logos/tmdb2.svg" alt="TMDB">
+      </a>
+      <button class="refresh-btn" title="Yenile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+      </button>
+    </div>
+
+    <!-- 5. Çerçeve -->
+    <div class="card rt-card" id="card-rt-audience-3">
+      <a href="https://rottentomatoes.com" target="_blank" rel="noopener noreferrer" class="logo-link">
+        <img src="/assets/source-logos/rt_logo.png" alt="Rotten Tomatoes">
+      </a>
+      <div class="rt-score-area">
+        <div class="rt-main-row">
+          <img id="rt-audience-icon-3" class="rt-icon" src="/assets/source-logos/rt_yk.png" alt="Popcornmeter">
+          <span id="rt-audience-score-3" class="rt-score-value">34%</span>
+        </div>
+        <div id="rt-audience-count-3" class="rt-count-text">500+ Ratings</div>
+      </div>
+      <button class="refresh-btn" title="Yenile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+      </button>
+    </div>
+
+    <!-- 6. Çerçeve -->
+    <div class="card mc-card" id="card-mc-user-3">
+      <a href="https://metacritic.com" target="_blank" rel="noopener noreferrer" class="logo-link logo-large">
+        <img src="/assets/source-logos/metacritic_1.png" alt="Metacritic">
+      </a>
+      <div class="mc-score-area">
+        <div id="mc-user-badge-3" class="mc-badge circle mc-red">3.8</div>
+        <div class="mc-label">User Score</div>
+      </div>
+      <button class="refresh-btn" title="Yenile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+      </button>
+    </div>
+
+    <!-- 7. Çerçeve -->
+    <div class="card">
+      <a href="https://trakt.tv" target="_blank" rel="noopener noreferrer" class="logo-link">
+        <img src="/assets/source-logos/trakt-logo.svg" alt="Trakt">
+      </a>
+      <button class="refresh-btn" title="Yenile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+      </button>
+    </div>
+
+    <!-- 8. Çerçeve -->
+    <div class="card">
+      <a href="https://rogerebert.com" target="_blank" rel="noopener noreferrer" class="logo-link logo-large">
+        <img src="/assets/source-logos/refl.png" alt="Roger Ebert">
+      </a>
+      <button class="refresh-btn" title="Yenile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
       </button>
     </div>
   </div>
+
+  <script>
+    function updateScores(data, rowIndex = 1) {
+      const basePath = "/assets/source-logos/";
+      const suffix = rowIndex === 1 ? "" : `-${rowIndex}`;
+
+      // 1. Çerçeve: Rotten Tomatoes Tomatometer
+      if (typeof data.rtCritic === "number") {
+        const criticScoreEl = document.getElementById(`rt-critic-score${suffix}`);
+        const criticIconEl = document.getElementById(`rt-critic-icon${suffix}`);
+        const criticCountEl = document.getElementById(`rt-critic-count${suffix}`);
+
+        if (criticScoreEl && criticIconEl) {
+          criticScoreEl.textContent = `${Math.round(data.rtCritic)}%`;
+          criticIconEl.src = data.rtCritic >= 60 ? `${basePath}rt_kd.png` : `${basePath}rt_yd.png`;
+        }
+        if (criticCountEl && data.rtCriticCount !== undefined) {
+          criticCountEl.textContent = `${data.rtCriticCount} Reviews`;
+        }
+      }
+
+      // 5. Çerçeve: Rotten Tomatoes Popcornmeter
+      if (typeof data.rtAudience === "number") {
+        const audScoreEl = document.getElementById(`rt-audience-score${suffix}`);
+        const audIconEl = document.getElementById(`rt-audience-icon${suffix}`);
+        const audCountEl = document.getElementById(`rt-audience-count${suffix}`);
+
+        if (audScoreEl && audIconEl) {
+          audScoreEl.textContent = `${Math.round(data.rtAudience)}%`;
+          audIconEl.src = data.rtAudience >= 60 ? `${basePath}rt_kk.png` : `${basePath}rt_yk.png`;
+        }
+        if (audCountEl && data.rtAudienceCount !== undefined) {
+          const label = data.rtAudienceVerified ? "Verified Ratings" : "Ratings";
+          audCountEl.textContent = `${data.rtAudienceCount} ${label}`;
+        }
+      }
+
+      // 2. Çerçeve: Metacritic Metascore
+      if (typeof data.metascore === "number") {
+        const metaBadge = document.getElementById(`mc-meta-badge${suffix}`);
+        if (metaBadge) {
+          metaBadge.textContent = Math.round(data.metascore);
+          metaBadge.classList.remove("mc-green", "mc-yellow", "mc-red");
+
+          const greenThreshold = data.mediaType === "game" ? 75 : 61;
+          const yellowThreshold = data.mediaType === "game" ? 50 : 40;
+
+          if (data.metascore >= greenThreshold) {
+            metaBadge.classList.add("mc-green");
+          } else if (data.metascore >= yellowThreshold) {
+            metaBadge.classList.add("mc-yellow");
+          } else {
+            metaBadge.classList.add("mc-red");
+          }
+        }
+      }
+
+      // 6. Çerçeve: Metacritic User Score
+      if (typeof data.userScore === "number") {
+        const userBadge = document.getElementById(`mc-user-badge${suffix}`);
+        if (userBadge) {
+          userBadge.textContent = data.userScore.toFixed(1);
+          userBadge.classList.remove("mc-green", "mc-yellow", "mc-red");
+
+          if (data.userScore >= 7.5) {
+            userBadge.classList.add("mc-green");
+          } else if (data.userScore >= 5.0) {
+            userBadge.classList.add("mc-yellow");
+          } else {
+            userBadge.classList.add("mc-red");
+          }
+        }
+      }
+    }
+
+    // 1. Örnek Satır (Yüksek / Yeşil Puan Seviyesi)
+    updateScores({
+      rtCritic: 88,
+      rtCriticCount: 312,
+      rtAudience: 92,
+      rtAudienceCount: "25,000+",
+      rtAudienceVerified: true,
+      metascore: 81,
+      userScore: 8.4,
+      mediaType: "movie"
+    }, 1);
+
+    // Yenile butonlarına tıklandığında ilgili satırı rastgele puanlarla test etme
+    document.querySelectorAll(".grid-container .card").forEach((card, index) => {
+      const btn = card.querySelector(".refresh-btn");
+      if (btn && !btn.getAttribute("onclick")) {
+        const rowIndex = Math.floor(index / 8) + 1;
+        btn.addEventListener("click", () => demoRefresh(rowIndex));
+      }
+    });
+
+    function demoRefresh(rowIndex = 1) {
+      updateScores({
+        rtCritic: Math.floor(Math.random() * 101),
+        rtCriticCount: Math.floor(Math.random() * 400) + 15,
+        rtAudience: Math.floor(Math.random() * 101),
+        rtAudienceCount: `${Math.floor(Math.random() * 50) + 1},000+`,
+        rtAudienceVerified: Math.random() > 0.5,
+        metascore: Math.floor(Math.random() * 101),
+        userScore: +(Math.random() * 10).toFixed(1),
+        mediaType: "movie"
+      }, rowIndex);
+    }
+  </script>
 
 </body>
 </html>
