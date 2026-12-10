@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Film Kartı - Yenileme Butonlu 8 Platform Puan Panosu</title>
+
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #ECEEF2;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      padding: 32px 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    /* ==================== ANA FİLM KARTI KAPSAYICISI ==================== */
+    .movie-card {
+      width: 100%;
+      max-width: 1060px;
+      background-color: #FFFFFF;
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+      border: 1px solid #E2E5EC;
+    }
+
+    /* Film Üst Bilgi Şeridi */
+    .movie-header {
+      display: flex;
+      gap: 20px;
+      padding: 24px;
+      background: linear-gradient(135deg, #161920 0%, #232834 100%);
+      color: #FFFFFF;
+      align-items: center;
+    }
+
+    .movie-poster {
+      width: 82px;
+      height: 122px;
+      border-radius: 8px;
+      background: linear-gradient(160deg, #FA320A, #F59F00);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: 0.05em;
+      color: #FFF;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+      text-align: center;
+      padding: 8px;
+    }
+
+    .movie-meta h1 {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      line-height: 1.1;
+      margin-bottom: 6px;
+    }
+
+    .movie-meta .sub {
+      font-size: 13px;
+      color: #B0B7C3;
+      margin-bottom: 10px;
+    }
+
+    .movie-meta .desc {
+      font-size: 13.5px;
+      color: #D8DEE9;
+      line-height: 1.5;
+      max-width: 760px;
+    }
+
+    /* ==================== 4 ÜST + 4 ALT = 8 ÇERÇEVE IZGARASI ==================== */
+    .ratings-section {
+      padding: 20px 24px 24px 24px;
+      background-color: #FFFFFF;
+    }
+
+    .ratings-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    /* Tüm 8 Çerçevenin Ortak Temeli (12px Yuvarlanma Oranı) */
+    .score-frame {
+      position: relative;
+      border-radius: 12px;
+      padding: 14px 36px 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 84px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .score-frame:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.09);
+    }
+
+    /* ==================== SAĞ ÜST YENİLEME BUTONU STİLİ ==================== */
+    .refresh-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      padding: 0;
+    }
+
+    .refresh-btn svg {
+      width: 13px;
+      height: 13px;
+      transition: transform 0.4s ease;
+    }
+
+    .refresh-btn:hover svg {
+      transform: rotate(180deg);
+    }
+
+    .refresh-btn.spinning svg {
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Açık Zeminli Kartlar (RT, Metacritic, RogerEbert) İçin Buton Uyumu */
+    .btn-light {
+      background-color: rgba(255, 255, 255, 0.75);
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      color: #4A4E58;
+    }
+    .btn-light:hover {
+      background-color: #FFFFFF;
+      border-color: rgba(0, 0, 0, 0.28);
+      color: #111111;
+    }
+
+    /* Koyu Zeminli Kartlar (Letterboxd, TMDB, Trakt) İçin Buton Uyumu */
+    .btn-dark {
+      background-color: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #CBD5E1;
+    }
+    .btn-dark:hover {
+      background-color: rgba(255, 255, 255, 0.18);
+      border-color: rgba(255, 255, 255, 0.35);
+      color: #FFFFFF;
+    }
+    .frame-content {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .frame-link {
+      text-decoration: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .frame-link:hover {
+      text-decoration: underline;
+    }
+
+    /* -------------------- 1 & 5: ROTTEN TOMATOES -------------------- */
+    .rt-frame {
+      background-color: #F3F3F3;
+      border: 1px solid #E6E6E6;
+    }
+    .rt-frame .val {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 35px;
+      font-weight: 800;
+      line-height: 0.92;
+      color: #2A2C32;
+    }
+    .rt-frame .title {
+      font-family: 'Inter', sans-serif;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #2A2C32;
+      margin-top: 3px;
+    }
+    .rt-frame .sub-link {
+      font-family: 'Inter', sans-serif;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #2B71C4;
+      margin-top: 2px;
+    }
+
+    /* -------------------- 2 & 6: METACRITIC -------------------- */
+    .mc-frame {
+      background-color: #F4F4F4;
+      border: 1px solid #E0E0E0;
+    }
+    .mc-square {
+      width: 44px;
+      height: 44px;
+      border-radius: 6px;
+      background-color: #00CE7A;
+      color: #FFFFFF;
+      font-family: 'Inter', sans-serif;
+      font-size: 21px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .mc-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background-color: #00CE7A;
+      color: #FFFFFF;
+      font-family: 'Inter', sans-serif;
+      font-size: 19px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .mc-frame .title {
+      font-family: 'Inter', sans-serif;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #111111;
+    }
+    .mc-frame .status {
+      font-size: 11px;
+      font-weight: 600;
+      color: #111111;
+      margin-top: 1px;
+    }
+    .mc-frame .sub-link {
+      font-size: 11.5px;
+      color: #1B6EC2;
+      margin-top: 2px;
+    }
+
+    /* -------------------- 3: LETTERBOXD -------------------- */
+    .lb-frame {
+      background-color: #14181C;
+      border: 1px solid #2C3440;
+    }
+    .lb-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .lb-frame .val {
+      font-family: 'Inter', sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1;
+      color: #FFFFFF;
+    }
+    .lb-frame .stars {
+      color: #00E054;
+      font-size: 13px;
+      letter-spacing: 1px;
+    }
+    .lb-frame .title {
+      font-family: 'Inter', sans-serif;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #99AABB;
+      margin-top: 4px;
+    }
+    .lb-frame .sub-link {
+      font-size: 11.5px;
+      color: #40BCF4;
+      margin-top: 2px;
+    }
+
+    /* -------------------- 4: TMDB -------------------- */
+    .tmdb-frame {
+      background-color: #032541;
+      border: 1px solid #081C22;
+    }
+    .tmdb-circle {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background-color: #081C22;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .tmdb-circle svg {
+      position: absolute;
+      inset: 0;
+      transform: rotate(-90deg);
+    }
+    .tmdb-circle span {
+      font-family: 'Source Sans 3', sans-serif;
+      font-size: 15px;
+      font-weight: 800;
+      color: #FFFFFF;
+      z-index: 1;
+    }
+    .tmdb-circle sup {
+      font-size: 8px;
+    }
+    .tmdb-frame .title {
+      font-family: 'Source Sans 3', sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+    .tmdb-frame .sub-link {
+      font-family: 'Source Sans 3', sans-serif;
+      font-size: 11.5px;
+      color: #01B4E4;
+      margin-top: 2px;
+    }
+
+    /* -------------------- 7: TRAKT -------------------- */
+    .trakt-frame {
+      background-color: #1D1D1D;
+      border: 1px solid #383838;
+    }
+    .trakt-frame .val {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 33px;
+      font-weight: 800;
+      line-height: 0.92;
+      color: #FFFFFF;
+    }
+    .trakt-frame .title {
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      color: #CCCCCC;
+      margin-top: 3px;
+    }
+    .trakt-frame .sub-link {
+      font-size: 11.5px;
+      color: #999999;
+      margin-top: 2px;
+    }
+    .trakt-frame .sub-link:hover {
+      color: #ED1C24;
+    }
+
+    /* -------------------- 8: ROGEREBERT.COM -------------------- */
+    .ebert-frame {
+      background-color: #F7F7F5;
+      border: 1px solid #E2E2E2;
+    }
+    .ebert-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .ebert-frame .val {
+      font-family: 'Merriweather', serif;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: #1A1A1A;
+    }
+    .ebert-frame .stars {
+      color: #E31B23;
+      font-size: 14px;
+      letter-spacing: 1px;
+    }
+    .ebert-frame .title {
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      color: #1A1A1A;
+      margin-top: 3px;
+    }
+    .ebert-frame .sub-link {
+      font-size: 11.5px;
+      color: #E31B23;
+      margin-top: 2px;
+    }
+
+    /* Tablet & Mobil Uyum */
+    @media (max-width: 920px) {
+      .ratings-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 520px) {
+      .movie-header {
+        flex-direction: column;
+        text-align: center;
+      }
+      .ratings-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <article class="movie-card">
+    <!-- FİLM BİLGİ BAŞLIĞI -->
+    <header class="movie-header">
+      <div class="movie-poster">DUNE<br>PART II</div>
+      <div class="movie-meta">
+        <h1>DUNE: PART TWO (2024)</h1>
+        <div class="sub">PG-13 • Bilim Kurgu, Macera, Dram • 2s 46dk</div>
+        <p class="desc">Paul Atreides, ailesini yok eden komploculardan intikam almak için Chani ve Fremenlerle birleşerek hayatının aşkı ile bilinen evrenin kaderi arasında bir seçim yapmak zorunda kalır.</p>
+      </div>
+    </header>
+
+    <!-- 4 ÜST + 4 ALT = 8 PUAN ÇERÇEVESİ -->
+    <section class="ratings-section">
+      <div class="ratings-grid">
+
+        <!-- ==================== ÜST SATIR (4 ÇERÇEVE) ==================== -->
+
+        <!-- 1. TOMATOMETER -->
+        <div class="score-frame rt-frame" data-source="tomatometer">
+          <button class="refresh-btn btn-light" title="Tomatometer puanını yenile" aria-label="Tomatometer yenile">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+            </svg>
+          </button>
+          <svg width="42" height="42" viewBox="0 0 64 64" fill="none" style="flex-shrink:0;">
+            <circle cx="32" cy="32" r="29" fill="#F59F00" stroke="#995C00" stroke-width="1.5"/>
+            <circle cx="32" cy="32" r="23.5" fill="#FFFDF0"/>
+            <circle cx="32" cy="34" r="16.5" fill="#FA320A"/>
+            <path d="M32 20C29 15 22 16 20 20C24 20 27 21 29 23C26 24 23 27 24 29C28 27 30 25 32 23C34 25 36 27 40 29C41 27 38 24 35 23C37 21 40 20 44 20C42 16 35 15 32 20Z" fill="#2B8A3E"/>
+          </svg>
+          <div class="frame-content">
+            <span class="val">92%</span>
+            <span class="title">Tomatometer</span>
+            <a href="#tomatometer" class="frame-link sub-link">450+ Reviews</a>
+          </div>
+        </div>
+
+        <!-- 2. METASCORE -->
+        <div class="score-frame mc-frame" data-source="metascore">
+          <button class="refresh-btn btn-light" title="Metascore puanını yenile" aria-label="Metascore yenile">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+            </svg>
+          </button>
+          <div class="mc-square">79</div>
+          <div class="frame-content">
+            <span class="title">Metascore</span>
+            <span class="status">Generally Favorable</span>
+            <a href="#metascore" class="frame-link sub-link">62 Critic Reviews</a>
+          </div>
+        </div>
+
+        <!-- 3. LETTERBOXD -->
+        <div class="score-frame lb-frame" data-source="letterboxd">
+          <button class="refresh-btn btn-dark" title="Letterboxd puanını yenile" aria-label="Letterboxd yenile">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+            </svg>
+          </button>
+          <svg width="38" height="38" viewBox="0 0 48 48" fill="none" style="flex-shrink:0;">
+            <circle cx="14" cy="24" r="9" fill="#FF8000" fill-opacity="0.92"/>
+            <circle cx="24" cy="24" r="9" fill="#00E054" fill-opacity="0.92"/>
+            <circle cx="34" cy="24" r="9" fill="#40BCF4" fill-opacity="0.92"/>
+          </svg>
+          <div class="frame-content">
+            <div class="lb-row">
+              <span class="val">4.4</span>
+              <span class="stars">★★★★½</span>
+            </div>
+        <!-- ==================== ALT SATIR (4 ÇERÇEVE) ==================== -->
+
+        <!-- 5. POPCORNMETER -->
+        <div class="score-frame rt-frame" data-source="popcornmeter">
+          <button class="refresh-btn btn-light" title="Popcornmeter puanını yenile" aria-label="Popcornmeter yenile">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+            </svg>
+          </button>
+          <svg width="42" height="42" viewBox="0 0 64 64" fill="none" style="flex-shrink:0;">
+            <circle cx="32" cy="32" r="29" fill="#F59F00" stroke="#995C00" stroke-width="1.5"/>
+            <circle cx="32" cy="32" r="23.5" fill="#FFFDF0"/>
+            <circle cx="26" cy="25" r="5" fill="#FFE066"/>
+            <circle cx="32" cy="22" r="6" fill="#FFF3BF"/>
+            <circle cx="38" cy="25" r="5" fill="#FFE066"/>
+            <polygon points="20,27 44,27 40.5,50 23.5,50" fill="#FFFFFF" stroke="#868E96" stroke-width="1.2"/>
+            <polygon points="24,27 27.5,27 26.5,50 24.5,50" fill="#FA320A"/>
+            <polygon points="30.5,27 33.5,27 33.5,50 30.5,50" fill="#FA320A"/>
+            <polygon points="36.5,27 40,27 39.5,50 37.5,50" fill="#FA320A"/>
+          </svg>
+          <div class="frame-content">
+            <span class="val">95%</span>
+            <span class="title">Popcornmeter</span>
+            <a href="#popcornmeter" class="frame-link sub-link">10,000+ Verified</a>
+          </div>
+        </div>
+
+        <!-- 6. USER SCORE (METACRITIC) -->
+        <div class="score-frame mc-frame" data-source="userscore">
+          <button class="refresh-btn btn-light" title="User Score puanını yenile" aria-label="User Score yenile">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+            </svg>
+          </button>
+          <div class="mc-circle">8.6</div>
+          <div class="frame-content">
+            <span class="title">User Score</span>
+            <span class="status">Universal Acclaim</span>
+            <a href="#userscore" class="frame-link sub-link">1,920 Ratings</a>
+          </div>
+        </div>
+
+        <!-- 7. TRAKT -->
+        <div class="score-frame trakt-frame" data-source="trakt">
+          <button class="refresh-btn btn-dark" title="Trakt puanını yenile" aria-label="Trakt yenile">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+            </svg>
+          </button>
+          <svg width="36" height="36" viewBox="0 0 48 48" fill="none" style="flex-shrink:0;">
+            <path d="M24 41.5L21.1 38.85C10.8 29.5 4 23.35 4 15.8C4 9.65 8.85 4.8 15 4.8C18.48 4.8 21.82 6.42 24 8.98C26.18 6.42 29.52 4.8 33 4.8C39.15 4.8 44 9.65 44 15.8C44 23.35 37.2 29.5 26.9 38.85L24 41.5Z" fill="#ED1C24"/>
+          </svg>
+          <div class="frame-content">
+            <span class="val">88%</span>
+            <span class="title">Trakt</span>
+            <a href="#trakt" class="frame-link sub-link">64.2K Votes</a>
+          </div>
+        </div>
+
+        <!-- 8. ROGEREBERT.COM -->
+        <div class="score-frame ebert-frame" data-source="rogerebert">
+          <button class="refresh-btn btn-light" title="RogerEbert puanını yenile" aria-label="RogerEbert yenile">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+            </svg>
+          </button>
+          <div class="frame-content">
+            <div class="ebert-row">
+              <span class="val">4.0</span>
+              <span class="stars">★★★★</span>
+            </div>
+            <span class="title">RogerEbert.com</span>
+            <a href="#rogerebert" class="frame-link sub-link">Brian Tallerico</a>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </article>
+
+  <script>
+    document.querySelectorAll('.refresh-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const source = btn.closest('.score-frame').dataset.source;
+        btn.classList.add('spinning');
+
+        // Örnek: Burada ilgili kaynağın API isteğini tetikleyebilirsiniz
+        console.log(`${source} puanı yenileniyor...`);
+
+        setTimeout(() => {
+          btn.classList.remove('spinning');
+        }, 700);
+      });
+    });
+  </script>
+
+</body>
+</html>
