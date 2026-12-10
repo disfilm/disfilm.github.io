@@ -384,6 +384,7 @@ async function loadNextPage(signal) {
   const stats = { pagesScanned: 0, candidatesSeen: 0, candidatesPassed: 0, poolA: 0, poolB: 0, aiEvaluated: 0, researchSubmitted: 0, researchRejected: 0 };
   let researchText = "";
   let globalSearchTried = false;
+  let globalSearchPromise = null;
   const updateProgress = () => {
     const foundNow = searchState.lastMovies.length - initialResultsCount;
     const scanPercent = Math.min(10, (stats.pagesScanned / Math.max(1, targetNewFilms)) * 10);
@@ -425,6 +426,15 @@ async function loadNextPage(signal) {
     while ((searchState.lastMovies.length - initialResultsCount) < targetNewFilms && (Date.now() - batchStartedAt) < BATCH_TIMEOUT_MS) {
       if (signal?.aborted) return;
       let batch = searchState.queue.slice(0, TARGET_COUNT); searchState.queue = searchState.queue.slice(TARGET_COUNT);
+      if (!globalSearchTried) {
+        globalSearchTried = true;
+        researchText = "Global katalog taranıyor..."; updateProgress();
+        // Arşiv sorgusunu TMDB havuzlarıyla paralel başlat; yavaş bir arşiv isteği
+        // dış kaynak taramasını bloke etmesin. Hata Promise içinde yakalanır.
+        globalSearchPromise = searchGlobalMovies(searchState.filters, TARGET_COUNT, signal, searchState.query || "")
+          .then(movies => ({ movies, error: null }))
+          .catch(error => ({ movies: [], error }));
+      }
       if (searchState.filters.scanCacheFirst === true && !searchState.query && searchState.lastMovies.length === initialResultsCount && batch.length === 0) {
         try {
           researchText = "CSV önbelleği kontrol ediliyor..."; updateProgress();
@@ -433,29 +443,6 @@ async function loadNextPage(signal) {
           if (csvMovies.length) { researchText = `CSV önbelleğinden ${csvMovies.length} film bulundu`; updateProgress(); }
           else { researchText = ""; }
         } catch (e) { console.warn("[csv-search]", e.message); researchText = ""; }
-      }
-      if (!globalSearchTried) {
-        globalSearchTried = true;
-        try {
-          researchText = "Global katalog taranıyor..."; updateProgress();
-          const gMovies = await searchGlobalMovies(searchState.filters, TARGET_COUNT, signal, searchState.query || "");
-          for (const gm of gMovies) {
-            const gid = String(gm.id || gm.global_movie_id || "");
-            if (!gid || searchState.processedIds.has(gid)) continue;
-            searchState.processedIds.add(gid);
-            if (batch.length < TARGET_COUNT) batch.push(gm); else searchState.queue.push(gm);
-          }
-          if (gMovies.length) researchText = `Global katalogdan ${gMovies.length} aday bulundu; diğer kaynaklar da taranıyor.`;
-          else researchText = "Global katalogda eşleşme bulunamadı; diğer kaynaklarda arama sürüyor.";
-          updateProgress();
-        } catch (e) {
-          console.warn("[global-search]", e.message);
-          if (signal?.aborted) return;
-          researchText = e?.name === "AbortError"
-            ? "Global katalog isteği zaman aşımına uğradı; diğer kaynaklarda arama sürüyor."
-            : `Global katalog hatası: ${String(e?.message || e).slice(0, 120)}; diğer kaynaklarda arama sürüyor.`;
-          updateProgress();
-        }
       }
       let exhaustedAllSorts = false;
       // Araştırma servisine tek istekte en fazla 10 aday göndermek için grup doldurulur.
@@ -487,6 +474,39 @@ async function loadNextPage(signal) {
           console.error("[fetch page] TMDB aday isteği başarısız:", e);
           throw e;
         }
+      }
+      if (globalSearchPromise) {
+        const globalResult = await globalSearchPromise;
+        globalSearchPromise = null;
+        if (globalResult.error) {
+          const e = globalResult.error;
+          console.warn("[global-search]", e?.message || e);
+          if (signal?.aborted) return;
+          researchText = e?.name === "AbortError"
+            ? "Global katalog isteği zaman aşımına uğradı; diğer kaynaklarda arama sürüyor."
+            : `Global katalog hatası: ${String(e?.message || e).slice(0, 120)}; diğer kaynaklarda arama sürüyor.`;
+        } else {
+          const gMovies = globalResult.movies || [];
+          const globalBatch = [];
+          for (const gm of gMovies) {
+            const gid = String(gm.id || gm.global_movie_id || "");
+            if (!gid || searchState.processedIds.has(gid)) continue;
+            searchState.processedIds.add(gid);
+            globalBatch.push(gm);
+          }
+          // Global arşiv adayları önceliklidir; mevcut TMDB adayları kaybolmadan kuyruğa alınır.
+          if (globalBatch.length) {
+            batch = globalBatch.concat(batch);
+            if (batch.length > TARGET_COUNT) {
+              searchState.queue = batch.slice(TARGET_COUNT).concat(searchState.queue);
+              batch = batch.slice(0, TARGET_COUNT);
+            }
+            researchText = `Global katalogdan ${globalBatch.length} aday bulundu.`;
+          } else {
+            researchText = "Global katalogda eşleşme bulunamadı; diğer kaynaklardaki adaylar işleniyor.";
+          }
+        }
+        updateProgress();
       }
       if (batch.length === 0) break;
       const toResearch = batch.slice(0, TARGET_COUNT);
