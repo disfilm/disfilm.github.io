@@ -20,7 +20,7 @@
     body {
       font-family: system-ui, -apple-system, sans-serif;
       background-color: #f8fafc;
-      padding: 7px;
+      padding: 4px;
       display: flex;
       justify-content: center;
       align-items: center;
@@ -30,7 +30,7 @@
     .grid-container {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 7px;
+      gap: 4px; /* Dış çerçeveler arası boşluk 4px */
       width: 100%;
     }
 
@@ -56,12 +56,12 @@
 
     .refresh-btn {
       position: absolute;
-      bottom: 5px;
-      left: 5px;
+      bottom: 4px; /* Dış çerçeveye en yakın yeri 4px */
+      left: 4px;   /* Dış çerçeveye en yakın yeri 4px */
       width: 25%;
       aspect-ratio: 1 / 1;
       border: 2px solid #334155;
-      border-radius: 3px;
+      border-radius: 12px; /* Yenileme çerçevesi köşe yuvarlatması 12px */
       background-color: #f1f5f9;
       color: #334155;
       display: flex;
