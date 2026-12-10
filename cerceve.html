@@ -43,9 +43,7 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      font-size: 1.25rem;
-      font-weight: 600;
-      color: #1e293b;
+      overflow: hidden;
       transition: transform 0.2s ease, border-color 0.2s ease;
     }
 
@@ -54,23 +52,23 @@
       border-color: #2563eb;
     }
 
-    /* Çerçeve yüksekliğinin üst 1/4 kısmı, sağa ve sola ortalı */
+    /* Logoların üst kısımda çok daha büyük görünmesi için genişletilmiş alan */
     .logo-link {
       position: absolute;
-      top: 0;
+      top: 4px;
       left: 0;
       width: 100%;
-      height: 25%;
+      height: 36%;
       display: flex;
       justify-content: center;
       align-items: center;
-      padding: 8px 12px;
+      padding: 4px 10px;
       text-decoration: none;
     }
 
     .logo-link img {
-      max-width: 85%;
-      max-height: 85%;
+      width: 85%;
+      height: 85%;
       object-fit: contain;
       transition: transform 0.2s ease;
     }
@@ -132,7 +130,7 @@
 
     <!-- 2. Çerçeve -->
     <div class="card">
-      <a href="https://www.metacritic.com" target="_blank" rel="noopener noreferrer" class="logo-link">
+      <a href="https://metacritic.com" target="_blank" rel="noopener noreferrer" class="logo-link">
         <img src="/assets/source-logos/metacritic_1.png" alt="Metacritic">
       </a>
       <button class="refresh-btn" title="Yenile">
@@ -145,7 +143,7 @@
 
     <!-- 3. Çerçeve -->
     <div class="card">
-      <a href="https://www.letterboxd.com" target="_blank" rel="noopener noreferrer" class="logo-link">
+      <a href="https://letterboxd.com" target="_blank" rel="noopener noreferrer" class="logo-link">
         <img src="/assets/source-logos/letterboxd_logo.png" alt="Letterboxd">
       </a>
       <button class="refresh-btn" title="Yenile">
@@ -158,7 +156,7 @@
 
     <!-- 4. Çerçeve -->
     <div class="card">
-      <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer" class="logo-link">
+      <a href="https://themoviedb.org" target="_blank" rel="noopener noreferrer" class="logo-link">
         <img src="/assets/source-logos/tmdb3.svg" alt="TMDB">
       </a>
       <button class="refresh-btn" title="Yenile">
@@ -184,7 +182,7 @@
 
     <!-- 6. Çerçeve -->
     <div class="card">
-      <a href="https://www.metacritic.com" target="_blank" rel="noopener noreferrer" class="logo-link">
+      <a href="https://metacritic.com" target="_blank" rel="noopener noreferrer" class="logo-link">
         <img src="/assets/source-logos/metacritic_1.png" alt="Metacritic">
       </a>
       <button class="refresh-btn" title="Yenile">
@@ -197,7 +195,7 @@
 
     <!-- 7. Çerçeve -->
     <div class="card">
-      <a href="https://www.trakt.tv" target="_blank" rel="noopener noreferrer" class="logo-link">
+      <a href="https://trakt.tv" target="_blank" rel="noopener noreferrer" class="logo-link">
         <img src="/assets/source-logos/trakt-logo.svg" alt="Trakt">
       </a>
       <button class="refresh-btn" title="Yenile">
@@ -210,8 +208,8 @@
 
     <!-- 8. Çerçeve -->
     <div class="card">
-      <a href="https://www.rogerebert.com" target="_blank" rel="noopener noreferrer" class="logo-link">
-        <img src="/assets/source-logos/regl.png" alt="Roger Ebert">
+      <a href="https://rogerebert.com" target="_blank" rel="noopener noreferrer" class="logo-link">
+        <img src="/assets/source-logos/refl.ong" alt="Roger Ebert">
       </a>
       <button class="refresh-btn" title="Yenile">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
