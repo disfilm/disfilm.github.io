@@ -857,3 +857,36 @@ body[data-language="ar"] .detail-row{direction:rtl}body[data-language="ar"] .det
 .score-card.rating-no-score .score-card-count,.score-card.rating-not-fetched .score-card-count{opacity:.85}
 @media(max-width:360px){.rating-strip{gap:3px}.rating-strip .score-card{padding:3px;border-radius:8px}.score-card-footer{grid-template-columns:17px minmax(0,1fr) 17px}.score-card-refresh,.score-card-footer-spacer{width:16px;min-width:16px;height:16px}.score-card-count{font-size:.46rem}.score-card-label{font-size:.46rem}}
 
+
+
+/* DISFILM puan şeridi — ince ortak çerçeve ve kaynaklara özgü tipografi. */
+.rating-strip .score-card{border:1px solid #E5E5E5!important;}
+.score-card-meta{background:#FFF!important;}
+.score-card-logo{flex:0 0 25%;height:25%;}
+.score-card-rt .score-card-logo img{max-width:72%;max-height:76%;}
+.score-card-rt-value,.score-card-label,.score-card-count{font-family:Metropolis,Montserrat,Arial,sans-serif;letter-spacing:.02em;}
+.score-card-rt-value{font-weight:700;font-variant-numeric:tabular-nums;}
+.score-card-label,.score-card-count{font-weight:500;}
+.score-card-meta-logo{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;width:100%;height:25%;flex:0 0 25%;text-decoration:none;white-space:nowrap;overflow:hidden;}
+.score-card-meta-logo img{display:block;width:auto;height:24%;max-height:24%;max-width:25%;object-fit:contain;}
+.score-card-meta-logo span{display:block;font-family:Inter,Arial,sans-serif;font-size:clamp(.46rem,1.5vw,.68rem);font-weight:700;line-height:1;letter-spacing:.025em;color:#222;}
+.score-card-meta .score-card-middle{padding-top:1%;}
+.score-card-meta .score-card-metacritic{width:clamp(28px,8vw,50px);height:clamp(28px,8vw,50px);}
+.score-card-footer{position:static;display:block;width:100%;height:19%;min-height:15px;flex:0 0 19%;}
+.score-card-count{position:absolute;left:50%;bottom:clamp(4px,1.1vw,7px);width:auto;max-width:calc(100% - 30px);height:auto;transform:translateX(-50%);overflow:visible;text-align:center;white-space:nowrap;font-size:clamp(.48rem,1.8vw,.72rem);line-height:1.05;}
+.score-card-count-wrap{position:relative;display:inline-block;white-space:nowrap;}
+.score-card-count-number{display:inline-block;text-align:center;}
+.score-card-count-icon{position:absolute;left:100%;top:50%;margin-left:2px;transform:translateY(-50%) scale(.82);transform-origin:left center;font-size:1em;line-height:1;}
+.score-card-count-no-number .score-card-count-spaces{display:inline-block;white-space:pre;}
+.score-card-refresh{position:absolute!important;left:clamp(4px,1.1vw,7px)!important;bottom:clamp(4px,1.1vw,7px)!important;width:15px!important;min-width:15px!important;height:15px!important;padding:0!important;border:0!important;border-radius:4px!important;font-size:11px!important;line-height:1!important;transform:scale(.82);transform-origin:bottom left;}
+.score-card-lb .score-card-middle{gap:3px;}
+.score-card-lb-stars{display:flex;align-items:center;justify-content:center;gap:0;max-width:90%;overflow:hidden;}
+.score-card-lb-star{font-size:clamp(.38rem,1.45vw,.62rem);line-height:1;color:transparent;background:linear-gradient(90deg,#00E054 var(--star-fill),transparent var(--star-fill));background-clip:text;-webkit-background-clip:text;-webkit-text-stroke:.55px #00E054;}
+.score-card-tmdb-ring{width:clamp(32px,8.5vw,54px);height:clamp(32px,8.5vw,54px);}
+.score-card-trakt{background:#ED1C24!important;}
+.score-card-trakt-heart{fill:#6438D0!important;}
+.score-card-trakt-value{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;}
+.score-card-ebert-star{border-radius:1.2px;}
+@media(max-width:360px){.score-card-refresh{left:4px!important;bottom:4px!important;width:14px!important;min-width:14px!important;height:14px!important;transform:scale(.82);}}
+
+.score-card-ebert-stars{align-items:center;gap:1px}.score-card-ebert-star{display:block;width:clamp(.8rem,3.5vw,1.65rem);height:clamp(.8rem,3.5vw,1.65rem);font-size:initial;line-height:1;flex:0 1 auto;overflow:visible}

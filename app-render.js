@@ -228,15 +228,20 @@ function renderFilmCard(m, filters = {}) {
   const meta = ratingState("metacritic_metascore");
   const metaN = scoreNumber(meta.rating);
   const metaTone = metaN == null ? "score-neutral" : metaN >= 61 ? "score-green" : metaN >= 40 ? "score-yellow" : "score-red";
-  const metaScore = `<span class="score-card-kicker">METASCORE</span><strong class="score-card-metacritic ${metaTone}">${esc(scoreText(meta.rating))}</strong>`;
+  const metaScore = `<strong class="score-card-metacritic ${metaTone}">${esc(scoreText(meta.rating))}</strong>`;
 
   const userScore = ratingState("metacritic_user_score");
   const userN = scoreNumber(userScore.rating);
   const userTone = userN == null ? "score-neutral" : userN >= 7.5 ? "score-green" : userN >= 5 ? "score-yellow" : "score-red";
-  const userScoreHtml = `<span class="score-card-kicker">USER SCORE</span><strong class="score-card-metacritic score-card-user ${userTone}">${esc(scoreText(userScore.rating))}</strong>`;
+  const userScoreHtml = `<strong class="score-card-metacritic score-card-user ${userTone}">${esc(scoreText(userScore.rating))}</strong>`;
 
   const letterboxd = ratingState("letterboxd");
-  const lbScore = `<strong class="score-card-letterboxd">${esc(scoreText(letterboxd.rating))}</strong>`;
+  const lbN = scoreNumber(letterboxd.rating);
+  const lbStars = Array.from({ length: 5 }, (_, i) => {
+    const fill = lbN == null ? 0 : Math.max(0, Math.min(1, lbN - i));
+    return `<span class="score-card-lb-star" style="--star-fill:${fill * 100}%">★</span>`;
+  }).join("");
+  const lbScore = `<strong class="score-card-letterboxd">${esc(scoreText(letterboxd.rating))}</strong><div class="score-card-lb-stars">${lbStars}</div>`;
 
   const tmdbRaw = m.vote_average == null ? null : Number(m.vote_average);
   const tmdbPercent = tmdbRaw != null && Number.isFinite(tmdbRaw) && tmdbRaw >= 0 && tmdbRaw <= 10 ? Math.round(tmdbRaw * 10) : null;
@@ -254,19 +259,20 @@ function renderFilmCard(m, filters = {}) {
   const reN = scoreNumber(rogerebert.rating);
   const reStars = Array.from({ length: 4 }, (_, i) => {
     const fill = reN == null ? 0 : Math.max(0, Math.min(1, reN - i));
-    return `<span class="score-card-ebert-star" style="--star-fill:${fill * 100}%">★</span>`;
+    const starId = `ebert-star-${esc(m.id)}-${i}`;
+    return `<svg class="score-card-ebert-star" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="${starId}" x1="0" y1="0" x2="100%" y2="0"><stop offset="${fill * 100}%" stop-color="#D4AF37"/><stop offset="${fill * 100}%" stop-color="transparent"/></linearGradient></defs><path d="M12 1.8 14.9 8.4 22.1 9.1 16.7 13.9 18.2 21 12 17.3 5.8 21 7.3 13.9 1.9 9.1 9.1 8.4Z" fill="url(#${starId})" stroke="#D4AF37" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
   }).join("");
   const reScore = `<div class="score-card-ebert-stars">${reStars}</div><strong class="score-card-ebert-value">${esc(scoreText(rogerebert.rating, " / 4"))}</strong>`;
 
   const ratingStripHtml = [
-    scoreCard({ key: "rotten_tomatoes_tomatometer", label: "Tomatometer", logo: "/assets/source-logos/rt_logo.png", href: "https://rottentomatoes.com", className: "score-card-rt", stateClass: rt.stateClass, scoreHtml: rtScore, count: voteCount(rt.rating), countColor: "#2B71C4", borderColor: rtBorder }),
-    scoreCard({ key: "metacritic_metascore", label: "Metascore", logo: "/assets/source-logos/metacritic_1.png", href: "https://metacritic.com", className: "score-card-meta", stateClass: meta.stateClass, scoreHtml: metaScore, count: voteCount(meta.rating), countColor: "#1B6EC2" }),
+    scoreCard({ key: "rotten_tomatoes_tomatometer", label: "Tomatometer", logo: "/assets/source-logos/rt_logo.png", href: "https://rottentomatoes.com", className: "score-card-rt", stateClass: rt.stateClass, scoreHtml: rtScore, count: voteCount(rt.rating), countColor: "#2B71C4", countIcon: "🔍" }),
+    scoreCard({ key: "metacritic_metascore", label: "Metascore", logo: "/assets/source-logos/metacritic.png", logoText: "METASCORE", href: "https://metacritic.com", className: "score-card-meta", stateClass: meta.stateClass, scoreHtml: metaScore, count: voteCount(meta.rating), countColor: "#1B6EC2", countIcon: "🔍" }),
     scoreCard({ key: "letterboxd", label: "Letterboxd", logo: "/assets/source-logos/letterboxd_logo.png", href: "https://letterboxd.com", className: "score-card-lb", stateClass: letterboxd.stateClass, scoreHtml: lbScore, count: voteCount(letterboxd.rating), countColor: "#40BCF4" }),
     scoreCard({ key: "tmdb", label: "TMDB", logo: "/assets/source-logos/tmdb2.svg", href: "https://themoviedb.org", className: "score-card-tmdb", stateClass: tmdbStateClass, scoreHtml: tmdbScore, count: m.vote_count != null ? formatVotes(m.vote_count) : "?", countColor: "#01B4E4", refreshKey: "tmdb_rating_bundle" }),
-    scoreCard({ key: "rotten_tomatoes_popcornmeter", label: "Popcornmeter", logo: "/assets/source-logos/rt_logo.png", href: "https://rottentomatoes.com", className: "score-card-rt", stateClass: popcorn.stateClass, scoreHtml: popScore, count: voteCount(popcorn.rating), countColor: "#2B71C4", borderColor: popBorder }),
-    scoreCard({ key: "metacritic_user_score", label: "User Score", logo: "/assets/source-logos/metacritic_1.png", href: "https://metacritic.com", className: "score-card-meta", stateClass: userScore.stateClass, scoreHtml: userScoreHtml, count: voteCount(userScore.rating), countColor: "#1B6EC2" }),
+    scoreCard({ key: "rotten_tomatoes_popcornmeter", label: "Popcornmeter", logo: "/assets/source-logos/rt_logo.png", href: "https://rottentomatoes.com", className: "score-card-rt", stateClass: popcorn.stateClass, scoreHtml: popScore, count: voteCount(popcorn.rating), countColor: "#2B71C4" }),
+    scoreCard({ key: "metacritic_user_score", label: "User Score", logo: "/assets/source-logos/metacritic.png", logoText: "USER SCORE", href: "https://metacritic.com", className: "score-card-meta", stateClass: userScore.stateClass, scoreHtml: userScoreHtml, count: voteCount(userScore.rating), countColor: "#1B6EC2" }),
     scoreCard({ key: "trakt", label: "Trakt", logo: "/assets/source-logos/trakt-logo.svg", href: "https://trakt.tv", className: "score-card-trakt", stateClass: trakt.stateClass, scoreHtml: traktScore, count: voteCount(trakt.rating), countColor: "#39264D" }),
-    scoreCard({ key: "rogerebert", label: "Roger Ebert", logo: "/assets/source-logos/refl.png", href: "https://rogerebert.com", className: "score-card-ebert", stateClass: rogerebert.stateClass, scoreHtml: reScore, count: voteCount(rogerebert.rating), countColor: "#666666" })
+    scoreCard({ key: "rogerebert", label: "Roger Ebert", logo: "/assets/source-logos/refl.png", href: "https://rogerebert.com", className: "score-card-ebert", stateClass: rogerebert.stateClass, scoreHtml: reScore, count: "", countColor: "#666666", countIcon: "✒️" })
   ].join("");
   if (genres) topRows.push(`<span class="film-genres">${esc(genres)} ${refreshIcon("genres", "Tür")}</span>`);
   const countriesRow = countries ? `<div class="film-meta-line film-meta-line-countries"><span class="film-countries">${esc(countries)} ${refreshIcon("production_countries", "Yapım ülkesi")}</span></div>` : "";
