@@ -195,68 +195,79 @@ function renderFilmCard(m, filters = {}) {
     if (omdbValue != null && omdbValue !== "N/A") return { value: String(omdbValue).replace(/%/g, ""), votes: null, source: "omdb" };
     return null;
   };
-  const scoreText = (rating, suffix = "", prefix = "") => rating?.value == null ? "?" : `${prefix}${rating.value}${suffix}`;
   const scoreNumber = rating => rating?.value == null ? null : Number(String(rating.value).replace(/[^0-9.+-]/g, ""));
-  const ratingBadge = (key, label, rating, style, formatter = null, labelStyle = "", separatorStyle = "", scoreStyle = "", voteColor = "#666666") => {
-    const hasRecord = !!rating;
-    const sourceKnown = hasRecord || m._field_sources?.[key] === "mdblist";
-    const value = formatter ? formatter(rating) : scoreText(rating);
-    const stateClass = sourceKnown && (!hasRecord || rating.value == null) ? "rating-no-score" : (!sourceKnown ? "rating-not-fetched" : "");
-    const extraClass = key === "rogerebert" && hasRecord && rating.value == null ? "rating-roger-no-score" : "";
-    const votes = rating?.votes != null ? `<small class="rating-votes" style="color:${voteColor};border-color:${voteColor};">${esc(formatVotes(rating.votes))}</small>` : "";
-    const tag = "span";
-    const refresh = "";
-    const refreshChild = `<button type="button" class="rating-refresh" data-field-refresh="${esc(key)}" title="${esc(label)} puanını yenile" aria-label="${esc(label)} puanını yenile">↻</button>`;
-    return `<span class="rating-badge-wrap"><${tag} class="rating-strip-badge ${stateClass} ${extraClass}" data-rating-source="${esc(key)}" ${refresh} style="${style};cursor:${stateClass ? "pointer" : "default"};"><span class="rating-label" style="${labelStyle}">${esc(label)}</span><span class="rating-separator" style="${separatorStyle}">•</span><strong class="rating-score" style="${scoreStyle}">${esc(value)}</strong>${votes}</${tag}>${refreshChild}</span>`;
+  const scoreText = (rating, suffix = "", prefix = "") => rating?.value == null ? "?" : `${prefix}${rating.value}${suffix}`;
+  const ratingState = key => {
+    const rating = ratingValue(key);
+    const sourceKnown = !!rating || m._field_sources?.[key] === "mdblist";
+    return { rating, stateClass: sourceKnown && (!rating || rating.value == null) ? "rating-no-score" : (!sourceKnown ? "rating-not-fetched" : "") };
   };
-  const mdblistRatings = m.mdblist?.ratings || null;
-  const rt = ratingValue("rotten_tomatoes_tomatometer");
-  const rtN = scoreNumber(rt);
-  const rtStyle = `background:${rtN == null ? "#374151" : rtN >= 75 ? "#FF9900" : rtN >= 60 ? "#FA320A" : "#00C030"};border:0;`;
-  const rtLabelStyle = `color:${rtN == null ? "#fff" : rtN >= 75 ? "#FFC700" : rtN >= 60 ? "#39B54A" : "#fff"};font-weight:700;`;
-  const rtDotStyle = `color:${rtN != null && rtN < 60 ? "#618358" : "#fff"};font-weight:700;`;
-  const rtScoreStyle = rtLabelStyle;
-  const popcorn = ratingValue("rotten_tomatoes_popcornmeter");
-  const popN = scoreNumber(popcorn);
-  const popStyle = `background:${popN == null ? "#374151" : popN >= 90 ? "#7EC4B6" : popN < 60 ? "#B7B455" : "#FFD700"};border:0;`;
-  const popLabelStyle = `color:${popN != null && popN >= 90 ? "#FFD700" : "#fff"};font-weight:700;`;
-  const popDotStyle = `color:${popN == null ? "#fff" : popN >= 90 ? "#1B5E54" : popN < 60 ? "#FFD700" : "#FA320A"};font-weight:700;`;
-  const meta = ratingValue("metacritic_metascore");
-  const metaN = scoreNumber(meta);
-  const metaStyle = `background:${metaN == null ? "#374151" : metaN >= 60 ? "#00CE7A" : metaN >= 40 ? "#FFCC33" : "#FF0000"};border:0;border-radius:0;`;
-  const metaTextColor = metaN != null && metaN >= 90 ? "#000" : "#fff";
-  const metaLabelStyle = `color:${metaTextColor};font-weight:700;`;
-  const metaDotStyle = `color:${metaN != null && metaN >= 90 ? "#fff" : "#000"};font-weight:700;`;
-  const userScore = ratingValue("metacritic_user_score");
-  const userN = scoreNumber(userScore);
-  const userStyle = `background:${userN == null ? "#374151" : userN >= 7.5 ? "#00CE7A" : userN >= 5 ? "#FFCC33" : "#FF0000"};border:0;`;
-  const letterboxd = ratingValue("letterboxd");
-  const trakt = ratingValue("trakt");
-  const rogerebert = ratingValue("rogerebert");
+  const voteCount = rating => rating?.votes != null ? formatVotes(rating.votes) : "";
+  const cardRefresh = (field, label) => `<button type="button" class="rating-refresh score-card-refresh" data-field-refresh="${esc(field)}" title="${esc(label)} puanını yenile" aria-label="${esc(label)} puanını yenile">↻</button>`;
+  const scoreCard = ({ key, label, logo, href, className, stateClass = "", scoreHtml, count, countColor = "#666666", borderColor = null, refreshKey = key }) => {
+    const border = borderColor ? `border-color:${borderColor};` : "";
+    return `<article class="score-card ${className} ${stateClass}" data-rating-source="${esc(key)}" style="${border}">
+      <a class="score-card-logo" href="${href}" target="_blank" rel="noopener"><img src="${logo}" alt="${esc(label)}" loading="lazy"></a>
+      <div class="score-card-middle">${scoreHtml}</div>
+      <div class="score-card-footer">${cardRefresh(refreshKey, label)}<span class="score-card-count" style="color:${countColor};">${esc(count ?? "?")}</span><span class="score-card-footer-spacer" aria-hidden="true"></span></div>
+    </article>`;
+  };
+
+  const rt = ratingState("rotten_tomatoes_tomatometer");
+  const rtN = scoreNumber(rt.rating);
+  const rtBorder = rtN == null ? "#E6E6E6" : rtN >= 75 ? "#F2C718" : rtN >= 60 ? "#FFE400" : "#0AC855";
+  const rtIcon = rtN == null ? "" : rtN >= 60 ? "rt_kd.png" : "rt_yd.png";
+  const rtScore = `<div class="score-card-rt-row">${rtIcon ? `<img class="score-card-rt-icon" src="/assets/source-logos/${rtIcon}" alt="">` : ""}<strong class="score-card-rt-value">${esc(scoreText(rt.rating, "%"))}</strong></div><span class="score-card-label">Tomatometer</span>`;
+
+  const popcorn = ratingState("rotten_tomatoes_popcornmeter");
+  const popN = scoreNumber(popcorn.rating);
+  const popBorder = popN == null ? "#E6E6E6" : popN >= 90 ? "#22A7A1" : popN >= 60 ? "#FFE400" : "#516464";
+  const popIcon = popN == null ? "" : popN >= 60 ? "rt_kk.png" : "rt_yk.png";
+  const popScore = `<div class="score-card-rt-row">${popIcon ? `<img class="score-card-rt-icon" src="/assets/source-logos/${popIcon}" alt="">` : ""}<strong class="score-card-rt-value">${esc(scoreText(popcorn.rating, "%"))}</strong></div><span class="score-card-label">Popcornmeter</span>`;
+
+  const meta = ratingState("metacritic_metascore");
+  const metaN = scoreNumber(meta.rating);
+  const metaTone = metaN == null ? "score-neutral" : metaN >= 61 ? "score-green" : metaN >= 40 ? "score-yellow" : "score-red";
+  const metaScore = `<span class="score-card-kicker">METASCORE</span><strong class="score-card-metacritic ${metaTone}">${esc(scoreText(meta.rating))}</strong>`;
+
+  const userScore = ratingState("metacritic_user_score");
+  const userN = scoreNumber(userScore.rating);
+  const userTone = userN == null ? "score-neutral" : userN >= 7.5 ? "score-green" : userN >= 5 ? "score-yellow" : "score-red";
+  const userScoreHtml = `<span class="score-card-kicker">USER SCORE</span><strong class="score-card-metacritic score-card-user ${userTone}">${esc(scoreText(userScore.rating))}</strong>`;
+
+  const letterboxd = ratingState("letterboxd");
+  const lbScore = `<strong class="score-card-letterboxd">${esc(scoreText(letterboxd.rating))}</strong>`;
+
   const tmdbRaw = m.vote_average == null ? null : Number(m.vote_average);
   const tmdbPercent = tmdbRaw != null && Number.isFinite(tmdbRaw) && tmdbRaw >= 0 && tmdbRaw <= 10 ? Math.round(tmdbRaw * 10) : null;
-  const tmdbVotes = m.vote_count != null ? `<small class="rating-votes" style="color:#90CEA1;border-color:#90CEA1;">${esc(formatVotes(m.vote_count))}</small>` : `<small class="rating-votes rating-votes-missing">?</small>`;
-  const tmdbColor = tmdbPercent == null ? "#fff" : tmdbPercent >= 70 ? "#21D07A" : tmdbPercent >= 40 ? "#D2D531" : "#DB2360";
-  const tmdbPercentColor = tmdbPercent == null ? "transparent" : tmdbPercent >= 70 ? "#204529" : tmdbPercent >= 40 ? "#423D0F" : "#571435";
-  const tmdbMissingClass = tmdbPercent == null ? (m.id != null ? "rating-no-score" : "rating-not-fetched") : "";
-  const tmdbScoreHtml = tmdbPercent == null ? `<strong class="rating-score rating-score-missing">?</strong>` : `<strong class="rating-score" style="background:${tmdbPercentColor};color:${tmdbColor};padding:0 3px;">%${tmdbPercent}</strong>`;
-  const tmdbBadge = `<span class="rating-badge-wrap"><span class="rating-strip-badge ${tmdbMissingClass}" style="background:#0D253F;border:2px solid #01B4E4;border-radius:8px;color:#fff;font-family:Montserrat,sans-serif;font-weight:700;"><span class="rating-label" style="font-family:Montserrat,sans-serif;font-weight:700;color:#fff;">TMDB</span><span class="rating-separator">•</span>${tmdbScoreHtml}${tmdbVotes}</span>${refreshIcon("tmdb_rating_bundle", "TMDB puanı ve oy sayısı")}</span>`;
-  const mdblistRatingBadges = [
-    ratingBadge("rotten_tomatoes_tomatometer", "Tomatometer", rt, rtStyle, r => scoreText(r, "", "%"), rtLabelStyle, rtDotStyle, rtScoreStyle),
-    ratingBadge("rotten_tomatoes_popcornmeter", "Popcornmeter", popcorn, popStyle, r => scoreText(r, "", "%"), popLabelStyle, popDotStyle, popLabelStyle),
-    ratingBadge("metacritic_metascore", "Metascore", meta, metaStyle, r => scoreText(r, "", "%"), metaLabelStyle, metaDotStyle, metaLabelStyle, "#666666"),
-    ratingBadge("metacritic_user_score", "User Score", userScore, userStyle, r => scoreText(r, "/10"), "color:#fff;font-weight:700;", "color:#fff;font-weight:700;", "color:#fff;font-weight:700;", "#666666"),
-    ratingBadge("letterboxd", "Letterboxd", letterboxd, "background:#00E054;border:0;", r => scoreText(r, "/5"), "color:#FF8000;font-weight:700;", "color:#40BCF4;font-weight:700;", "color:#000;font-weight:700;", "#666666"),
-    ratingBadge("trakt", "Trakt", trakt, "background:#6438D0;border:0;", r => scoreText(r, "", "%"), "color:#ED1C24;font-weight:700;", "color:#ED1C24;font-weight:700;", "color:#ED1C24;font-weight:700;", "#fff"),
-    ratingBadge("rogerebert", "RogerEbert", rogerebert, "background:#B71C1C;border:0;", r => scoreText(r, "/4"), "color:#000;font-weight:700;", "color:#F5A623;font-weight:700;", `color:${rogerebert?.value == null ? "#666666" : "#000"};font-weight:700;`, "#666666")
-  ];
-  const allRatingBadges = [tmdbBadge, ...mdblistRatingBadges];
-  allRatingBadges.sort((a, b) => {
-    const aMissing = /rating-(?:not-fetched|no-score)/.test(a) ? 1 : 0;
-    const bMissing = /rating-(?:not-fetched|no-score)/.test(b) ? 1 : 0;
-    return aMissing - bMissing;
-  });
-  const ratingStripHtml = allRatingBadges.map((badge, index) => index === 0 && badge === tmdbBadge ? badge : badge).join("");
+  const tmdbColor = tmdbPercent == null ? "#FFFFFF" : tmdbPercent >= 70 ? "#21D07A" : tmdbPercent >= 40 ? "#D2D531" : "#DB2360";
+  const tmdbTrack = tmdbPercent == null ? "#45515C" : tmdbPercent >= 70 ? "#204529" : tmdbPercent >= 40 ? "#423D0F" : "#571435";
+  const tmdbCirc = 113.1;
+  const tmdbOffset = tmdbPercent == null ? tmdbCirc : tmdbCirc - (tmdbCirc * tmdbPercent) / 100;
+  const tmdbScore = `<div class="score-card-tmdb-ring"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="18" fill="none" stroke="${tmdbTrack}" stroke-width="3.5"></circle><circle cx="21" cy="21" r="18" fill="none" stroke="${tmdbColor}" stroke-width="3.5" stroke-dasharray="${tmdbCirc}" stroke-dashoffset="${tmdbOffset}" stroke-linecap="round"></circle></svg><strong>${tmdbPercent == null ? "?" : `${tmdbPercent}<sup>%</sup>`}</strong></div>`;
+  const tmdbStateClass = tmdbPercent == null ? (m.id != null ? "rating-no-score" : "rating-not-fetched") : "";
+
+  const trakt = ratingState("trakt");
+  const traktScore = `<div class="score-card-trakt-row"><svg class="score-card-trakt-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><strong class="score-card-trakt-value">${esc(scoreText(trakt.rating, "%"))}</strong></div>`;
+
+  const rogerebert = ratingState("rogerebert");
+  const reN = scoreNumber(rogerebert.rating);
+  const reStars = Array.from({ length: 4 }, (_, i) => {
+    const fill = reN == null ? 0 : Math.max(0, Math.min(1, reN - i));
+    return `<span class="score-card-ebert-star" style="--star-fill:${fill * 100}%">★</span>`;
+  }).join("");
+  const reScore = `<div class="score-card-ebert-stars">${reStars}</div><strong class="score-card-ebert-value">${esc(scoreText(rogerebert.rating, " / 4"))}</strong>`;
+
+  const ratingStripHtml = [
+    scoreCard({ key: "rotten_tomatoes_tomatometer", label: "Tomatometer", logo: "/assets/source-logos/rt_logo.png", href: "https://rottentomatoes.com", className: "score-card-rt", stateClass: rt.stateClass, scoreHtml: rtScore, count: voteCount(rt.rating), countColor: "#2B71C4", borderColor: rtBorder }),
+    scoreCard({ key: "metacritic_metascore", label: "Metascore", logo: "/assets/source-logos/metacritic_1.png", href: "https://metacritic.com", className: "score-card-meta", stateClass: meta.stateClass, scoreHtml: metaScore, count: voteCount(meta.rating), countColor: "#1B6EC2" }),
+    scoreCard({ key: "letterboxd", label: "Letterboxd", logo: "/assets/source-logos/letterboxd_logo.png", href: "https://letterboxd.com", className: "score-card-lb", stateClass: letterboxd.stateClass, scoreHtml: lbScore, count: voteCount(letterboxd.rating), countColor: "#40BCF4" }),
+    scoreCard({ key: "tmdb", label: "TMDB", logo: "/assets/source-logos/tmdb2.svg", href: "https://themoviedb.org", className: "score-card-tmdb", stateClass: tmdbStateClass, scoreHtml: tmdbScore, count: m.vote_count != null ? formatVotes(m.vote_count) : "?", countColor: "#01B4E4", refreshKey: "tmdb_rating_bundle" }),
+    scoreCard({ key: "rotten_tomatoes_popcornmeter", label: "Popcornmeter", logo: "/assets/source-logos/rt_logo.png", href: "https://rottentomatoes.com", className: "score-card-rt", stateClass: popcorn.stateClass, scoreHtml: popScore, count: voteCount(popcorn.rating), countColor: "#2B71C4", borderColor: popBorder }),
+    scoreCard({ key: "metacritic_user_score", label: "User Score", logo: "/assets/source-logos/metacritic_1.png", href: "https://metacritic.com", className: "score-card-meta", stateClass: userScore.stateClass, scoreHtml: userScoreHtml, count: voteCount(userScore.rating), countColor: "#1B6EC2" }),
+    scoreCard({ key: "trakt", label: "Trakt", logo: "/assets/source-logos/trakt-logo.svg", href: "https://trakt.tv", className: "score-card-trakt", stateClass: trakt.stateClass, scoreHtml: traktScore, count: voteCount(trakt.rating), countColor: "#39264D" }),
+    scoreCard({ key: "rogerebert", label: "Roger Ebert", logo: "/assets/source-logos/refl.png", href: "https://rogerebert.com", className: "score-card-ebert", stateClass: rogerebert.stateClass, scoreHtml: reScore, count: voteCount(rogerebert.rating), countColor: "#666666" })
+  ].join("");
   if (genres) topRows.push(`<span class="film-genres">${esc(genres)} ${refreshIcon("genres", "Tür")}</span>`);
   const countriesRow = countries ? `<div class="film-meta-line film-meta-line-countries"><span class="film-countries">${esc(countries)} ${refreshIcon("production_countries", "Yapım ülkesi")}</span></div>` : "";
   if (directors.length) topRows.push(`<span class="film-director">${window.disfilmTranslate ? window.disfilmTranslate("Yönetmen") : "Yönetmen"}: ${personList(directors, true, "Yönetmen")} ${refreshIcon("director", "Yönetmen")}</span>`);

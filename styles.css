@@ -810,3 +810,50 @@ body[data-language="ar"] .detail-row{direction:rtl}body[data-language="ar"] .det
 .imdb-votes{font-weight:700!important;}
 
 .film-year-runtime{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto;}
+
+/* Film kartı puan panosu: sekiz kaynak kartı, üç ayrı dikey alan. */
+.rating-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:100%;margin:8px 0 0;direction:ltr;align-items:stretch}
+.rating-strip .score-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-width:0;min-height:0;aspect-ratio:1/1;padding:clamp(3px,1.1vw,7px);border:2px solid;border-radius:10px;overflow:hidden;transition:transform .16s ease,box-shadow .16s ease}
+.rating-strip .score-card:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(0,0,0,.16)}
+.score-card-rt{background:#F3F3F3;border-color:#E6E6E6;color:#2A2C32}
+.score-card-meta{background:#F4F4F4;border-color:#E0E0E0;color:#222}
+.score-card-lb{background:#14181C;border-color:#2C3440;color:#FFF}
+.score-card-tmdb{background:#032541;border-color:#081C22;color:#FFF}
+.score-card-trakt{background:#B99BD8;border-color:#8C6BB2;color:#21132E}
+.score-card-ebert{background:#FFF;border-color:#D4AF37;color:#111}
+.score-card-logo{display:flex;align-items:center;justify-content:center;width:100%;height:25%;min-height:0;flex:0 0 25%;text-decoration:none;overflow:hidden}
+.score-card-logo img{display:block;max-width:88%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.score-card-lb .score-card-logo{height:29%;flex-basis:29%}
+.score-card-tmdb .score-card-logo{height:22%;flex-basis:22%}
+.score-card-middle{display:flex;flex:1 1 auto;min-height:0;min-width:0;width:100%;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden}
+.score-card-footer{display:grid;grid-template-columns:20px minmax(0,1fr) 20px;align-items:center;justify-items:center;width:100%;height:19%;min-height:15px;flex:0 0 19%;gap:1px}
+.score-card-refresh{grid-column:1;grid-row:1;width:18px;min-width:18px;height:18px;padding:0;border:1px solid currentColor;border-radius:5px;background:rgba(255,255,255,.72);color:#4A4E58;font-size:14px;line-height:1;opacity:.9}
+.score-card-count{grid-column:2;grid-row:1;display:block;max-width:100%;min-width:0;overflow:hidden;text-align:center;text-overflow:clip;white-space:nowrap;font-family:Inter,Arial,sans-serif;font-size:clamp(.48rem,1.8vw,.72rem);font-weight:600;line-height:1.05}
+.score-card-footer-spacer{grid-column:3;grid-row:1;width:18px;height:18px}
+.score-card-rt-row{display:flex;align-items:center;justify-content:center;gap:clamp(2px,.6vw,5px);max-width:100%;min-width:0}
+.score-card-rt-icon{display:block;width:clamp(19px,4.8vw,38px);height:clamp(19px,4.8vw,38px);max-width:40%;object-fit:contain;flex:0 1 auto}
+.score-card-rt-value{font-family:Anton,'Arial Narrow',sans-serif;font-size:clamp(1.05rem,4.2vw,2.1rem);font-weight:800;line-height:.95;letter-spacing:-.02em;color:#2A2C32;white-space:nowrap}
+.score-card-label{font-family:Inter,Arial,sans-serif;font-size:clamp(.48rem,1.65vw,.72rem);font-weight:700;line-height:1.1;color:#2A2C32;text-align:center;max-width:100%;overflow-wrap:anywhere}
+.score-card-kicker{font-family:Inter,Arial,sans-serif;font-size:clamp(.46rem,1.5vw,.68rem);font-weight:700;letter-spacing:.055em;text-transform:uppercase;color:#555;text-align:center;line-height:1.05}
+.score-card-metacritic{display:flex;align-items:center;justify-content:center;width:clamp(28px,8vw,50px);height:clamp(28px,8vw,50px);aspect-ratio:1/1;flex:0 0 auto;border-radius:5px;font-family:Inter,Arial,sans-serif;font-size:clamp(.9rem,3.5vw,1.55rem);font-weight:800;line-height:1}
+.score-card-metacritic.score-green{background:#00CE7A;color:#FFF}
+.score-card-metacritic.score-yellow{background:#FFBD3F;color:#111}
+.score-card-metacritic.score-red{background:#FF6874;color:#FFF}
+.score-card-metacritic.score-neutral{background:#9CA3AF;color:#FFF}
+.score-card-metacritic.score-card-user{border-radius:50%}
+.score-card-letterboxd{font-family:Inter,Arial,sans-serif;font-size:clamp(1.25rem,4.6vw,2.3rem);font-weight:700;line-height:1;color:#FFF}
+.score-card-tmdb-ring{position:relative;display:flex;align-items:center;justify-content:center;width:clamp(34px,9vw,56px);height:clamp(34px,9vw,56px);flex:0 0 auto;border-radius:50%;background:#081C22}
+.score-card-tmdb-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.score-card-tmdb-ring strong{position:relative;z-index:1;font-family:'Source Sans 3',Arial,sans-serif;font-size:clamp(.8rem,2.7vw,1.25rem);font-weight:800;color:#FFF;white-space:nowrap}
+.score-card-tmdb-ring sup{font-size:.55em}
+.score-card-trakt-row{display:flex;align-items:center;justify-content:center;gap:clamp(2px,.7vw,6px);max-width:100%;min-width:0}
+.score-card-trakt-heart{width:clamp(19px,4.5vw,34px);height:clamp(19px,4.5vw,34px);flex:0 0 auto;fill:#ED1C24}
+.score-card-trakt-value{font-family:Anton,'Arial Narrow',sans-serif;font-size:clamp(1.05rem,4.1vw,2.05rem);font-weight:800;line-height:.95;color:#21132E;white-space:nowrap}
+.score-card-ebert-stars{display:flex;justify-content:center;gap:1px;max-width:100%}
+.score-card-ebert-star{font-size:clamp(.8rem,3.5vw,1.65rem);line-height:1;color:transparent;background:linear-gradient(90deg,#D4AF37 var(--star-fill),transparent var(--star-fill));background-clip:text;-webkit-background-clip:text;-webkit-text-stroke:1px #D4AF37}
+.score-card-ebert-value{font-family:Georgia,'Times New Roman',serif;font-size:clamp(.58rem,1.8vw,.82rem);font-weight:700;color:#111;line-height:1.05}
+.score-card.rating-not-fetched{opacity:.78}
+.score-card.rating-no-score{filter:saturate(.72)}
+.score-card.rating-no-score .score-card-count,.score-card.rating-not-fetched .score-card-count{opacity:.85}
+@media(max-width:360px){.rating-strip{gap:3px}.rating-strip .score-card{padding:3px;border-radius:8px}.score-card-footer{grid-template-columns:17px minmax(0,1fr) 17px}.score-card-refresh,.score-card-footer-spacer{width:16px;min-width:16px;height:16px}.score-card-count{font-size:.46rem}.score-card-label{font-size:.46rem}}
+
