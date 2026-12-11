@@ -202,6 +202,7 @@ function renderFilmCard(m, filters = {}) {
     return numericText ? Number(numericText) : NaN;
   };
   const scoreText = (rating, suffix = "", prefix = "") => rating?.value == null || !Number.isFinite(scoreNumber(rating)) ? "?" : `${prefix}${rating.value}${suffix}`;
+  const scoreTextOneDecimal = rating => rating?.value == null || !Number.isFinite(scoreNumber(rating)) ? "?" : scoreNumber(rating).toFixed(1);
   const ratingState = key => {
     const rating = ratingValue(key);
     const sourceKnown = !!rating || m._field_sources?.[key] === "mdblist";
@@ -246,7 +247,7 @@ function renderFilmCard(m, filters = {}) {
   const userScore = ratingState("metacritic_user_score");
   const userN = scoreNumber(userScore.rating);
   const userTone = userN == null ? "score-neutral" : userN >= 7.5 ? "score-green" : userN >= 5 ? "score-yellow" : "score-red";
-  const userScoreHtml = `<strong class="score-card-metacritic score-card-user ${userTone}">${esc(scoreText(userScore.rating))}</strong>`;
+  const userScoreHtml = `<strong class="score-card-metacritic score-card-user ${userTone}">${esc(scoreTextOneDecimal(userScore.rating))}</strong>`;
 
   const letterboxd = ratingState("letterboxd");
   const lbN = scoreNumber(letterboxd.rating);
@@ -254,7 +255,7 @@ function renderFilmCard(m, filters = {}) {
     const fill = lbN == null ? 0 : Math.max(0, Math.min(1, lbN - i));
     return `<span class="score-card-lb-star" style="--star-fill:${fill * 100}%">★</span>`;
   }).join("");
-  const lbScore = `<strong class="score-card-letterboxd">${esc(scoreText(letterboxd.rating))}</strong><div class="score-card-lb-stars">${lbStars}</div>`;
+  const lbScore = `<strong class="score-card-letterboxd">${esc(scoreTextOneDecimal(letterboxd.rating))}</strong><div class="score-card-lb-stars">${lbStars}</div>`;
 
   const tmdbRaw = m.vote_average == null ? null : Number(m.vote_average);
   const tmdbPercent = tmdbRaw != null && Number.isFinite(tmdbRaw) && tmdbRaw > 0 && tmdbRaw <= 10 ? Math.round(tmdbRaw * 10) : null;
