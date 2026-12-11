@@ -1036,12 +1036,12 @@ body[data-language="ar"] .detail-row{direction:rtl}body[data-language="ar"] .det
   text-overflow:clip!important;
   white-space:nowrap!important;
   font-family:'Plus Jakarta Sans',Arial,sans-serif!important;
-  font-size:clamp(.38rem,1.35vw,.56rem)!important;
+  font-size:clamp(.30rem,1.05vw,.44rem)!important;
   font-weight:400!important;
-  letter-spacing:.04em!important;
+  letter-spacing:.16em!important;
   line-height:1!important;
 }
 @media(max-width:360px){
   .score-card-meta-logo{padding-left:4px!important;padding-right:4px!important;}
-  .score-card-meta-logo span{font-size:clamp(.36rem,1.3vw,.5rem)!important;letter-spacing:.025em!important;}
+  .score-card-meta-logo span{font-size:clamp(.26rem,1vw,.36rem)!important;letter-spacing:.16em!important;}
 }
