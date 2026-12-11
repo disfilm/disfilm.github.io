@@ -890,3 +890,32 @@ body[data-language="ar"] .detail-row{direction:rtl}body[data-language="ar"] .det
 @media(max-width:360px){.score-card-refresh{left:4px!important;bottom:4px!important;width:14px!important;min-width:14px!important;height:14px!important;transform:scale(.82);}}
 
 .score-card-ebert-stars{align-items:center;gap:1px}.score-card-ebert-star{display:block;width:clamp(.8rem,3.5vw,1.65rem);height:clamp(.8rem,3.5vw,1.65rem);font-size:initial;line-height:1;flex:0 1 auto;overflow:visible}
+
+/* DISFILM score-strip follow-up: visible count icons, Metacritic headers and source typography. */
+.score-card-count{font-family:'Libre Franklin',Arial,sans-serif!important;font-weight:400!important;letter-spacing:.01em!important;}
+.score-card-count-wrap{position:relative;display:inline-block;white-space:nowrap;line-height:1;}
+.score-card-count-number{display:inline-block;min-width:1ch;text-align:center;}
+.score-card-count-icon{position:absolute;left:100%;top:50%;margin-left:2px;transform:translateY(-50%) scale(.82);transform-origin:left center;font-size:.92em;line-height:1;white-space:nowrap;}
+.score-card-count-no-number .score-card-count-spaces{display:inline-block;white-space:pre;}
+.score-card-rt-value{font-family:'Roboto Condensed',Arial,sans-serif!important;font-weight:700!important;font-variant-numeric:tabular-nums!important;font-size:clamp(.9rem,3.65vw,1.72rem)!important;letter-spacing:0!important;}
+.score-card-rt-row{width:100%;gap:clamp(1px,.35vw,3px);}
+.score-card-rt-icon{width:clamp(16px,4vw,30px);height:clamp(16px,4vw,30px);max-width:34%;flex:0 1 34%;}
+.score-card-rt .score-card-middle .score-card-label{font-family:'Libre Franklin',Arial,sans-serif!important;font-size:clamp(.36rem,1.38vw,.66rem)!important;font-weight:600!important;letter-spacing:.01em!important;line-height:1.05;}
+.score-card-rt .score-card-count{font-family:'Libre Franklin',Arial,sans-serif!important;font-size:clamp(.34rem,1.08vw,.56rem)!important;font-weight:400!important;letter-spacing:.01em!important;}
+.score-card-meta-logo{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:5px!important;width:100%!important;height:25%!important;flex:0 0 25%!important;min-width:0;white-space:nowrap;overflow:hidden;}
+.score-card-meta-logo img{display:block!important;width:auto!important;height:72%!important;max-height:100%!important;max-width:25%!important;object-fit:contain!important;flex:0 1 auto;}
+.score-card-meta-logo span{display:block!important;flex:0 1 auto;min-width:0;font-family:Inter,Arial,sans-serif!important;font-size:clamp(.46rem,1.5vw,.68rem)!important;font-weight:700!important;letter-spacing:.05em!important;line-height:1!important;color:#121212!important;text-transform:uppercase!important;white-space:nowrap;}
+.score-card-meta{background:#FFF!important;}
+.score-card-trakt .score-card-logo img{max-width:76%!important;max-height:76%!important;}
+.score-card-trakt-value{font-size:clamp(1.12rem,4.25vw,2.12rem)!important;}
+.score-card-lb .score-card-middle{gap:2px!important;}
+.score-card-letterboxd{font-size:clamp(1.15rem,4.3vw,2.12rem)!important;}
+.score-card-lb-stars{gap:0!important;max-width:88%!important;}
+.score-card-lb-star{font-size:clamp(.34rem,1.2vw,.54rem)!important;line-height:1!important;}
+@media(max-width:360px){
+  .score-card-rt-value{font-size:clamp(.82rem,3.45vw,1.25rem)!important;}
+  .score-card-rt-icon{width:clamp(14px,3.7vw,20px);height:clamp(14px,3.7vw,20px);}
+  .score-card-meta-logo{gap:3px!important;}
+  .score-card-meta-logo span{font-size:.42rem!important;}
+  .score-card-count-icon{margin-left:1px;transform:translateY(-50%) scale(.78);}
+}
