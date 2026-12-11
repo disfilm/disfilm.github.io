@@ -317,8 +317,6 @@ function renderFilmCard(m, filters = {}) {
     ["Anahtar Kelimeler", keywords.length ? keywords.map(esc).join(", ") : null],
     ["Yaş Sınırı", m.rated ?? null],
     ["Ödüller", m.awards ?? null],
-    ["Metascore", m.metascore != null && m.metascore !== "N/A" ? `%${String(m.metascore).replace(/%/g, "")}` : null],
-    ["OMDb Rotten Tomatoes", m.omdb_ratings?.rotten_tomatoes_tomatometer || null],
     ["Oyuncu sayısı", m.actor_count ?? m.mdblist?.actor_count ?? null],
 
     ["Hasılat", (() => { const raw = m.boxOffice && m.boxOffice !== "N/A" ? m.boxOffice : m.revenue; if (raw == null) return null; const n = Number(String(raw).replace(/[^0-9.]/g, "")); return Number.isFinite(n) && n > 0 ? new Intl.NumberFormat(uiLang === "ar" ? "ar-SA" : uiLang === "en" ? "en-US" : "tr-TR", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n) : raw; })()],
