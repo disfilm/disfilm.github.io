@@ -1,0 +1,17 @@
+<svg xmlns="http://w3.org" viewBox="0 0 132 24" width="132" height="24" fill="none">
+  <style>
+    @import url('https://googleapis.com');
+    .mc-text {
+      font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+      font-weight: 400;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      fill: #121212;
+    }
+  </style>
+  <!-- Orijinal Metacritic Daire İkonu -->
+  <circle cx="12" cy="12" r="10.5" fill="#121212" stroke="#FFBD3F" stroke-width="2"/>
+  <path d="M7.2 15.8V8.4H9.1L12 13.1L14.9 8.4H16.8V15.8H15.1V11.1L12.6 15H11.4L8.9 11.1V15.8H7.2Z" fill="#FFFFFF"/>
+  <!-- METASCORE Yazısı -->
+  <text x="29" y="16" class="mc-text" textLength="98" lengthAdjust="spacingAndGlyphs">METASCORE</text>
+</svg>
