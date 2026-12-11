@@ -181,11 +181,11 @@ function renderFilmCard(m, filters = {}) {
     ? `<small class="rating-votes imdb-votes" style="font-weight:700;">${esc(imdbVotesFmt)}</small>`
     : `<small class="rating-votes imdb-votes rating-votes-missing">?</small>`;
   if (imdb) {
-    const imdbScore = imdbIdForLink ? `<a href="https://www.imdb.com/title/${esc(imdbIdForLink)}/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">IMDb • ${esc(imdb)}</a>` : `IMDb • ${esc(imdb)}`;
-    topRows.push(`<span class="rating-badge-wrap imdb-rating-wrap"><span class="imdb-rating" style="display:inline-flex;align-items:center;gap:5px;padding:2px 6px;border-radius:4px;background:#F5C518;color:#000;font-family:Anton,sans-serif;font-weight:700;">${imdbScore}${imdbVotesHtml}</span>${refreshIcon("imdb_rating_bundle", "IMDb puanı ve oy sayısı")}</span>`);
+    const imdbScore = imdbIdForLink ? `<a href="https://www.imdb.com/title/${esc(imdbIdForLink)}/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;"><span class="imdb-brand">IMDb</span><span class="imdb-score-value">${esc(imdb)}</span></a>` : `<span class="imdb-brand">IMDb</span><span class="imdb-score-value">${esc(imdb)}</span>`;
+    topRows.push(`<span class="rating-badge-wrap imdb-rating-wrap"><span class="imdb-rating" style="display:inline-flex;align-items:center;gap:5px;padding:2px 6px;border-radius:4px;background:#F5C518;color:#000;font-family:Roboto,sans-serif;font-weight:700;">${imdbScore}${imdbVotesHtml}</span>${refreshIcon("imdb_rating_bundle", "IMDb puanı ve oy sayısı")}</span>`);
   } else {
     const missingClass = (m._field_sources?.imdbRating || m.omdb_ratings) ? "rating-no-score" : "rating-not-fetched";
-    const missingScore = `<span class="imdb-rating imdb-rating-missing ${missingClass}" style="display:inline-flex;align-items:center;padding:2px 6px;border-radius:4px;background:#F5C518;color:#000;font-family:Anton,sans-serif;font-weight:700;">IMDb • ?</span>`;
+    const missingScore = `<span class="imdb-rating imdb-rating-missing ${missingClass}" style="display:inline-flex;align-items:center;padding:2px 6px;border-radius:4px;background:#F5C518;color:#000;font-family:Roboto,sans-serif;font-weight:700;"><span class="imdb-brand">IMDb</span><span class="imdb-score-value">?</span></span>`;
     topRows.push(`<span class="rating-badge-wrap imdb-rating-wrap"><span class="imdb-rating" style="display:inline-flex;align-items:center;gap:5px;padding:2px 6px;border-radius:4px;">${missingScore}${imdbVotesHtml}</span>${refreshIcon("imdb_rating_bundle", "IMDb puanı ve oy sayısı")}</span>`);
   }
   const ratingValue = key => {
@@ -211,7 +211,7 @@ function renderFilmCard(m, filters = {}) {
       : `<a class="score-card-logo" href="${href}" target="_blank" rel="noopener"><img src="${logo}" alt="${esc(label)}" loading="lazy"></a>`;
     const countText = count == null ? "?" : String(count);
     const countMarkup = countIcon
-      ? `<span class="score-card-count-wrap ${countText ? "" : "score-card-count-no-number"}">${countText ? `<span class="score-card-count-number">${esc(countText)}</span>` : `<span class="score-card-count-spaces">&nbsp;&nbsp;&nbsp;</span>`}<span class="score-card-count-icon" aria-hidden="true">${countIcon}</span></span>`
+      ? `<span class="score-card-count-wrap ${countText ? "" : "score-card-count-no-number"} ${countIcon === "✒️" ? "score-card-count-centered-icon" : ""}">${countText ? `<span class="score-card-count-number">${esc(countText)}</span>` : `<span class="score-card-count-spaces">&nbsp;&nbsp;&nbsp;</span>`}<span class="score-card-count-icon" aria-hidden="true">${countIcon}</span></span>`
       : esc(countText);
     return `<article class="score-card ${className} ${stateClass}" data-rating-source="${esc(key)}" style="${border}">
       ${logoMarkup}
@@ -267,7 +267,7 @@ function renderFilmCard(m, filters = {}) {
   const reStars = Array.from({ length: 4 }, (_, i) => {
     const fill = reN == null ? 0 : Math.max(0, Math.min(1, reN - i));
     const starId = `ebert-star-${esc(m.id)}-${i}`;
-    return `<svg class="score-card-ebert-star" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="${starId}" x1="0" y1="0" x2="100%" y2="0"><stop offset="${fill * 100}%" stop-color="#D4AF37"/><stop offset="${fill * 100}%" stop-color="transparent"/></linearGradient></defs><path d="M12 1.8 14.9 8.4 22.1 9.1 16.7 13.9 18.2 21 12 17.3 5.8 21 7.3 13.9 1.9 9.1 9.1 8.4Z" fill="url(#${starId})" stroke="#D4AF37" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+    return `<svg class="score-card-ebert-star" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="${starId}" x1="0" y1="0" x2="100%" y2="0"><stop offset="${fill * 100}%" stop-color="#C5A059"/><stop offset="${fill * 100}%" stop-color="transparent"/></linearGradient></defs><path d="M12 1.8 14.9 8.4 22.1 9.1 16.7 13.9 18.2 21 12 17.3 5.8 21 7.3 13.9 1.9 9.1 9.1 8.4Z" fill="url(#${starId})" stroke="#C5A059" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
   }).join("");
   const reScore = `<div class="score-card-ebert-stars">${reStars}</div><strong class="score-card-ebert-value">${esc(scoreText(rogerebert.rating, " / 4"))}</strong>`;
 

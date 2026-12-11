@@ -660,7 +660,7 @@ async function boot() {
   } catch (e) { console.error("[boot-11]", e); }
   try { const resultsContainer = document.getElementById("results"); if (resultsContainer) bindFilmCardEvents(resultsContainer); } catch (e) { console.error("[boot-12]", e); }
   try { const aiBox = document.getElementById("aiInstruction"); const aiCount = document.getElementById("aiInstructionCount"); const updateAiCount = () => { if (aiBox) { if (aiBox.value.length > 300) aiBox.value = aiBox.value.slice(0, 300); if (aiCount) aiCount.textContent = `${aiBox.value.length}/300`; } }; aiBox?.addEventListener("input", updateAiCount); updateAiCount(); } catch (e) { console.warn("[ai-instruction-counter]", e); }
-  try { document.getElementById("searchBtn")?.addEventListener("click", performSearch); document.getElementById("topSearchBtn")?.addEventListener("click", performSearch); document.getElementById("searchQuery")?.addEventListener("keydown", e => { if (e.key === "Enter") performSearch(); }); document.getElementById("clearAllBtn")?.addEventListener("click", clearAllFilters); } catch (e) { console.error("[boot-13]", e); }
+  try { document.getElementById("searchBtn")?.addEventListener("click", performSearch); document.getElementById("topSearchBtn")?.addEventListener("click", performSearch); document.getElementById("searchQuery")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); document.getElementById("topSearchBtn")?.click(); } }); document.getElementById("clearAllBtn")?.addEventListener("click", clearAllFilters); } catch (e) { console.error("[boot-13]", e); }
   console.log("[boot] tamamlandı ✓");
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
