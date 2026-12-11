@@ -27,10 +27,10 @@
     <label class="preference-icon" for="disfilm-theme" aria-label="Tasarım seçimi" title="Tasarım seçimi">🎨</label>
     <select id="disfilm-theme" aria-label="Tasarım seçimi" title="Tasarım seçimi"></select>
   </div>
-  <div class="top-search">
-    <input type="text" id="searchQuery" maxlength="100" placeholder="Film adı girin" aria-label="Film adı girin">
-    <button type="button" id="topSearchBtn">Keşfet</button>
-  </div>
+  <form class="top-search" id="topSearchForm" role="search">
+    <input type="text" id="searchQuery" maxlength="100" placeholder="Film adı girin" aria-label="Film adı girin" enterkeyhint="search" autocomplete="off">
+    <button type="submit" id="topSearchBtn">Keşfet</button>
+  </form>
 </header>
 <main>
 

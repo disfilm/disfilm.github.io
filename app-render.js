@@ -181,11 +181,12 @@ function renderFilmCard(m, filters = {}) {
     ? `<small class="rating-votes imdb-votes" style="font-weight:700;">${esc(imdbVotesFmt)}</small>`
     : `<small class="rating-votes imdb-votes rating-votes-missing">?</small>`;
   if (imdb) {
-    const imdbScore = imdbIdForLink ? `<a href="https://www.imdb.com/title/${esc(imdbIdForLink)}/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;"><span class="imdb-brand">IMDb</span><span class="imdb-score-value">${esc(imdb)}</span></a>` : `<span class="imdb-brand">IMDb</span><span class="imdb-score-value">${esc(imdb)}</span>`;
+    const imdbScoreGroup = `<span class="imdb-score-group"><span class="imdb-brand">IMDb</span><span class="imdb-score-separator">•</span><span class="imdb-score-value">${esc(imdb)}</span></span>`;
+    const imdbScore = imdbIdForLink ? `<a class="imdb-score-link" href="https://www.imdb.com/title/${esc(imdbIdForLink)}/" target="_blank" rel="noopener">${imdbScoreGroup}</a>` : imdbScoreGroup;
     topRows.push(`<span class="rating-badge-wrap imdb-rating-wrap"><span class="imdb-rating" style="display:inline-flex;align-items:center;gap:5px;padding:2px 6px;border-radius:4px;background:#F5C518;color:#000;font-family:Roboto,sans-serif;font-weight:700;">${imdbScore}${imdbVotesHtml}</span>${refreshIcon("imdb_rating_bundle", "IMDb puanı ve oy sayısı")}</span>`);
   } else {
     const missingClass = (m._field_sources?.imdbRating || m.omdb_ratings) ? "rating-no-score" : "rating-not-fetched";
-    const missingScore = `<span class="imdb-rating imdb-rating-missing ${missingClass}" style="display:inline-flex;align-items:center;padding:2px 6px;border-radius:4px;background:#F5C518;color:#000;font-family:Roboto,sans-serif;font-weight:700;"><span class="imdb-brand">IMDb</span><span class="imdb-score-value">?</span></span>`;
+    const missingScore = `<span class="imdb-rating imdb-rating-missing ${missingClass}" style="display:inline-flex;align-items:center;padding:2px 6px;border-radius:4px;background:#F5C518;color:#000;font-family:Roboto,sans-serif;font-weight:700;"><span class="imdb-score-group"><span class="imdb-brand">IMDb</span><span class="imdb-score-separator">•</span><span class="imdb-score-value">?</span></span></span>`;
     topRows.push(`<span class="rating-badge-wrap imdb-rating-wrap"><span class="imdb-rating" style="display:inline-flex;align-items:center;gap:5px;padding:2px 6px;border-radius:4px;">${missingScore}${imdbVotesHtml}</span>${refreshIcon("imdb_rating_bundle", "IMDb puanı ve oy sayısı")}</span>`);
   }
   const ratingValue = key => {
@@ -195,12 +196,17 @@ function renderFilmCard(m, filters = {}) {
     if (omdbValue != null && omdbValue !== "N/A") return { value: String(omdbValue).replace(/%/g, ""), votes: null, source: "omdb" };
     return null;
   };
-  const scoreNumber = rating => rating?.value == null ? null : Number(String(rating.value).replace(/[^0-9.+-]/g, ""));
-  const scoreText = (rating, suffix = "", prefix = "") => rating?.value == null ? "?" : `${prefix}${rating.value}${suffix}`;
+  const scoreNumber = rating => {
+    if (rating?.value == null) return null;
+    const numericText = String(rating.value).replace(/[^0-9.+-]/g, "");
+    return numericText ? Number(numericText) : NaN;
+  };
+  const scoreText = (rating, suffix = "", prefix = "") => rating?.value == null || !Number.isFinite(scoreNumber(rating)) ? "?" : `${prefix}${rating.value}${suffix}`;
   const ratingState = key => {
     const rating = ratingValue(key);
     const sourceKnown = !!rating || m._field_sources?.[key] === "mdblist";
-    return { rating, stateClass: sourceKnown && (!rating || rating.value == null) ? "rating-no-score" : (!sourceKnown ? "rating-not-fetched" : "") };
+    const hasScore = !!rating && Number.isFinite(scoreNumber(rating));
+    return { rating, stateClass: sourceKnown && !hasScore ? "rating-no-score" : (!sourceKnown ? "rating-not-fetched" : "") };
   };
   const voteCount = rating => rating?.votes != null ? formatVotes(rating.votes) : "";
   const cardRefresh = (field, label) => `<button type="button" class="rating-refresh score-card-refresh" data-field-refresh="${esc(field)}" title="${esc(label)} puanını yenile" aria-label="${esc(label)} puanını yenile">↻</button>`;
@@ -251,7 +257,7 @@ function renderFilmCard(m, filters = {}) {
   const lbScore = `<strong class="score-card-letterboxd">${esc(scoreText(letterboxd.rating))}</strong><div class="score-card-lb-stars">${lbStars}</div>`;
 
   const tmdbRaw = m.vote_average == null ? null : Number(m.vote_average);
-  const tmdbPercent = tmdbRaw != null && Number.isFinite(tmdbRaw) && tmdbRaw >= 0 && tmdbRaw <= 10 ? Math.round(tmdbRaw * 10) : null;
+  const tmdbPercent = tmdbRaw != null && Number.isFinite(tmdbRaw) && tmdbRaw > 0 && tmdbRaw <= 10 ? Math.round(tmdbRaw * 10) : null;
   const tmdbColor = tmdbPercent == null ? "#FFFFFF" : tmdbPercent >= 70 ? "#21D07A" : tmdbPercent >= 40 ? "#D2D531" : "#DB2360";
   const tmdbTrack = tmdbPercent == null ? "#45515C" : tmdbPercent >= 70 ? "#204529" : tmdbPercent >= 40 ? "#423D0F" : "#571435";
   const tmdbCirc = 113.1;
