@@ -1045,3 +1045,35 @@ body[data-language="ar"] .detail-row{direction:rtl}body[data-language="ar"] .det
   .score-card-meta-logo{padding-left:4px!important;padding-right:4px!important;}
   .score-card-meta-logo span{font-size:clamp(.26rem,1vw,.36rem)!important;letter-spacing:.16em!important;}
 }
+
+
+/* Package 11: dedicated Metacritic SVG wordmarks, aligned like the TMDB logo. */
+.score-card-meta-logo{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:22%!important;
+  flex:0 0 22%!important;
+  min-width:0!important;
+  padding:0 6%!important;
+  gap:2px!important;
+  overflow:hidden!important;
+  white-space:nowrap!important;
+}
+.score-card-meta-logo img{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:auto!important;
+  height:100%!important;
+  max-width:88%!important;
+  max-height:100%!important;
+  flex:0 1 auto!important;
+  object-fit:contain!important;
+}
+.score-card-meta-logo span{display:none!important;}
+@media(max-width:360px){
+  .score-card-meta-logo{padding-left:6%!important;padding-right:6%!important;gap:1px!important;}
+}

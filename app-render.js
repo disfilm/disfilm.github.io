@@ -214,7 +214,7 @@ function renderFilmCard(m, filters = {}) {
   const scoreCard = ({ key, label, logo, logoText = "", href, className, stateClass = "", scoreHtml, count, countColor = "#666666", countIcon = "🗳️", borderColor = null, refreshKey = key }) => {
     const border = borderColor ? `border-color:${borderColor};` : "";
     const logoMarkup = logoText
-      ? `<a class="score-card-meta-logo" href="${href}" target="_blank" rel="noopener"><img src="${logo}" alt="" loading="lazy"><span>${esc(logoText)}</span></a>`
+      ? `<a class="score-card-meta-logo" href="${href}" target="_blank" rel="noopener"><img src="${logo}" alt="${esc(logoText)}" loading="lazy"></a>`
       : `<a class="score-card-logo" href="${href}" target="_blank" rel="noopener"><img src="${logo}" alt="${esc(label)}" loading="lazy"></a>`;
     const countText = count == null ? "?" : String(count);
     const countMarkup = countIcon
@@ -280,11 +280,11 @@ function renderFilmCard(m, filters = {}) {
 
   const ratingStripHtml = [
     scoreCard({ key: "rotten_tomatoes_tomatometer", label: "Tomatometer", logo: "/assets/source-logos/rt_logo.png", href: "https://rottentomatoes.com", className: "score-card-rt", stateClass: rt.stateClass, scoreHtml: rtScore, count: voteCount(rt.rating), countColor: "#2B71C4", countIcon: "🔍" }),
-    scoreCard({ key: "metacritic_metascore", label: "Metascore", logo: "/assets/source-logos/metacritic.png", logoText: "METASCORE", href: "https://metacritic.com", className: "score-card-meta", stateClass: meta.stateClass, scoreHtml: metaScore, count: voteCount(meta.rating), countColor: "#1B6EC2", countIcon: "🔍" }),
+    scoreCard({ key: "metacritic_metascore", label: "Metascore", logo: "/assets/source-logos/metascore.Svg", logoText: "Metascore", href: "https://metacritic.com", className: "score-card-meta", stateClass: meta.stateClass, scoreHtml: metaScore, count: voteCount(meta.rating), countColor: "#1B6EC2", countIcon: "🔍" }),
     scoreCard({ key: "letterboxd", label: "Letterboxd", logo: "/assets/source-logos/letterboxd_logo.png", href: "https://letterboxd.com", className: "score-card-lb", stateClass: letterboxd.stateClass, scoreHtml: lbScore, count: voteCount(letterboxd.rating), countColor: "#40BCF4", countIcon: "🗳️" }),
     scoreCard({ key: "tmdb", label: "TMDB", logo: "/assets/source-logos/tmdb2.svg", href: "https://themoviedb.org", className: "score-card-tmdb", stateClass: tmdbStateClass, scoreHtml: tmdbScore, count: m.vote_count != null ? formatVotes(m.vote_count) : "?", countColor: "#01B4E4", countIcon: "🗳️", refreshKey: "tmdb_rating_bundle" }),
     scoreCard({ key: "rotten_tomatoes_popcornmeter", label: "Popcornmeter", logo: "/assets/source-logos/rt_logo.png", href: "https://rottentomatoes.com", className: "score-card-rt", stateClass: popcorn.stateClass, scoreHtml: popScore, count: voteCount(popcorn.rating), countColor: "#2B71C4", countIcon: "🗳️" }),
-    scoreCard({ key: "metacritic_user_score", label: "User Score", logo: "/assets/source-logos/metacritic.png", logoText: "USER SCORE", href: "https://metacritic.com", className: "score-card-meta", stateClass: userScore.stateClass, scoreHtml: userScoreHtml, count: voteCount(userScore.rating), countColor: "#1B6EC2" }),
+    scoreCard({ key: "metacritic_user_score", label: "User Score", logo: "/assets/source-logos/userscore.svg", logoText: "User Score", href: "https://metacritic.com", className: "score-card-meta", stateClass: userScore.stateClass, scoreHtml: userScoreHtml, count: voteCount(userScore.rating), countColor: "#1B6EC2" }),
     scoreCard({ key: "trakt", label: "Trakt", logo: "/assets/source-logos/trakt-logo.svg", href: "https://trakt.tv", className: "score-card-trakt", stateClass: trakt.stateClass, scoreHtml: traktScore, count: voteCount(trakt.rating), countColor: "#39264D", countIcon: "🗳️" }),
     scoreCard({ key: "rogerebert", label: "Roger Ebert", logo: "/assets/source-logos/refl.png", href: "https://rogerebert.com", className: "score-card-ebert", stateClass: rogerebert.stateClass, scoreHtml: reScore, count: "", countColor: "#666666", countIcon: "✒️" })
   ].join("");
