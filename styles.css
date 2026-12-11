@@ -1077,3 +1077,43 @@ body[data-language="ar"] .detail-row{direction:rtl}body[data-language="ar"] .det
 @media(max-width:360px){
   .score-card-meta-logo{padding-left:6%!important;padding-right:6%!important;gap:1px!important;}
 }
+
+/* DISFILM score-strip package 12: pair the Metacritic brand mark with each score wordmark. */
+.score-card-meta-logo{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:22%!important;
+  flex:0 0 22%!important;
+  min-width:0!important;
+  padding:0 6%!important;
+  gap:2px!important;
+  overflow:hidden!important;
+  white-space:nowrap!important;
+}
+.score-card-meta-logo .score-card-metacritic-brand{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:auto!important;
+  height:100%!important;
+  max-width:30%!important;
+  max-height:100%!important;
+  flex:0 1 auto!important;
+  object-fit:contain!important;
+}
+.score-card-meta-logo .score-card-meta-source{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:auto!important;
+  height:70%!important;
+  max-width:calc(70% - 2px)!important;
+  max-height:70%!important;
+  flex:0 1 auto!important;
+  object-fit:contain!important;
+}
+@media(max-width:360px){
+  .score-card-meta-logo{padding-left:6%!important;padding-right:6%!important;gap:1px!important;}
+}
