@@ -1117,3 +1117,25 @@ body[data-language="ar"] .detail-row{direction:rtl}body[data-language="ar"] .det
 @media(max-width:360px){
   .score-card-meta-logo{padding-left:6%!important;padding-right:6%!important;gap:1px!important;}
 }
+
+/* DISFILM score-strip package 14: resize and precisely space Metacritic marks. */
+.score-card-meta-logo{
+  justify-content:space-between!important;
+  padding-left:1px!important;
+  padding-right:1px!important;
+  gap:0.20em!important;
+}
+.score-card-meta-logo .score-card-metacritic-brand{
+  width:auto!important;
+  height:60%!important;
+  max-width:18%!important;
+  max-height:60%!important;
+  flex:0 1 auto!important;
+}
+.score-card-meta-logo .score-card-meta-source{
+  width:auto!important;
+  height:70%!important;
+  max-width:calc(70% - 2px)!important;
+  max-height:70%!important;
+  flex:0 1 auto!important;
+}

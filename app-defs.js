@@ -276,6 +276,10 @@ function collectFilters() {
   filters.imdbMin = num("imdbMin", 0); filters.imdbMax = num("imdbMax", 10); filters.tmdbMin = num("tmdbMin", 0); filters.tmdbMax = num("tmdbMax", 100);
   const ivEl = document.getElementById("imdbVotesMin"); const ivRaw = ivEl?.value?.trim() ?? ""; filters.imdbVotesMin = ivRaw === "" ? null : (Number.isFinite(parseFloat(ivRaw)) && parseFloat(ivRaw) >= 0 ? parseFloat(ivRaw) : null);
   filters.tmdbVotesMin = num("tmdbVotesMin", 0); filters.yearMin = num("yearMin", null); filters.yearMax = num("yearMax", null); filters.runtimeMin = num("runtimeMin", null); filters.runtimeMax = num("runtimeMax", null);
+  for (const id of ["tomatometerVotesMin", "popcornmeterVotesMin", "metascoreReviewsMin", "user_scoreVotesMin", "letterboxdVotesMin", "traktVotesMin"]) {
+    const value = num(id, null);
+    if (value != null && value >= 0) filters[id] = value;
+  }
   const locationMin = num("locationMin", null); const locationMax = num("locationMax", null); if (locationMin != null) filters.locationMin = locationMin; if (locationMax != null) filters.locationMax = locationMax;
   const ratio = (id, enabledId) => { const en = document.getElementById(enabledId); if (!en || !en.checked) return null; const el = document.getElementById(id); return el ? parseFloat(el.value) : null; };
   const dr = ratio("dayRatio", "enableLight"); if (dr != null) filters.dayRatioMin = dr; const or = ratio("outdoorRatio", "enablePlace"); if (or != null) filters.outdoorRatioMin = or; const dd = ratio("dialogueDensity", "enableDialogue"); if (dd != null) filters.dialogueDensityMin = dd;
@@ -327,7 +331,7 @@ function collectFilters() {
       }
     }
   }
-  for (const [field, ids] of Object.entries({ tomatometer: ["tomatometerMin","tomatometerMax"], popcornmeter: ["popcornmeterMin","popcornmeterMax"], user_score: ["user_scoreMin","user_scoreMax"], letterboxd: ["letterboxdMin","letterboxdMax"], actorCount: ["actorCountMin","actorCountMax"], metascore: ["metascoreMin","metascoreMax"], revenue: ["revenueMin","revenueMax"], budget: ["budgetMin","budgetMax"] })) {
+  for (const [field, ids] of Object.entries({ tomatometer: ["tomatometerMin","tomatometerMax"], popcornmeter: ["popcornmeterMin","popcornmeterMax"], user_score: ["user_scoreMin","user_scoreMax"], letterboxd: ["letterboxdMin","letterboxdMax"], trakt: ["traktMin","traktMax"], rogerebert: ["rogerebertMin","rogerebertMax"], actorCount: ["actorCountMin","actorCountMax"], metascore: ["metascoreMin","metascoreMax"], revenue: ["revenueMin","revenueMax"], budget: ["budgetMin","budgetMax"] })) {
     const lo = num(ids[0], null), hi = num(ids[1], null);
     if (lo != null) filters[`${field}Min`] = lo;
     if (hi != null) filters[`${field}Max`] = hi;

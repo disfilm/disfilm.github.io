@@ -91,20 +91,24 @@ function describeActiveFilters(filters) {
     }
   }
   const ranges = [
-    ["yearMin","yearMax","Yıl",null,null], ["imdbMin","imdbMax","IMDb puanı",0,10],
-    ["tmdbMin","tmdbMax","TMDB puanı",0,100], ["runtimeMin","runtimeMax","Süre (dk)",null,null],
+    ["imdbMin","imdbMax","IMDb puanı",0,10], ["tmdbMin","tmdbMax","TMDB puanı",0,100],
     ["tomatometerMin","tomatometerMax","Tomatometer",null,null], ["popcornmeterMin","popcornmeterMax","Popcornmeter",null,null],
-    ["metascoreMin","metascoreMax","Metascore",null,null], ["user_scoreMin","user_scoreMax","User Score",null,null], ["letterboxdMin","letterboxdMax","Letterboxd",null,null],
-    ["actorCountMin","actorCountMax","Oyuncu sayısı",null,null], ["revenueMin","revenueMax","Hasılat",null,null],
-    ["budgetMin","budgetMax","Bütçe",null,null], ["locationMin","locationMax","Çekim yeri sayısı",null,null]
+    ["metascoreMin","metascoreMax","Metascore",null,null], ["user_scoreMin","user_scoreMax","User Score",null,null],
+    ["letterboxdMin","letterboxdMax","Letterboxd",null,null], ["traktMin","traktMax","Trakt",null,null], ["rogerebertMin","rogerebertMax","RogerEbert",null,null],
+    ["budgetMin","budgetMax","Bütçe",null,null], ["revenueMin","revenueMax","Hasılat",null,null],
+    ["yearMin","yearMax","Yıl",null,null], ["runtimeMin","runtimeMax","Süre (dk)",null,null],
+    ["actorCountMin","actorCountMax","Oyuncu sayısı",null,null], ["locationMin","locationMax","Çekim yeri sayısı",null,null]
   ];
   for (const [lo, hi, label, defaultLo, defaultHi] of ranges) {
     const low = filters[lo] ?? null, high = filters[hi] ?? null;
     if (low === defaultLo && high === defaultHi) continue;
     if (low != null || high != null) parts.push(`${label}: ${low ?? "alt sınır yok"}–${high ?? "üst sınır yok"}`);
   }
-  if (Number(filters.tmdbVotesMin) > 0) parts.push(`TMDB oy sayısı ≥ ${filters.tmdbVotesMin}`);
   if (Number(filters.imdbVotesMin) > 0) parts.push(`IMDb oy sayısı ≥ ${filters.imdbVotesMin}`);
+  if (Number(filters.tmdbVotesMin) > 0) parts.push(`TMDB oy sayısı ≥ ${filters.tmdbVotesMin}`);
+  for (const [id, label] of [["tomatometerVotesMin","Tomatometer oy sayısı"],["popcornmeterVotesMin","Popcornmeter oy sayısı"],["metascoreReviewsMin","Metascore inceleme sayısı"],["user_scoreVotesMin","User Score oy sayısı"],["letterboxdVotesMin","Letterboxd oy sayısı"],["traktVotesMin","Trakt oy sayısı"]]) {
+    if (Number(filters[id]) > 0) parts.push(`${label} ≥ ${filters[id]}`);
+  }
   if (filters.includeUnknown === true) parts.push("Bilinmeyen veriler: dahil");
   if (filters.family_content && Object.keys(filters.family_content).length) {
     const fams = Object.entries(filters.family_content).map(([k, v]) => {
@@ -599,7 +603,7 @@ function clearAllFilters() {
   for (const id of ["imdbMin","tmdbMin","tmdbVotesMin","imdbVotesMin"]) { const el = document.getElementById(id); if (el) el.value = "0"; }
   const imdbMaxEl = document.getElementById("imdbMax"); if (imdbMaxEl) imdbMaxEl.value = "10"; const tmdbMaxEl = document.getElementById("tmdbMax"); if (tmdbMaxEl) tmdbMaxEl.value = "100";
   const ivEl = document.getElementById("imdbVotesMin"); if (ivEl) ivEl.value = "";
-  for (const id of ["yearMin","yearMax","runtimeMin","runtimeMax","locationMin","locationMax","charMainMin","charMainMax","charSuppMin","charSuppMax","charExtraMin","charExtraMax","metascoreMin","metascoreMax","tomatometerMin","tomatometerMax","popcornmeterMin","popcornmeterMax","user_scoreMin","user_scoreMax","letterboxdMin","letterboxdMax","actorCountMin","actorCountMax","revenueMin","revenueMax","budgetMin","budgetMax"]) { const el = document.getElementById(id); if (el) el.value = ""; }
+  for (const id of ["yearMin","yearMax","runtimeMin","runtimeMax","locationMin","locationMax","charMainMin","charMainMax","charSuppMin","charSuppMax","charExtraMin","charExtraMax","metascoreMin","metascoreMax","metascoreReviewsMin","tomatometerMin","tomatometerMax","tomatometerVotesMin","popcornmeterMin","popcornmeterMax","popcornmeterVotesMin","user_scoreMin","user_scoreMax","user_scoreVotesMin","letterboxdMin","letterboxdMax","letterboxdVotesMin","traktMin","traktMax","traktVotesMin","rogerebertMin","rogerebertMax","actorCountMin","actorCountMax","revenueMin","revenueMax","budgetMin","budgetMax"]) { const el = document.getElementById(id); if (el) el.value = ""; }
   for (const id of ["dayRatio","outdoorRatio","dialogueDensity"]) { const el = document.getElementById(id); if (el) { el.value = "50"; el.disabled = true; } }
   for (const id of ["enableLight","enablePlace","enableDialogue"]) { const el = document.getElementById(id); if (el) el.checked = false; }
   const includeUnknownEl = document.getElementById("includeUnknown"); if (includeUnknownEl) includeUnknownEl.checked = false;

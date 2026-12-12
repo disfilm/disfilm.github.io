@@ -37,30 +37,40 @@
 <section>
   <h2>Temel Filtreler</h2>
   <div class="score-grid">
-    <div class="score-field"><label for="imdbMin">IMDb puanı (en az)</label><input type="number" id="imdbMin" min="0" max="10" step="0.1" value="0"></div>
-    <div class="score-field"><label for="imdbMax">IMDb puanı (en çok)</label><input type="number" id="imdbMax" min="0" max="10" step="0.1" value="10"></div>
-    <div class="score-field"><label for="imdbVotesMin">IMDb en az oy sayısı</label><input type="number" id="imdbVotesMin" min="0" step="10" value="" placeholder="100"></div>
-    <div class="score-field"><label for="tmdbVotesMin">TMDB en az oy sayısı</label><input type="number" id="tmdbVotesMin" min="0" step="100" value="0"></div>
-    <div class="score-field"><label for="tmdbMin">TMDB puanı (en az)</label><input type="number" id="tmdbMin" min="0" max="100" step="1" value="0"></div>
-    <div class="score-field"><label for="tmdbMax">TMDB puanı (en çok)</label><input type="number" id="tmdbMax" min="0" max="100" step="1" value="100"></div>
+    <div class="score-field"><label for="imdbMin">IMDb puanı (en az)</label><input type="number" id="imdbMin" min="0" max="10" step="0.1" placeholder="0"></div>
+    <div class="score-field"><label for="imdbMax">IMDb puanı (en çok)</label><input type="number" id="imdbMax" min="0" max="10" step="0.1" placeholder="10"></div>
+    <div class="score-field"><label for="imdbVotesMin">IMDb en az oy sayısı</label><input type="number" id="imdbVotesMin" min="0" step="1" placeholder="100"></div>
+    <div class="score-field"><label for="tmdbVotesMin">TMDB en az oy sayısı</label><input type="number" id="tmdbVotesMin" min="0" step="1" placeholder="0"></div>
+    <div class="score-field"><label for="tmdbMin">TMDB puanı (en az)</label><input type="number" id="tmdbMin" min="0" max="100" step="1" placeholder="0"></div>
+    <div class="score-field"><label for="tmdbMax">TMDB puanı (en çok)</label><input type="number" id="tmdbMax" min="0" max="100" step="1" placeholder="100"></div>
+    <div class="score-field"><label for="tomatometerMin">Tomatometer (en az)</label><input type="number" id="tomatometerMin" min="0" max="100" step="1" placeholder="0"></div>
+    <div class="score-field"><label for="tomatometerMax">Tomatometer (en çok)</label><input type="number" id="tomatometerMax" min="0" max="100" step="1" placeholder="100"></div>
+    <div class="score-field"><label for="tomatometerVotesMin">Tomatometer en az oy sayısı</label><input type="number" id="tomatometerVotesMin" min="0" step="1" placeholder="0"></div>
+    <div class="score-field"><label for="popcornmeterVotesMin">Popcornmeter en az oy sayısı</label><input type="number" id="popcornmeterVotesMin" min="0" step="1" placeholder="0"></div>
+    <div class="score-field"><label for="popcornmeterMin">Popcornmeter (en az)</label><input type="number" id="popcornmeterMin" min="0" max="100" step="1" placeholder="0"></div>
+    <div class="score-field"><label for="popcornmeterMax">Popcornmeter (en çok)</label><input type="number" id="popcornmeterMax" min="0" max="100" step="1" placeholder="100"></div>
+    <div class="score-field"><label for="metascoreMin">Metascore (en az)</label><input type="number" id="metascoreMin" min="0" max="100" step="1" placeholder="0"></div>
+    <div class="score-field"><label for="metascoreMax">Metascore (en çok)</label><input type="number" id="metascoreMax" min="0" max="100" step="1" placeholder="100"></div>
+    <div class="score-field"><label for="metascoreReviewsMin">Metascore en az inceleme sayısı</label><input type="number" id="metascoreReviewsMin" min="0" step="1" placeholder="0"></div>
+    <div class="score-field"><label for="user_scoreVotesMin">User Score en az oy sayısı</label><input type="number" id="user_scoreVotesMin" min="0" step="1" placeholder="0"></div>
+    <div class="score-field"><label for="user_scoreMin">User Score (en az)</label><input type="number" id="user_scoreMin" min="0" max="10" step="0.1" placeholder="0"></div>
+    <div class="score-field"><label for="user_scoreMax">User Score (en çok)</label><input type="number" id="user_scoreMax" min="0" max="10" step="0.1" placeholder="10"></div>
+    <div class="score-field"><label for="letterboxdMin">Letterboxd (en az)</label><input type="number" id="letterboxdMin" min="0" max="5" step="0.1" placeholder="0"></div>
+    <div class="score-field"><label for="letterboxdMax">Letterboxd (en çok)</label><input type="number" id="letterboxdMax" min="0" max="5" step="0.1" placeholder="5"></div>
+    <div class="score-field"><label for="letterboxdVotesMin">Letterboxd en az oy sayısı</label><input type="number" id="letterboxdVotesMin" min="0" step="1" placeholder="0"></div>
+    <div class="score-field"><label for="traktVotesMin">Trakt en az oy sayısı</label><input type="number" id="traktVotesMin" min="0" step="1" placeholder="0"></div>
+    <div class="score-field"><label for="traktMin">Trakt puanı (en az)</label><input type="number" id="traktMin" min="0" max="100" step="1" placeholder="0"></div>
+    <div class="score-field"><label for="traktMax">Trakt puanı (en çok)</label><input type="number" id="traktMax" min="0" max="100" step="1" placeholder="100"></div>
+    <div class="score-field"><label for="rogerebertMin">RogerEbert (en az)</label><input type="number" id="rogerebertMin" min="0" max="4" step="0.5" placeholder="0"></div>
+    <div class="score-field"><label for="rogerebertMax">RogerEbert (en çok)</label><input type="number" id="rogerebertMax" min="0" max="4" step="0.5" placeholder="4"></div>
+    <div class="score-field"><label for="budgetMin">Bütçe (USD, en az)</label><input type="number" id="budgetMin" min="0" step="100000" placeholder="0"></div>
+    <div class="score-field"><label for="budgetMax">Bütçe (USD, en çok)</label><input type="number" id="budgetMax" min="0" step="100000" placeholder="—"></div>
+    <div class="score-field"><label for="revenueMin">Hasılat (USD, en az)</label><input type="number" id="revenueMin" min="0" step="100000" placeholder="0"></div>
+    <div class="score-field"><label for="revenueMax">Hasılat (USD, en çok)</label><input type="number" id="revenueMax" min="0" step="100000" placeholder="—"></div>
     <div class="score-field"><label for="yearMin">Film yılı (en erken)</label><input type="number" id="yearMin" min="1870" max="2070" step="1" placeholder="1870"></div>
     <div class="score-field"><label for="yearMax">Film yılı (en geç)</label><input type="number" id="yearMax" min="1870" max="2070" step="1" placeholder="2070"></div>
     <div class="score-field"><label for="runtimeMin">Film süresi (en düşük dk)</label><input type="number" id="runtimeMin" min="0" step="1" placeholder="0"></div>
     <div class="score-field"><label for="runtimeMax">Film süresi (en yüksek dk)</label><input type="number" id="runtimeMax" min="0" step="1" placeholder="—"></div>
-    <div class="score-field"><label for="metascoreMin">Metascore (en az)</label><input type="number" id="metascoreMin" min="0" max="100" step="1" placeholder="0"></div>
-    <div class="score-field"><label for="metascoreMax">Metascore (en çok)</label><input type="number" id="metascoreMax" min="0" max="100" step="1" placeholder="100"></div>
-    <div class="score-field"><label for="user_scoreMin">User Score (10 üzerinden)<span class="filter-subline">(en az)</span></label><input type="number" id="user_scoreMin" min="0" max="10" step="0.1" placeholder="0"></div>
-    <div class="score-field"><label for="user_scoreMax">User Score (10 üzerinden)<span class="filter-subline">(en çok)</span></label><input type="number" id="user_scoreMax" min="0" max="10" step="0.1" placeholder="10"></div>
-    <div class="score-field"><label for="tomatometerMin">Rotten Tomatoes<span class="filter-subline">Tomatometer (en az)</span></label><input type="number" id="tomatometerMin" min="0" max="100" step="1" placeholder="0"></div>
-    <div class="score-field"><label for="tomatometerMax">Rotten Tomatoes<span class="filter-subline">Tomatometer (en çok)</span></label><input type="number" id="tomatometerMax" min="0" max="100" step="1" placeholder="100"></div>
-    <div class="score-field"><label for="popcornmeterMin">Rotten Tomatoes<span class="filter-subline">Popcornmeter (en az)</span></label><input type="number" id="popcornmeterMin" min="0" max="100" step="1" placeholder="0"></div>
-    <div class="score-field"><label for="popcornmeterMax">Rotten Tomatoes<span class="filter-subline">Popcornmeter (en çok)</span></label><input type="number" id="popcornmeterMax" min="0" max="100" step="1" placeholder="100"></div>
-    <div class="score-field"><label for="letterboxdMin">Letterboxd (5 üzerinden)<span class="filter-subline">(en az)</span></label><input type="number" id="letterboxdMin" min="0" max="5" step="0.1" placeholder="0"></div>
-    <div class="score-field"><label for="letterboxdMax">Letterboxd (5 üzerinden)<span class="filter-subline">(en çok)</span></label><input type="number" id="letterboxdMax" min="0" max="5" step="0.1" placeholder="5"></div>
-    <div class="score-field"><label for="revenueMin">Hasılat (USD, en az)</label><input type="number" id="revenueMin" min="0" step="100000" placeholder="0"></div>
-    <div class="score-field"><label for="revenueMax">Hasılat (USD, en çok)</label><input type="number" id="revenueMax" min="0" step="100000" placeholder="—"></div>
-    <div class="score-field"><label for="budgetMin">Bütçe (USD, en az)</label><input type="number" id="budgetMin" min="0" step="100000" placeholder="0"></div>
-    <div class="score-field"><label for="budgetMax">Bütçe (USD, en çok)</label><input type="number" id="budgetMax" min="0" step="100000" placeholder="—"></div>
   </div>
   <div class="ms" data-ms data-name="genres">
     <span class="ms-label">Film türü</span>
