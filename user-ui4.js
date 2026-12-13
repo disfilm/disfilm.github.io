@@ -434,9 +434,38 @@
     const originalQuery = eksiSearchSlug(originalTitle);
     const turkishQuery = eksiSearchSlug(turkishTitle);
     const eksiLinks = `<p class="eksi-search-links" style="font-size:.82rem;color:#9ca3af;margin:14px 0 0;">Bu filmle ilgili eksisozluk.com yorumlarını görmek için tıklayın: <a href="https://eksisozluk.com/?q=${ui.esc(originalQuery)}" target="_blank" rel="noopener noreferrer" style="color:var(--link-color);text-decoration:underline;">Özgün adla ara</a> | <a href="https://eksisozluk.com/?q=${ui.esc(turkishQuery)}" target="_blank" rel="noopener noreferrer" style="color:var(--link-color);text-decoration:underline;">Türkçe adla ara</a></p>`;
-    const root = ui.modal(`"${ui.esc(originalTitle)}" — ${tr("Yorumlar")}`, `<div id="uui-comments-list" style="margin-bottom:12px;"><p style="color:#9ca3af;font-size:0.85rem;">${ui.esc(tr("Yükleniyor..."))}</p></div>${me ? `<textarea id="uui-comment-input" placeholder="Yorumunuz (3-2000 karakter)." rows="3" style="${ui.inputStyle}resize:vertical;margin-bottom:6px;"></textarea><button type="button" id="uui-comment-submit" style="${ui.btnStyle}">Yorumu Gönder</button>` : `<p style="color:#9ca3af;">Yorum için giriş yapın.</p>`}`);
+    const traktMovieId = movieData?.imdb_id || movieData?.imdbID || movieData?.ids?.imdb || movieData?.imdb || movieData?.id || movieId;
+    const root = ui.modal(`"${ui.esc(originalTitle)}" — ${tr("Yorumlar")}`, `<section style="margin-bottom:14px;padding:10px;background:#0b1220;border:1px solid #263244;border-radius:9px;"><h3 style="font-size:.95rem;margin:0 0 8px;color:#f3f4f6;">Trakt yorumları</h3><div style="display:flex;gap:8px;flex-wrap:wrap;"><label style="font-size:.78rem;color:#cbd5e1;">Sıralama <select id="uui-trakt-sort" style="${ui.inputStyle}padding:5px 7px;"><option value="likes">En beğenilen</option><option value="highest">En yüksek puanlı</option><option value="lowest">En düşük puanlı</option><option value="newest">En yeni</option><option value="oldest">En eski</option></select></label><label style="font-size:.78rem;color:#cbd5e1;">Dil <select id="uui-trakt-language" style="${ui.inputStyle}padding:5px 7px;"><option value="">Tüm diller</option><option value="tr">Türkçe</option><option value="en">İngilizce</option><option value="fr">Fransızca</option><option value="de">Almanca</option><option value="es">İspanyolca</option><option value="it">İtalyanca</option><option value="ja">Japonca</option><option value="ko">Korece</option><option value="pt">Portekizce</option><option value="ru">Rusça</option></select></label><label style="font-size:.78rem;color:#cbd5e1;">Diğer dil kodu <input id="uui-trakt-language-custom" maxlength="3" placeholder="ör. nl" style="${ui.inputStyle}width:64px;padding:5px 7px;"></label></div><div id="uui-trakt-comments" style="margin-top:10px;color:#9ca3af;font-size:.84rem;">Yorumlar yükleniyor...</div></section><div id="uui-comments-list" style="margin-bottom:12px;"><p style="color:#9ca3af;font-size:0.85rem;">${ui.esc(tr("Yükleniyor..."))}</p></div>${me ? `<textarea id="uui-comment-input" placeholder="Yorumunuz (3-2000 karakter)." rows="3" style="${ui.inputStyle}resize:vertical;margin-bottom:6px;"></textarea><button type="button" id="uui-comment-submit" style="${ui.btnStyle}">Yorumu Gönder</button>` : `<p style="color:#9ca3af;">Yorum için giriş yapın.</p>`}`);
     root.style.zIndex = Z.modal;
 
+    const loadTrakt = async () => {
+      const target = root.querySelector("#uui-trakt-comments");
+      if (!target || !traktMovieId) return;
+      target.textContent = "Trakt yorumları yükleniyor...";
+      const sort = root.querySelector("#uui-trakt-sort")?.value || "likes";
+      const language = (root.querySelector("#uui-trakt-language-custom")?.value || root.querySelector("#uui-trakt-language")?.value || "").trim().toLowerCase();
+      const query = new URLSearchParams({ id: String(traktMovieId), sort, limit: "10" });
+      if (language) query.set("language", language);
+      try {
+        const result = await ui.API(`/trakt/comments?${query.toString()}`);
+        const comments = Array.isArray(result?.comments) ? result.comments : [];
+        if (!comments.length) { target.innerHTML = `<p>Bu tercihlerle eşleşen Trakt yorumu bulunamadı.</p>`; return; }
+        target.innerHTML = comments.map((comment, index) => {
+          const user = comment.user?.name || comment.user?.username || "Trakt kullanıcısı";
+          const date = comment.created_at ? new Date(comment.created_at).toLocaleDateString() : "";
+          const isSpoiler = comment.spoiler === true;
+          const kind = comment.review === true ? "Uzun eleştiri" : "Kısa yorum";
+          const rating = comment.user_rating != null ? `<span style="color:#fbbf24;">${ui.esc(comment.user_rating)}/10</span>` : "";
+          const body = ui.esc(comment.comment || "").replace(/\n/g, "<br>").replace(/\[spoiler\]([\s\S]*?)\[\/spoiler\]/gi, '<details style="display:inline;"><summary style="display:inline;cursor:pointer;color:#fbbf24;">spoiler</summary><span>$1</span></details>');
+          return `<article style="padding:9px 0;border-bottom:1px solid #263244;"><div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;color:#94a3b8;font-size:.74rem;"><strong style="color:#e2e8f0;">${ui.esc(user)}</strong><span>${kind}</span>${rating}<span>${Number(comment.likes || 0)} ♥</span><span>${ui.esc(date)}</span></div>${isSpoiler ? `<details style="margin-top:7px;"><summary style="cursor:pointer;color:#fbbf24;">Spoiler içeriyor — görüntülemek için açın</summary><div style="margin-top:6px;color:#e2e8f0;white-space:normal;">${body}</div></details>` : `<div style="margin-top:7px;color:#e2e8f0;white-space:normal;line-height:1.5;">${body}</div>`}</article>`;
+        }).join("") + `<p style="margin:8px 0 0;color:#64748b;font-size:.68rem;">DISFILM uses Trakt but is not endorsed or certified by Trakt.</p>`;
+      } catch (error) {
+        target.textContent = error?.message || "Trakt yorumları yüklenemedi.";
+      }
+    };
+    root.querySelector("#uui-trakt-sort")?.addEventListener("change", loadTrakt);
+    root.querySelector("#uui-trakt-language")?.addEventListener("change", () => { const custom = root.querySelector("#uui-trakt-language-custom"); if (custom) custom.value = ""; loadTrakt(); });
+    root.querySelector("#uui-trakt-language-custom")?.addEventListener("change", loadTrakt);
     const load = async () => {
       const userResult = await Promise.allSettled([
         ui.API(`/social/comments/${encodeURIComponent(movieId)}`)
@@ -462,6 +491,7 @@
       } catch (e) { alert(e.message); }
     });
     load();
+    loadTrakt();
   }
 
   async function showRatingDistribution(tmdbId, imdbId) {

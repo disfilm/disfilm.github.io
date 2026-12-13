@@ -63,6 +63,33 @@ function relatedFilmEntries(movie) {
   }
   return [...byKey.values()].slice(0, window.FILM_OPTIONS.ui.resultGalleryMaxImages);
 }
+function traktRelatedFilmEntries(movie) {
+  const stored = movie?.trakt_related_films;
+  const values = Array.isArray(stored) ? stored : (Array.isArray(stored?.items) ? stored.items : []);
+  const seen = new Set();
+  return values.map(item => typeof item === "string" ? { title: item } : item)
+    .filter(item => item && item.title)
+    .filter(item => {
+      const key = `${String(item.title).toLocaleLowerCase("tr-TR")}::${item.year || ""}`;
+      if (seen.has(key)) return false;
+      seen.add(key); return true;
+    }).slice(0, window.FILM_OPTIONS.ui.resultGalleryMaxImages);
+}
+function similarFilmEntries(movie) {
+  const values = Array.isArray(movie?.similar_films) ? movie.similar_films : [];
+  const seen = new Set();
+  return values.map(item => typeof item === "string" ? { title: item } : item)
+    .filter(item => item && item.title)
+    .filter(item => {
+      const key = `${String(item.title).toLocaleLowerCase("tr-TR")}::${item.year || ""}`;
+      if (seen.has(key)) return false;
+      seen.add(key); return true;
+    }).slice(0, window.FILM_OPTIONS.ui.resultGalleryMaxImages);
+}
+function formatCreditsFlag(value) {
+  if (typeof value !== "boolean") return null;
+  return window.disfilmTranslate ? window.disfilmTranslate(value ? "Var" : "Yok") : (value ? "Var" : "Yok");
+}
 function formatFamilyContent(fc, adult) {
   if (!fc || typeof fc !== "object") return null;
   const traits = Array.isArray(FAMILY_TRAITS) ? FAMILY_TRAITS : [];
@@ -107,7 +134,8 @@ function formatFamilyContent(fc, adult) {
 }
 
 const FIELD_SOURCE_MAP = {
-  tmdb: ["genres","genres_ids","spoken_languages","spoken_languages_ids","original_language","production_countries","production_countries_ids","runtime","adult","budget","revenue","watch_providers","production_companies","production_companies_ids","original_poster_path","director","director_ids","writers","writers_ids","producers","cast","cast_ids","keywords","keywords_ids","vote_average","vote_count","poster_path","overview","release_date","title","original_title","actor_count"],
+  tmdb: ["genres","genres_ids","spoken_languages","spoken_languages_ids","original_language","production_countries","production_countries_ids","runtime","adult","budget","revenue","watch_providers","production_companies","production_companies_ids","original_poster_path","director","director_ids","writers","writers_ids","producers","cast","cast_ids","keywords","keywords_ids","vote_average","vote_count","poster_path","overview","release_date","title","original_title","actor_count","similar_films"],
+  trakt: ["trakt_ratings","after_credits","during_credits","poster_colors","trakt_subgenres","trakt_related_films"],
   mdblist: ["mdblist","mdblist_ratings","parents_guide","awards_won","awards_nominated","reviews","formats","justwatch","release_dates_digital","release_dates_physical","rotten_tomatoes_tomatometer","rotten_tomatoes_popcornmeter","metacritic_metascore","metacritic_user_score","letterboxd","trakt","rogerebert"],
   omdb: ["imdbRating","imdbVotes","imdbID","imdb_id","omdb_directors","actors","rated","awards","metascore","boxOffice","omdb_poster","omdb_ratings"],
   site: ["site_rating","site_rating_count"],
@@ -140,8 +168,8 @@ function renderFilmCard(m, filters = {}) {
   if (uiLang !== "ar" && /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(String(localizedOverview))) localizedOverview = "";
   const trTitle = localizedTitle && localizedTitle !== original ? localizedTitle : "";
   const year = yearOf(m);
-  const imdb = m.imdbRating || null;
-  const imdbVotesFmt = formatVotes(m.imdbVotes);
+  const imdb = m.imdbRating || m.trakt_ratings?.imdb?.value || null;
+  const imdbVotesFmt = formatVotes(m.imdbVotes || m.trakt_ratings?.imdb?.votes);
   const imdbIdForLink = m.imdbID || m.imdb_id || "";
   const uniqueLocalized = values => {
     const seen = new Set(); const out = [];
@@ -194,6 +222,8 @@ function renderFilmCard(m, filters = {}) {
     if (mdblistValue?.value != null || mdblistValue?.votes != null) return mdblistValue;
     const omdbValue = m.omdb_ratings?.[key];
     if (omdbValue != null && omdbValue !== "N/A") return { value: String(omdbValue).replace(/%/g, ""), votes: null, source: "omdb" };
+    const traktValue = m.trakt_ratings?.[key];
+    if (traktValue?.value != null) return traktValue;
     return null;
   };
   const scoreNumber = rating => {
@@ -257,7 +287,7 @@ function renderFilmCard(m, filters = {}) {
   }).join("");
   const lbScore = `<strong class="score-card-letterboxd">${esc(scoreTextOneDecimal(letterboxd.rating))}</strong><div class="score-card-lb-stars">${lbStars}</div>`;
 
-  const tmdbRaw = m.vote_average == null ? null : Number(m.vote_average);
+  const tmdbRaw = m.vote_average == null ? (m.trakt_ratings?.tmdb?.value == null ? null : Number(m.trakt_ratings.tmdb.value)) : Number(m.vote_average);
   const tmdbPercent = tmdbRaw != null && Number.isFinite(tmdbRaw) && tmdbRaw > 0 && tmdbRaw <= 10 ? Math.round(tmdbRaw * 10) : null;
   const tmdbColor = tmdbPercent == null ? "#FFFFFF" : tmdbPercent >= 70 ? "#21D07A" : tmdbPercent >= 40 ? "#D2D531" : "#DB2360";
   const tmdbTrack = tmdbPercent == null ? "#45515C" : tmdbPercent >= 70 ? "#204529" : tmdbPercent >= 40 ? "#423D0F" : "#571435";
@@ -282,7 +312,7 @@ function renderFilmCard(m, filters = {}) {
     scoreCard({ key: "rotten_tomatoes_tomatometer", label: "Tomatometer", logo: "/assets/source-logos/rt_logo.png", href: "https://rottentomatoes.com", className: "score-card-rt", stateClass: rt.stateClass, scoreHtml: rtScore, count: voteCount(rt.rating), countColor: "#2B71C4", countIcon: "🔍" }),
     scoreCard({ key: "metacritic_metascore", label: "Metascore", logo: "/assets/source-logos/metacritic.png", secondaryLogo: "/assets/source-logos/metascore.svg", logoText: "Metascore", href: "https://metacritic.com", className: "score-card-meta", stateClass: meta.stateClass, scoreHtml: metaScore, count: voteCount(meta.rating), countColor: "#1B6EC2", countIcon: "🔍" }),
     scoreCard({ key: "letterboxd", label: "Letterboxd", logo: "/assets/source-logos/letterboxd_logo.png", href: "https://letterboxd.com", className: "score-card-lb", stateClass: letterboxd.stateClass, scoreHtml: lbScore, count: voteCount(letterboxd.rating), countColor: "#40BCF4", countIcon: "🗳️" }),
-    scoreCard({ key: "tmdb", label: "TMDB", logo: "/assets/source-logos/tmdb2.svg", href: "https://themoviedb.org", className: "score-card-tmdb", stateClass: tmdbStateClass, scoreHtml: tmdbScore, count: m.vote_count != null ? formatVotes(m.vote_count) : "?", countColor: "#01B4E4", countIcon: "🗳️", refreshKey: "tmdb_rating_bundle" }),
+    scoreCard({ key: "tmdb", label: "TMDB", logo: "/assets/source-logos/tmdb2.svg", href: "https://themoviedb.org", className: "score-card-tmdb", stateClass: tmdbStateClass, scoreHtml: tmdbScore, count: (m.vote_count ?? m.trakt_ratings?.tmdb?.votes) != null ? formatVotes(m.vote_count ?? m.trakt_ratings?.tmdb?.votes) : "?", countColor: "#01B4E4", countIcon: "🗳️", refreshKey: "tmdb_rating_bundle" }),
     scoreCard({ key: "rotten_tomatoes_popcornmeter", label: "Popcornmeter", logo: "/assets/source-logos/rt_logo.png", href: "https://rottentomatoes.com", className: "score-card-rt", stateClass: popcorn.stateClass, scoreHtml: popScore, count: voteCount(popcorn.rating), countColor: "#2B71C4", countIcon: "🗳️" }),
     scoreCard({ key: "metacritic_user_score", label: "User Score", logo: "/assets/source-logos/metacritic.png", secondaryLogo: "/assets/source-logos/userscore.svg", logoText: "User Score", href: "https://metacritic.com", className: "score-card-meta", stateClass: userScore.stateClass, scoreHtml: userScoreHtml, count: voteCount(userScore.rating), countColor: "#1B6EC2" }),
     scoreCard({ key: "trakt", label: "Trakt", logo: "/assets/source-logos/trakt-logo.svg", href: "https://trakt.tv", className: "score-card-trakt", stateClass: trakt.stateClass, scoreHtml: traktScore, count: voteCount(trakt.rating), countColor: "#39264D", countIcon: "🗳️" }),
@@ -317,6 +347,8 @@ function renderFilmCard(m, filters = {}) {
     ["Temalar", enumLabel("themes", m.themes)],
     ["Anahtar Kelimeler", keywords.length ? keywords.map(esc).join(", ") : null],
     ["Yaş Sınırı", m.rated ?? null],
+    ["Jenerik sırasında ek sahne", formatCreditsFlag(m.during_credits)],
+    ["Jenerik sonrası ek sahne", formatCreditsFlag(m.after_credits)],
     ["Ödüller", m.awards ?? null],
     ["Oyuncu sayısı", m.actor_count ?? m.mdblist?.actor_count ?? null],
 
@@ -337,7 +369,7 @@ function renderFilmCard(m, filters = {}) {
     ["Teknik Stil", enumLabel("technical_style", m.technical_style)],
     ["Ses", enumLabel("sound", m.sound)],
     ["Gerçeklik", enumLabel("reality", m.reality)],
-    ["Filmin diğer filmlerle ilgisi", (() => { const dims = enumLabel("story_dimensions", m.story_dimensions); const entries = relatedFilmEntries(m); const links = entries.map(r => { const reason = r.reason ? ` — ${esc(r.reason)}` : ""; return `<button type="button" class="related-film-link" data-related-title="${esc(r.title)}" data-related-year="${esc(r.year)}">${esc(r.title)}${r.year ? ` (${esc(r.year)})` : ""}</button>${reason}`; }).join(" · "); return `${dims ? `<div class="relation-types">${esc(dims)}</div>` : ""}${links ? `<div class="detail-subheading">İlişkili filmler</div><div class="related-film-list">${links}</div>` : ""}` || null; })(), true],
+    ["Filmin diğer filmlerle ilgisi", (() => { const dims = enumLabel("story_dimensions", m.story_dimensions); const entries = relatedFilmEntries(m); const traktRelated = traktRelatedFilmEntries(m); const similar = similarFilmEntries(m); const makeLinks = list => list.map(r => { const reason = r.reason ? ` — ${esc(r.reason)}` : ""; return `<button type="button" class="related-film-link" data-related-title="${esc(r.title)}" data-related-year="${esc(r.year)}">${esc(r.title)}${r.year ? ` (${esc(r.year)})` : ""}</button>${reason}`; }).join(" · "); const links = makeLinks(entries); const traktLinks = makeLinks(traktRelated); const similarLinks = makeLinks(similar); return `${dims ? `<div class="relation-types">${esc(dims)}</div>` : ""}${links ? `<div class="detail-subheading">İlişkili filmler</div><div class="related-film-list">${links}</div>` : ""}${traktLinks ? `<div class="detail-subheading">İlgili ve benzer filmler (Trakt)</div><div class="related-film-list">${traktLinks}</div>` : ""}${similarLinks ? `<div class="detail-subheading">Benzer filmler</div><div class="related-film-list">${similarLinks}</div>` : ""}` || null; })(), true],
     ["Renk Stili", enumLabel("color_style", m.color_style)],
     ["En-Boy Oranı", enumLabel("aspect_ratio", m.aspect_ratio)],
     ["Gece/Gündüz", m.day_ratio != null ? `${100 - m.day_ratio}% ${window.disfilmTranslate ? window.disfilmTranslate("Gece") : "gece"} / ${m.day_ratio}% ${window.disfilmTranslate ? window.disfilmTranslate("Gündüz") : "gündüz"}` : null],

@@ -1139,3 +1139,14 @@ body[data-language="ar"] .detail-row{direction:rtl}body[data-language="ar"] .det
   max-height:70%!important;
   flex:0 1 auto!important;
 }
+
+
+/* Trakt integration patch: Metacritic brand mark +20%, logo pair gap 0.10em. */
+.score-card-meta-logo{
+  gap:0.10em!important;
+}
+.score-card-meta-logo .score-card-metacritic-brand{
+  height:72%!important;
+  max-height:72%!important;
+  max-width:21.6%!important;
+}
