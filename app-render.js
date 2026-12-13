@@ -135,6 +135,7 @@ function formatFamilyContent(fc, adult) {
 
 const FIELD_SOURCE_MAP = {
   tmdb: ["genres","genres_ids","spoken_languages","spoken_languages_ids","original_language","production_countries","production_countries_ids","runtime","adult","budget","revenue","watch_providers","production_companies","production_companies_ids","original_poster_path","director","director_ids","writers","writers_ids","producers","cast","cast_ids","keywords","keywords_ids","vote_average","vote_count","poster_path","overview","release_date","title","original_title","actor_count","similar_films"],
+  streaming: ["watch_availability"],
   trakt: ["trakt_ratings","after_credits","during_credits","poster_colors","trakt_subgenres","trakt_related_films"],
   mdblist: ["mdblist","mdblist_ratings","parents_guide","awards_won","awards_nominated","reviews","formats","justwatch","release_dates_digital","release_dates_physical","rotten_tomatoes_tomatometer","rotten_tomatoes_popcornmeter","metacritic_metascore","metacritic_user_score","letterboxd","trakt","rogerebert"],
   omdb: ["imdbRating","imdbVotes","imdbID","imdb_id","omdb_directors","actors","rated","awards","metascore","boxOffice","omdb_poster","omdb_ratings"],
@@ -354,7 +355,7 @@ function renderFilmCard(m, filters = {}) {
 
     ["Hasılat", (() => { const raw = m.boxOffice && m.boxOffice !== "N/A" ? m.boxOffice : m.revenue; if (raw == null) return null; const n = Number(String(raw).replace(/[^0-9.]/g, "")); return Number.isFinite(n) && n > 0 ? new Intl.NumberFormat(uiLang === "ar" ? "ar-SA" : uiLang === "en" ? "en-US" : "tr-TR", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n) : raw; })()],
     ["Bütçe", m.budget > 0 ? new Intl.NumberFormat(uiLang === "ar" ? "ar-SA" : uiLang === "en" ? "en-US" : "tr-TR", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(m.budget) : null],
-    ["İzleme Platformları", (() => { const ps = Array.isArray(m.watch_providers) ? m.watch_providers : []; if (!ps.length) return null; return ps.map(x => { const name = esc(x.name || "Platform"); const url = x.link || ""; return url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${name}</a>` : name; }).join(", "); })(), true],
+    ["İzleme Platformları", (() => { const availability = Array.isArray(m.watch_availability?.items) ? m.watch_availability.items : []; const ps = m.watch_availability?.checked ? availability : (Array.isArray(m.watch_providers) ? m.watch_providers.map(x => ({ ...x, url: x.link, free: (x.types || []).some(type => type === "free" || type === "ads") })) : []); if (!ps.length) return null; const grouped = new Map(); for (const item of ps) { const key = `${String(item.name || "").toLowerCase()}|${String(item.country || "TR")}`; const previous = grouped.get(key); if (!previous || (!previous.free && item.free)) grouped.set(key, item); } return [...grouped.values()].map(x => { const name = `${esc(x.name || "Platform")}${x.free === true ? ` (${esc(tr("Ücretsiz"))})` : ""}${x.country && x.country !== "TR" ? ` · ${esc(localizedCountry(x.country))}` : ""}`; const url = x.url || x.link || ""; return url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${name}</a>` : name; }).join(", "); })(), true],
     ["Diğer izleme kaynakları", (() => { const rs = Array.isArray(m.streaming_custom_results) ? m.streaming_custom_results : []; if (!rs.length) return null; return rs.map(r => { const statusTitle = ({ not_matched: "AI doğrulaması: eşleşme bulunamadı", inconclusive: "Araştırma kesin sonuca ulaşmadı; bağlantıları elle kontrol edin", no_results: "Arama sonuçlarında kayıt bulunamadı", error: "Arama servisi hata verdi; bağlantıları elle kontrol edin" })[r.status] || "Doğrudan eşleşme bulunamadı"; return r.matched && r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.platform)}</a>` : `<span title="${esc(statusTitle)}">${esc(r.platform)} <a href="${esc(r.google_original)}" target="_blank" rel="noopener" aria-label="Orijinal adla Google'da ara" title="Orijinal ad + yıl + platform"><span aria-hidden="true">🔎</span></a> <a href="${esc(r.google_localized)}" target="_blank" rel="noopener" aria-label="Türkçe adla Google'da ara" title="Türkçe ad + yıl + platform"><span aria-hidden="true">🔎</span></a></span>`; }).join(", "); })(), true],
     ["Hikâye Dönemi", enumLabel("story_period", m.story_period)],
     ["Coğrafya", enumLabel("story_geography", m.story_geography)],
@@ -387,7 +388,7 @@ function renderFilmCard(m, filters = {}) {
     
     "Süre":"runtime", "Oyuncu sayısı":"actor_count", 
     
-    "Hasılat":"revenue", "Bütçe":"budget", "İzleme Platformları":"watch_providers",
+    "Hasılat":"revenue", "Bütçe":"budget", "İzleme Platformları":"watch_availability",
     "Diğer izleme kaynakları":"streaming_custom_results", "Hikâye Dönemi":"story_period", "Coğrafya":"story_geography",
     "Hikâye Yeri":"story_locations", "Çekim Yeri":"filming_locations", "Mevsim":"season", "Karakter Niteliği":"character_traits",
     "Anlatım Tarzı (Yapı)":"narrative_style", "Anlatım Temposu":"narrative_pace", "Yapım Kategorisi":"production_category",

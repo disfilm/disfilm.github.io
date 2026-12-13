@@ -314,6 +314,7 @@ function collectFilters() {
   const adultChoice = document.querySelector('input[name="adult_filter"]:checked')?.value;
   if (adultChoice === "true" || adultChoice === "false") filters.adult = adultChoice === "true";
   if (adultChoice != null) filters.adult = adultChoice === "true";
+  filters.freeStreamingOnly = document.getElementById("freeStreamingOnly")?.checked === true;
   const customPlatforms = (document.getElementById("streamingCustom")?.value || "").split(/[;,\n]/).map(x => x.trim()).filter(x => x.length >= 2);
   if (customPlatforms.length) {
     const uniquePlatforms = new Map();
@@ -461,14 +462,8 @@ function buildDiscoverParams(filters, page, poolMode = "auto") {
   if (filters.director?.include?.length) for (const c of filters.director.include) if (validId(c.id)) crewIds.push(c.id);
   if (filters.writers?.include?.length) for (const c of filters.writers.include) if (validId(c.id)) crewIds.push(c.id);
   if (crewIds.length) params.set("with_crew", crewIds.join("|"));
-  // Yalnızca TMDB provider ID'leri with_watch_providers'a gider; "custom:" ile
-  // başlayan özel platformlar backend'de enrichCustomStreaming ile kontrol edilir.
-  if (filters.watch_providers?.include?.length) {
-    const providerIds = filters.watch_providers.include
-      .map(x => String(x.id || ""))
-      .filter(id => /^\d+$/.test(id));
-    if (providerIds.length) params.set("with_watch_providers", providerIds.join("|"));
-  }
+  // İzleme platformu eşleşmesi artık sonuç havuzu oluştuktan sonra
+  // Streaming Availability → Watchmode → TMDB sırasıyla backend'de doğrulanır.
   if (filters.tmdbMin > 0) params.set("vote_average.gte", String(filters.tmdbMin / 10));
   if (filters.tmdbMax < 100) params.set("vote_average.lte", String(filters.tmdbMax / 10));
   if (filters.yearMin != null) params.set("primary_release_date.gte", `${filters.yearMin}-01-01`);

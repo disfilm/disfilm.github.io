@@ -554,6 +554,14 @@
     "Oyuncu sayısı":"Cast size", "Ödül kazanımları":"Awards won", "Ödül adaylıkları":"Award nominations", "Nitelikli değerlendirmeler":"Qualified reviews", "4K UHD / Dolby Vision / Dolby Atmos / Blu-ray":"4K UHD / Dolby Vision / Dolby Atmos / Blu-ray", "Dijital yayın tarihi":"Digital release date", "Fiziksel yayın tarihi":"Physical release date", "Ayrıntılı site puanları":"Detailed site ratings", "Parents Guide kaynakları":"Parents Guide sources", "OMDb Rotten Tomatoes":"OMDb Rotten Tomatoes", "Hasılat":"Revenue", "Bütçe":"Budget", "Yönetmen":"Director", "Senarist":"Writer", "Oyuncular":"Cast", "Yapımcı":"Producer", "Yapım Şirketleri":"Production Companies", "Yapım Ülkeleri":"Production Countries", "Tür":"Genre", "Alt Türler":"Subgenres", "Klişeler / Anlatı Motifleri":"Tropes / Narrative Motifs", "Temalar":"Themes", "Anahtar Kelimeler":"Keywords", "Yaş Sınırı":"Age Rating", "Ödüller":"Awards", "Metascore":"Metascore", "Diyalog Yoğunluğu":"Dialogue Density", "Mekân Sayısı":"Number of Locations", "Aile Rehberi":"Family Guide", "Özgün Eser":"Original Work",
     "Oyuncu":"Actor", "Yapımcı":"Producer", "Yapay Zekâ":"AI", "Altyazı":"Subtitles", "Diğer":"Other", "Alan → Kaynak Dökümü":"Field → Source Breakdown", "Kaynak Bilgileri":"Source Information", "Ortalama":"Average", "oy":"votes", "Not":"Note", "Tüm kullanıcıların puanları dahil edilir; isimler sadece puanını public yapanlar için gösterilir.":"All user ratings are included; names are shown only for users who make their ratings public.", "IMDb Parents Guide":"IMDb Parents Guide", "Common Sense Media":"Common Sense Media", "MDBList Community Votes":"MDBList Community Votes", "MDBList AI Estimates":"MDBList AI Estimates"
   };
+  Object.assign(DICT.en, {
+    "Tomatometer (en az oy)":"Tomatometer (min votes)",
+    "Popcornmeter (en az oy)":"Popcornmeter (min votes)",
+    "Metascore (en az inc.)":"Metascore (min reviews)",
+    "User Score (en az oy)":"User Score (min votes)",
+    "Ücretli kaynakları dahil etme":"Exclude paid sources",
+    "Ücretsiz":"Free"
+  });
   Object.assign(DICT.en, EXTRA_TRANSLATIONS);
   Object.assign(DICT.ar, {
     "Yapım Ülkeleri":"بلدان الإنتاج", "Yapım ülkeleri":"بلدان الإنتاج",
@@ -599,6 +607,14 @@
     "Arama raporu":"Search report", "📊 Arama Raporu":"📊 Search Report", "Arama ilerlemesi":"Search progress", "İlerleme":"Progress", "Aktif filtreler:":"Active filters:",
     "sayfa tarandı":"pages scanned", "Havuz A (keyword'lü):":"Pool A (with keywords):", "Havuz B (keyword'süz):":"Pool B (without keywords):", "aday görüldü":"candidates found", "aday yerel ön elemeden geçti":"candidates passed local pre-filtering", "film araştırma servisine gönderildi":"films sent to research", "film araştırma sonrası filtrelerden geçemedi":"films failed filters after research", "film eşleşti":"films matched", "Eşleşen film bulunamadı":"No matching films found",
     "Bulunan:":"Found:", "sayfa":"pages", "filtre geçti":"passed filters", "Yön:":"Dir:", "Sen:":"Writer:", "Oyn:":"Cast:", "Şir:":"Co:", "Tür:":"Genre:", "Kw:":"Kw:", "Ödül:":"Award:", "Aday:":"Nominee:", "Yaş:":"Rating:", "Dil:":"Language:", "Yetişkin: var":"Adult: yes", "Yetişkin: yok":"Adult: no", "Özel platform:":"Custom platform:", "hariç:":"excluded:", "alt sınır yok":"no lower limit", "üst sınır yok":"no upper limit", "Bilinmeyen veriler: dahil":"Unknown data: included", "Aile:":"Family:", "Mekân:":"Locations:", "Gündüz:":"Day:", "Dış:":"Exterior:", "Diyalog:":"Dialogue:"
+  });
+  Object.assign(DICT.ar, {
+    "Tomatometer (en az oy)":"Tomatometer (الحد الأدنى من الأصوات)",
+    "Popcornmeter (en az oy)":"Popcornmeter (الحد الأدنى من الأصوات)",
+    "Metascore (en az inc.)":"Metascore (الحد الأدنى من المراجعات)",
+    "User Score (en az oy)":"User Score (الحد الأدنى من الأصوات)",
+    "Ücretli kaynakları dahil etme":"استبعاد المصادر المدفوعة",
+    "Ücretsiz":"مجاني"
   });
   Object.assign(DICT.ar, {
     "Anahtar kelimelerde aramak için yazın...":"اكتب للبحث عن الكلمات المفتاحية...", "Anahtar kelimelerde aramak için yazın":"اكتب للبحث عن الكلمات المفتاحية",

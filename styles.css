@@ -1150,3 +1150,13 @@ body[data-language="ar"] .detail-row{direction:rtl}body[data-language="ar"] .det
   max-height:72%!important;
   max-width:21.6%!important;
 }
+
+
+/* Requested visual refinement: 2px gap and +20% marks in Metascore/User Score. */
+.score-card-meta-logo{gap:2px!important;}
+.score-card-meta-logo .score-card-metacritic-brand{height:86.4%!important;max-height:86.4%!important;max-width:25.92%!important;}
+.score-card-meta-logo .score-card-meta-source{height:84%!important;max-height:84%!important;max-width:calc(84% - 2px)!important;}
+
+/* Requested +20% source and analysis logos. */
+.source-logo-list img{width:1.26cm!important;height:1.26cm!important;}
+.streaming-api-attribution{margin:12px auto 0;max-width:900px;font-size:.68rem;line-height:1.45;color:var(--text-muted);text-align:center;}
