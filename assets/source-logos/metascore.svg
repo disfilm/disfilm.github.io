@@ -1,3 +1,3 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 105 16" width="105" height="16">
-  <text x="52.5" y="12.5" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-weight="400" font-size="11" letter-spacing="1.76" fill="#262626" textLength="101" lengthAdjust="spacingAndGlyphs">METASCORE</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 105 20" width="105" height="20">
+  <text x="52.5" y="12.5" transform="scale(1, 1.25)" text-anchor="middle" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-weight="400" font-size="11" letter-spacing="1.76" fill="#262626" textLength="101" lengthAdjust="spacingAndGlyphs">METASCORE</text>
 </svg>
