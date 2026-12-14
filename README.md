@@ -7,7 +7,7 @@ sdk: static
 pinned: false
 ---
 
-ref: hf
+REF: HF
 
 ## Merkezi frontend ayarları
 
