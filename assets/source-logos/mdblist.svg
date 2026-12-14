@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 358 120" width="358" height="120">
-  <rect width="358" height="120" rx="28" fill="#23272A"/>
-  <rect x="24" y="16" width="88" height="88" rx="20" fill="#4284CA"/>
-  <path d="M43 81V39h12l13 21.5L81 39h12v42H81V58.5L68 79.5l-13-21V81H43z" fill="#ffffff"/>
-  <text x="132" y="79" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="52" font-weight="700" letter-spacing="-0.5" fill="#ffffff">MDBList</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 358 120" width="358" height="120" fill="none"><rect x="24" y="16" width="88" height="88" rx="20" fill="#4284CA"/><path d="M43 81V39h12l13 21.5L81 39h12v42H81V58.5L68 79.5l-13-21V81H43z" fill="#ffffff"/><text x="132" y="79" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="52" font-weight="700" letter-spacing="-0.5" fill="#23272A">MDBList</text></svg>
