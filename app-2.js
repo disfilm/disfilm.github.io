@@ -618,6 +618,7 @@ function clearAllFilters() {
   const aiBox = document.getElementById("aiInstruction"); if (aiBox) aiBox.value = "";
   const aiCount = document.getElementById("aiInstructionCount"); if (aiCount) aiCount.textContent = "0/300";
   searchState.aiInstruction = "";
+  for (const id of ["dtddTopicFilter", "dtddSeverityFilter"]) { const el = document.getElementById(id); if (el) el.value = ""; } const dtddPresence = document.getElementById("dtddPresenceFilter"); if (dtddPresence) dtddPresence.value = "yes";
   const customPlatformEl = document.getElementById("streamingCustom"); if (customPlatformEl) customPlatformEl.value = ""; const freeStreamingEl = document.getElementById("freeStreamingOnly"); if (freeStreamingEl) freeStreamingEl.checked = false;
   document.querySelectorAll('input[name="adult_filter"]').forEach(r => { r.checked = false; r.dataset.wasChecked = ""; });
   const q = document.getElementById("searchQuery"); if (q) q.value = "";

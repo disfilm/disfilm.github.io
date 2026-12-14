@@ -10,7 +10,7 @@ function esc(s) { return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&
 function norm(s) { return String(s || "").trim().toLowerCase().replace(/İ/g, "i").replace(/I/g, "ı").replace(/Ş/g, "ş").replace(/Ğ/g, "ğ").replace(/Ü/g, "ü").replace(/Ö/g, "ö").replace(/Ç/g, "ç").replace(/Â/g, "a").replace(/Î/g, "i").replace(/Û/g, "u").replace(/\s+/g, " "); }
 function yearOf(m) { return Number(String(m.release_date || "").slice(0, 4)) || Number(m.year) || null; }
 function formatVotes(v) { if (v == null) return ""; const n = Number(String(v).replace(/[^\d]/g, "")); if (!n) return ""; return n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}B` : String(n); }
-function posterUrl(m, size = FILM_OPTIONS.media.posterImageSize) { const omdb = m.omdb_poster; if (omdb && /^https?:\/\//i.test(String(omdb))) return String(omdb); const kp = m.kinopoisk_info?.posterUrl; if (kp && /^https?:\/\//i.test(String(kp))) return String(kp); const fanart = m.fanart_images?.movieposter?.[0]?.url; if (fanart && /^https?:\/\//i.test(String(fanart))) return String(fanart); const p = m.original_poster_path || (m.poster_path === null ? "" : m.poster_path) || m.poster || ""; if (!p) return ""; if (p.startsWith("http")) return p; return `https://image.tmdb.org/t/p/${size}${p}`; }
+function posterUrl(m, size = FILM_OPTIONS.media.posterImageSize) { const omdb = m.omdb_poster; if (omdb && /^https?:\/\//i.test(String(omdb))) return String(omdb); const kp = m.kinopoisk_info?.posterUrl; if (kp && /^https?:\/\//i.test(String(kp))) return String(kp); const fanart = m.fanart_images?.movieposter?.[0]?.url; if (fanart && /^https?:\/\//i.test(String(fanart))) return String(fanart); const europeana = m.europeana_poster || m.europeana_info?.items?.find(item => item.reusable && item.image_url)?.image_url; if (europeana && /^https?:\/\//i.test(String(europeana))) return String(europeana); const p = m.original_poster_path || (m.poster_path === null ? "" : m.poster_path) || m.poster || ""; if (!p) return ""; if (p.startsWith("http")) return p; return `https://image.tmdb.org/t/p/${size}${p}`; }
 function googleUrl(title, year) { const q = `${title || ""} ${year || ""}`.trim(); return `https://www.google.com/search?q=${encodeURIComponent(q)}`; }
 function profileUrl(path, size = FILM_OPTIONS.media.profileImageSize) { if (!path) return ""; const p = String(path); if (p.startsWith("http")) return p; return `https://image.tmdb.org/t/p/${size}${p}`; }
 
@@ -226,6 +226,22 @@ function syncSexDetails() { document.querySelectorAll('[data-family-key="sex_nud
 // bırakmak yerine burada da oluştur; böylece boot sırasındaki başka bir hata
 // Aile Rehberi'ni boş bırakmaz. boot() içindeki çağrı güvenli yeniden çizimdir.
 try { renderFamilyGuide(); } catch (e) { console.error("[family-guide-init]", e); }
+async function loadDoesTheDogDieFilterCatalog() {
+  const host = document.getElementById("dtddFilterArea"); if (!host || host.dataset.loaded === "1") return;
+  host.dataset.loaded = "1";
+  try {
+    const response = await fetch(`${API_BASE}/doesthedogdie/topics`, { credentials: "include" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json(); const topics = Array.isArray(data.topics) ? data.topics : [];
+    const categories = new Map((data.categories || []).map(item => [String(item.id), item.name]));
+    const groups = new Map();
+    for (const topic of topics) { const category = categories.get(String(topic.topicCategoryId)) || "Diğer"; if (!groups.has(category)) groups.set(category, []); groups.get(category).push(topic); }
+    host.innerHTML = `<div class="family-item dtdd-filter-item"><p class="family-title">Detaylı ek filtreleme</p><small><a href="https://www.doesthedogdie.com" target="_blank" rel="noopener noreferrer">Powered by DoesTheDogDie.com</a></small><label class="dtdd-filter-label">Kategori / tetikleyici<select id="dtddTopicFilter"><option value="">Konu seçin</option>${[...groups].map(([name, items]) => `<optgroup label="${esc(name)}">${items.sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(item=>`<option value="${esc(item.id)}">${esc(item.name)}</option>`).join("")}</optgroup>`).join("")}</select></label><label class="dtdd-filter-label">Yanıt<select id="dtddPresenceFilter"><option value="yes">Var</option><option value="no">Yok</option><option value="any">Fark etmez</option></select></label><label class="dtdd-filter-label">Kaynağın kendi düzeyi<select id="dtddSeverityFilter"><option value="">Tüm düzeyler</option></select></label><p class="dtdd-filter-note">Düzey adları her tetikleyici için DoesTheDogDie tarafından belirlenir. Oy veya veri bulunmaması “yok” anlamına gelmez.</p></div>`;
+    const topicSelect = host.querySelector("#dtddTopicFilter"), severitySelect = host.querySelector("#dtddSeverityFilter");
+    topicSelect.addEventListener("change", () => { const topic = topics.find(item => String(item.id) === topicSelect.value); severitySelect.innerHTML = `<option value="">Tüm düzeyler</option>${(topic?.severityLevels || []).map(level => `<option value="${esc(level)}">${esc(level)}</option>`).join("")}`; });
+  } catch (error) { host.innerHTML = `<div class="family-item"><p class="family-title">Detaylı ek filtreleme</p><small>DoesTheDogDie konu kataloğu şu anda yüklenemedi.</small></div>`; console.warn("[dtdd-filter-catalog]", error); }
+}
+loadDoesTheDogDieFilterCatalog();
 
 function initLanguageOnlyCheckbox() {
   const root = document.querySelector('[data-ms][data-name="original_language"]');
@@ -309,6 +325,8 @@ function collectFilters() {
     }
   });
   if (Object.keys(family).length) filters.family_content = family;
+  const dtddTopic = document.getElementById("dtddTopicFilter")?.value || "";
+  if (dtddTopic) filters.doesthedogdie = { topicIds: [dtddTopic], presence: document.getElementById("dtddPresenceFilter")?.value || "yes", level: document.getElementById("dtddSeverityFilter")?.value || "" };
   // Yalnızca açıkça "true" veya "false" seçildiğinde filtre uygula.
   // Boş seçim "filtre yok" sayılır, yanlışlıkla tüm sonuçları filtrelemez.
   const adultChoice = document.querySelector('input[name="adult_filter"]:checked')?.value;
@@ -618,12 +636,13 @@ async function fetchStaticOptions() {
       const providerRes = await fetch(`${API_BASE}/streaming/providers?language=${encodeURIComponent(window.DISFILM_LANGUAGE || "tr")}`, { credentials: "include" });
       if (providerRes.ok) {
         const providerData = await providerRes.json();
-        STATIC_OPTIONS.watch_providers = [...(Array.isArray(providerData.providers) ? providerData.providers : []), { id: "other", label: "Diğer", source: "other" }];
+        STATIC_OPTIONS.watch_providers = [...(Array.isArray(providerData.providers) ? providerData.providers : []), { id: "internet_archive", label: "Internet Archive", source: "internet_archive" }, { id: "other", label: "Diğer", source: "other" }];
       } else throw new Error(`HTTP ${providerRes.status}`);
     } catch (e) {
       console.warn("streaming provider catalog:", e.message);
-      try { const providerRes = await fetch(`${API_BASE}/tmdb/watch/providers/movie?watch_region=TR&language=${window.DISFILM_TMDB_LOCALE || "tr-TR"}`, { credentials: "include" }); if (providerRes.ok) { const providerData = await providerRes.json(); STATIC_OPTIONS.watch_providers = [...(providerData.results || []).map(x => ({ id: x.provider_id, label: x.provider_name, source: "tmdb" })), { id: "other", label: "Diğer", source: "other" }]; } } catch (fallbackError) { console.warn("TMDB watch providers:", fallbackError.message); }
+      try { const providerRes = await fetch(`${API_BASE}/tmdb/watch/providers/movie?watch_region=TR&language=${window.DISFILM_TMDB_LOCALE || "tr-TR"}`, { credentials: "include" }); if (providerRes.ok) { const providerData = await providerRes.json(); STATIC_OPTIONS.watch_providers = [...(providerData.results || []).map(x => ({ id: x.provider_id, label: x.provider_name, source: "tmdb" })), { id: "internet_archive", label: "Internet Archive", source: "internet_archive" }, { id: "other", label: "Diğer", source: "other" }]; } } catch (fallbackError) { console.warn("TMDB watch providers:", fallbackError.message); }
     }
+    if (!(STATIC_OPTIONS.watch_providers || []).some(item => String(item.id) === "internet_archive")) STATIC_OPTIONS.watch_providers = [...(STATIC_OPTIONS.watch_providers || []), { id: "internet_archive", label: "Internet Archive", source: "internet_archive" }];
     if (!(STATIC_OPTIONS.watch_providers || []).some(item => String(item.id) === "other")) STATIC_OPTIONS.watch_providers = [...(STATIC_OPTIONS.watch_providers || []), { id: "other", label: "Diğer", source: "other" }];
     if (Array.isArray(STATIC_OPTIONS.award) && STATIC_OPTIONS.award.length) {
       STATIC_OPTIONS.award_nom = STATIC_OPTIONS.award.map(o => ({ ...o }));
