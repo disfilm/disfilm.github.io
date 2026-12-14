@@ -560,7 +560,17 @@
     "Metascore (en az inc.)":"Metascore (min reviews)",
     "User Score (en az oy)":"User Score (min votes)",
     "Ücretli kaynakları dahil etme":"Exclude paid sources",
-    "Ücretsiz":"Free"
+    "Ücretsiz":"Free",
+    "Kinopoisk bilgileri":"Kinopoisk information",
+    "Film eleştirmenleri":"Film critics",
+    "Olumlu eleştiri":"Positive reviews",
+    "Rus eleştirmenleri":"Russian critics",
+    "İnceleme sayısı":"Review count",
+    "Yaş sınırı":"Age limit",
+    "Yapım durumu":"Production status",
+    "Beklenti puanı":"Awaiting score",
+    "Slogan":"Tagline",
+    "Kinopoisk sayfası":"Kinopoisk page"
   });
   Object.assign(DICT.en, EXTRA_TRANSLATIONS);
   Object.assign(DICT.ar, {
@@ -614,7 +624,17 @@
     "Metascore (en az inc.)":"Metascore (الحد الأدنى من المراجعات)",
     "User Score (en az oy)":"User Score (الحد الأدنى من الأصوات)",
     "Ücretli kaynakları dahil etme":"استبعاد المصادر المدفوعة",
-    "Ücretsiz":"مجاني"
+    "Ücretsiz":"مجاني",
+    "Kinopoisk bilgileri":"معلومات كينوبويسك",
+    "Film eleştirmenleri":"نقاد الأفلام",
+    "Olumlu eleştiri":"المراجعات الإيجابية",
+    "Rus eleştirmenleri":"النقاد الروس",
+    "İnceleme sayısı":"عدد المراجعات",
+    "Yaş sınırı":"التصنيف العمري",
+    "Yapım durumu":"حالة الإنتاج",
+    "Beklenti puanı":"تقييم الترقب",
+    "Slogan":"الشعار",
+    "Kinopoisk sayfası":"صفحة كينوبويسك"
   });
   Object.assign(DICT.ar, {
     "Anahtar kelimelerde aramak için yazın...":"اكتب للبحث عن الكلمات المفتاحية...", "Anahtar kelimelerde aramak için yazın":"اكتب للبحث عن الكلمات المفتاحية",

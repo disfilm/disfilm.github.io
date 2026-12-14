@@ -55,10 +55,12 @@ function relatedFilmEntries(movie) {
     const year = item.year == null ? "" : String(item.year).slice(0, 4);
     const titleKey = title.toLocaleLowerCase("tr-TR");
     const prev = [...byKey.values()].find(x => x.title.toLocaleLowerCase("tr-TR") === titleKey && (!year || !x.year || x.year === year));
-    if (!prev) byKey.set(`${titleKey}::${year}`, { title, year, reason: item.reason || item.relation || item.description || "" });
+    if (!prev) byKey.set(`${titleKey}::${year}`, { title, year, reason: item.reason || item.relation || item.description || "", tmdb_id: item.tmdb_id || item.tmdbId || item.ids?.tmdb || null, imdb_id: item.imdb_id || item.imdbId || item.ids?.imdb || null });
     else {
       if (!prev.year && year) prev.year = year;
       if (!prev.reason && (item.reason || item.relation || item.description)) prev.reason = item.reason || item.relation || item.description;
+      if (!prev.tmdb_id) prev.tmdb_id = item.tmdb_id || item.tmdbId || item.ids?.tmdb || null;
+      if (!prev.imdb_id) prev.imdb_id = item.imdb_id || item.imdbId || item.ids?.imdb || null;
     }
   }
   return [...byKey.values()].slice(0, window.FILM_OPTIONS.ui.resultGalleryMaxImages);
@@ -67,7 +69,7 @@ function traktRelatedFilmEntries(movie) {
   const stored = movie?.trakt_related_films;
   const values = Array.isArray(stored) ? stored : (Array.isArray(stored?.items) ? stored.items : []);
   const seen = new Set();
-  return values.map(item => typeof item === "string" ? { title: item } : item)
+  return values.map(item => typeof item === "string" ? { title: item } : ({ ...item, tmdb_id: item?.tmdb_id || item?.ids?.tmdb || null, imdb_id: item?.imdb_id || item?.ids?.imdb || null }))
     .filter(item => item && item.title)
     .filter(item => {
       const key = `${String(item.title).toLocaleLowerCase("tr-TR")}::${item.year || ""}`;
@@ -78,7 +80,7 @@ function traktRelatedFilmEntries(movie) {
 function similarFilmEntries(movie) {
   const values = Array.isArray(movie?.similar_films) ? movie.similar_films : [];
   const seen = new Set();
-  return values.map(item => typeof item === "string" ? { title: item } : item)
+  return values.map(item => typeof item === "string" ? { title: item } : ({ ...item, tmdb_id: item?.tmdb_id || item?.id || item?.ids?.tmdb || null, imdb_id: item?.imdb_id || item?.ids?.imdb || null }))
     .filter(item => item && item.title)
     .filter(item => {
       const key = `${String(item.title).toLocaleLowerCase("tr-TR")}::${item.year || ""}`;
@@ -136,8 +138,11 @@ function formatFamilyContent(fc, adult) {
 const FIELD_SOURCE_MAP = {
   tmdb: ["genres","genres_ids","spoken_languages","spoken_languages_ids","original_language","production_countries","production_countries_ids","runtime","adult","budget","revenue","watch_providers","production_companies","production_companies_ids","original_poster_path","director","director_ids","writers","writers_ids","producers","cast","cast_ids","keywords","keywords_ids","vote_average","vote_count","poster_path","overview","release_date","title","original_title","actor_count","similar_films"],
   streaming: ["watch_availability"],
-  trakt: ["trakt_ratings","after_credits","during_credits","poster_colors","trakt_subgenres","trakt_related_films"],
-  mdblist: ["mdblist","mdblist_ratings","parents_guide","awards_won","awards_nominated","reviews","formats","justwatch","release_dates_digital","release_dates_physical","rotten_tomatoes_tomatometer","rotten_tomatoes_popcornmeter","metacritic_metascore","metacritic_user_score","letterboxd","trakt","rogerebert"],
+  fanart: ["fanart_images"],
+  kinopoisk: ["kinopoisk_info"],
+  tastedive: ["tastedive_similar_films"],
+  trakt: ["trakt","trakt_ratings","after_credits","during_credits","poster_colors","trakt_subgenres","trakt_related_films"],
+  mdblist: ["mdblist","mdblist_ratings","parents_guide","awards_won","awards_nominated","reviews","formats","justwatch","release_dates_digital","release_dates_physical","rotten_tomatoes_tomatometer","rotten_tomatoes_popcornmeter","metacritic_metascore","metacritic_user_score","letterboxd","rogerebert"],
   omdb: ["imdbRating","imdbVotes","imdbID","imdb_id","omdb_directors","actors","rated","awards","metascore","boxOffice","omdb_poster","omdb_ratings"],
   site: ["site_rating","site_rating_count"],
   wikidata: ["original_work","filming_locations","filming_countries","awards_ids","nominated_ids"],
@@ -219,6 +224,7 @@ function renderFilmCard(m, filters = {}) {
     topRows.push(`<span class="rating-badge-wrap imdb-rating-wrap"><span class="imdb-rating" style="display:inline-flex;align-items:center;gap:5px;padding:2px 6px;border-radius:4px;">${missingScore}${imdbVotesHtml}</span>${refreshIcon("imdb_rating_bundle", "IMDb puanı ve oy sayısı")}</span>`);
   }
   const ratingValue = key => {
+    if (key === "trakt" && m.trakt_ratings?.trakt?.value != null) return m.trakt_ratings.trakt;
     const mdblistValue = m.mdblist?.ratings?.[key];
     if (mdblistValue?.value != null || mdblistValue?.votes != null) return mdblistValue;
     const omdbValue = m.omdb_ratings?.[key];
@@ -236,7 +242,7 @@ function renderFilmCard(m, filters = {}) {
   const scoreTextOneDecimal = rating => rating?.value == null || !Number.isFinite(scoreNumber(rating)) ? "?" : scoreNumber(rating).toFixed(1);
   const ratingState = key => {
     const rating = ratingValue(key);
-    const sourceKnown = !!rating || m._field_sources?.[key] === "mdblist";
+    const sourceKnown = !!rating || m._field_sources?.[key] === "mdblist" || m._field_sources?.[key] === "trakt";
     const hasScore = !!rating && Number.isFinite(scoreNumber(rating));
     return { rating, stateClass: sourceKnown && !hasScore ? "rating-no-score" : (!sourceKnown ? "rating-not-fetched" : "") };
   };
@@ -355,7 +361,7 @@ function renderFilmCard(m, filters = {}) {
 
     ["Hasılat", (() => { const raw = m.boxOffice && m.boxOffice !== "N/A" ? m.boxOffice : m.revenue; if (raw == null) return null; const n = Number(String(raw).replace(/[^0-9.]/g, "")); return Number.isFinite(n) && n > 0 ? new Intl.NumberFormat(uiLang === "ar" ? "ar-SA" : uiLang === "en" ? "en-US" : "tr-TR", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n) : raw; })()],
     ["Bütçe", m.budget > 0 ? new Intl.NumberFormat(uiLang === "ar" ? "ar-SA" : uiLang === "en" ? "en-US" : "tr-TR", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(m.budget) : null],
-    ["İzleme Platformları", (() => { const availability = Array.isArray(m.watch_availability?.items) ? m.watch_availability.items : []; const ps = m.watch_availability?.checked ? availability : (Array.isArray(m.watch_providers) ? m.watch_providers.map(x => ({ ...x, url: x.link, free: (x.types || []).some(type => type === "free" || type === "ads") })) : []); if (!ps.length) return null; const grouped = new Map(); for (const item of ps) { const key = `${String(item.name || "").toLowerCase()}|${String(item.country || "TR")}`; const previous = grouped.get(key); if (!previous || (!previous.free && item.free)) grouped.set(key, item); } return [...grouped.values()].map(x => { const name = `${esc(x.name || "Platform")}${x.free === true ? ` (${esc(tr("Ücretsiz"))})` : ""}${x.country && x.country !== "TR" ? ` · ${esc(localizedCountry(x.country))}` : ""}`; const url = x.url || x.link || ""; return url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${name}</a>` : name; }).join(", "); })(), true],
+    ["İzleme Platformları", (() => { const availability = Array.isArray(m.watch_availability?.items) ? m.watch_availability.items : []; const ps = availability.length ? availability : (Array.isArray(m.watch_providers) ? m.watch_providers.map(x => ({ ...x, url: x.link, free: (x.types || []).some(type => type === "free" || type === "ads") })) : []); if (!ps.length) return null; const grouped = new Map(); for (const item of ps) { const key = `${String(item.name || "").toLowerCase()}|${String(item.country || "TR")}`; const previous = grouped.get(key); if (!previous || (!previous.free && item.free)) grouped.set(key, item); } const trLabel = value => window.disfilmTranslate ? window.disfilmTranslate(value) : value; const links = [...grouped.values()].map(x => { const name = `${esc(x.name || "Platform")}${x.free === true ? ` (${esc(trLabel("Ücretsiz"))})` : ""}${x.country && x.country !== "TR" ? ` · ${esc(localizedCountry(x.country))}` : ""}`; const url = x.url || x.link || ""; return url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${name}</a>` : name; }).join(", "); const usedSources = new Set(ps.flatMap(x => Array.isArray(x.sources) ? x.sources : [x.source]).filter(Boolean)); const credits = []; if (usedSources.has("streaming_availability")) credits.push(`<a href="https://www.movieofthenight.com/" target="_blank" rel="noopener noreferrer">Streaming Availability</a>`); if (usedSources.has("watchmode")) credits.push(`<a href="https://www.watchmode.com/" target="_blank" rel="noopener noreferrer">Watchmode</a>`); return `${links}${credits.length ? `<div class="streaming-source-attribution">Veri: ${credits.join(" · ")}</div>` : ""}`; })(), true],
     ["Diğer izleme kaynakları", (() => { const rs = Array.isArray(m.streaming_custom_results) ? m.streaming_custom_results : []; if (!rs.length) return null; return rs.map(r => { const statusTitle = ({ not_matched: "AI doğrulaması: eşleşme bulunamadı", inconclusive: "Araştırma kesin sonuca ulaşmadı; bağlantıları elle kontrol edin", no_results: "Arama sonuçlarında kayıt bulunamadı", error: "Arama servisi hata verdi; bağlantıları elle kontrol edin" })[r.status] || "Doğrudan eşleşme bulunamadı"; return r.matched && r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.platform)}</a>` : `<span title="${esc(statusTitle)}">${esc(r.platform)} <a href="${esc(r.google_original)}" target="_blank" rel="noopener" aria-label="Orijinal adla Google'da ara" title="Orijinal ad + yıl + platform"><span aria-hidden="true">🔎</span></a> <a href="${esc(r.google_localized)}" target="_blank" rel="noopener" aria-label="Türkçe adla Google'da ara" title="Türkçe ad + yıl + platform"><span aria-hidden="true">🔎</span></a></span>`; }).join(", "); })(), true],
     ["Hikâye Dönemi", enumLabel("story_period", m.story_period)],
     ["Coğrafya", enumLabel("story_geography", m.story_geography)],
@@ -370,7 +376,8 @@ function renderFilmCard(m, filters = {}) {
     ["Teknik Stil", enumLabel("technical_style", m.technical_style)],
     ["Ses", enumLabel("sound", m.sound)],
     ["Gerçeklik", enumLabel("reality", m.reality)],
-    ["Filmin diğer filmlerle ilgisi", (() => { const dims = enumLabel("story_dimensions", m.story_dimensions); const entries = relatedFilmEntries(m); const traktRelated = traktRelatedFilmEntries(m); const similar = similarFilmEntries(m); const makeLinks = list => list.map(r => { const reason = r.reason ? ` — ${esc(r.reason)}` : ""; return `<button type="button" class="related-film-link" data-related-title="${esc(r.title)}" data-related-year="${esc(r.year)}">${esc(r.title)}${r.year ? ` (${esc(r.year)})` : ""}</button>${reason}`; }).join(" · "); const links = makeLinks(entries); const traktLinks = makeLinks(traktRelated); const similarLinks = makeLinks(similar); return `${dims ? `<div class="relation-types">${esc(dims)}</div>` : ""}${links ? `<div class="detail-subheading">İlişkili filmler</div><div class="related-film-list">${links}</div>` : ""}${traktLinks ? `<div class="detail-subheading">İlgili ve benzer filmler (Trakt)</div><div class="related-film-list">${traktLinks}</div>` : ""}${similarLinks ? `<div class="detail-subheading">Benzer filmler</div><div class="related-film-list">${similarLinks}</div>` : ""}` || null; })(), true],
+    ["Kinopoisk bilgileri", (() => { const kp = m.kinopoisk_info; if (!kp || typeof kp !== "object") return null; const rows = []; const trLabel = value => window.disfilmTranslate ? window.disfilmTranslate(value) : value; if (kp.year != null) rows.push(`${esc(trLabel("Yıl"))}: ${esc(kp.year)}`); if (Number(kp.ratingKinopoisk) > 0 && Number(kp.ratingKinopoiskVoteCount) > 0) rows.push(`Kinopoisk: ${esc(kp.ratingKinopoisk)}${kp.ratingKinopoiskVoteCount != null ? ` (${esc(formatVotes(kp.ratingKinopoiskVoteCount))})` : ""}`); if (Number(kp.ratingImdb) > 0 && Number(kp.ratingImdbVoteCount) > 0) rows.push(`IMDb: ${esc(kp.ratingImdb)}${kp.ratingImdbVoteCount != null ? ` (${esc(formatVotes(kp.ratingImdbVoteCount))})` : ""}`); if (Number(kp.ratingFilmCritics) > 0 && Number(kp.ratingFilmCriticsVoteCount) > 0) rows.push(`${esc(trLabel("Film eleştirmenleri"))}: ${esc(kp.ratingFilmCritics)}${kp.ratingFilmCriticsVoteCount != null ? ` (${esc(formatVotes(kp.ratingFilmCriticsVoteCount))})` : ""}`); if (kp.ratingGoodReview != null && Number(kp.ratingGoodReviewVoteCount) > 0) rows.push(`${esc(trLabel("Olumlu eleştiri"))}: ${esc(kp.ratingGoodReview)}%${kp.ratingGoodReviewVoteCount != null ? ` (${esc(formatVotes(kp.ratingGoodReviewVoteCount))})` : ""}`); if (Number(kp.ratingRfCritics) > 0 && Number(kp.ratingRfCriticsVoteCount) > 0) rows.push(`${esc(trLabel("Rus eleştirmenleri"))}: ${esc(kp.ratingRfCritics)}${kp.ratingRfCriticsVoteCount != null ? ` (${esc(formatVotes(kp.ratingRfCriticsVoteCount))})` : ""}`); if (kp.reviewsCount != null) rows.push(`${esc(trLabel("İnceleme sayısı"))}: ${esc(formatVotes(kp.reviewsCount))}`); if (kp.ratingAgeLimits) rows.push(`${esc(trLabel("Yaş sınırı"))}: ${esc(kp.ratingAgeLimits)}`); if (kp.productionStatus) rows.push(`${esc(trLabel("Yapım durumu"))}: ${esc(kp.productionStatus)}`); if (Number(kp.ratingAwait) > 0 && Number(kp.ratingAwaitCount) > 0) rows.push(`${esc(trLabel("Beklenti puanı"))}: ${esc(kp.ratingAwait)}`); if (kp.ratingMpaa) rows.push(`MPAA: ${esc(kp.ratingMpaa)}`); if (kp.slogan) rows.push(`${esc(trLabel("Slogan"))}: ${esc(kp.slogan)}`); if (kp.webUrl) rows.push(`<a href="${esc(kp.webUrl)}" target="_blank" rel="noopener noreferrer">${esc(trLabel("Kinopoisk sayfası"))}</a>`); return rows.length ? rows.join(" · ") : null; })(), true],
+    ["Filmin diğer filmlerle ilgisi", (() => { const dims = enumLabel("story_dimensions", m.story_dimensions); const entries = relatedFilmEntries(m); const traktRelated = traktRelatedFilmEntries(m); const similar = similarFilmEntries(m); const makeLinks = list => list.map(r => { const reason = r.reason ? ` — ${esc(r.reason)}` : ""; return `<button type="button" class="related-film-link" data-related-title="${esc(r.title)}" data-related-year="${esc(r.year)}" data-related-tmdb="${esc(r.tmdb_id || "")}" data-related-imdb="${esc(r.imdb_id || "")}">${esc(r.title)}${r.year ? ` (${esc(r.year)})` : ""}</button>${reason}`; }).join(" · "); const links = makeLinks(entries); const traktLinks = makeLinks(traktRelated); const similarLinks = makeLinks(similar); const tasteDive = Array.isArray(m.tastedive_similar_films?.items) ? m.tastedive_similar_films.items : (Array.isArray(m.tastedive_similar_films) ? m.tastedive_similar_films : []); const tasteDiveLinks = makeLinks(tasteDive); return `${dims ? `<div class="relation-types">${esc(dims)}</div>` : ""}${links ? `<div class="detail-subheading">İlişkili filmler</div><div class="related-film-list">${links}</div>` : ""}${traktLinks ? `<div class="detail-subheading">İlgili ve benzer filmler (Trakt)</div><div class="related-film-list">${traktLinks}</div>` : ""}${similarLinks ? `<div class="detail-subheading">Benzer filmler (TMDB)</div><div class="related-film-list">${similarLinks}</div>` : ""}${tasteDiveLinks ? `<div class="detail-subheading">Benzer filmler (TasteDive)</div><div class="related-film-list">${tasteDiveLinks}</div>` : ""}` || null; })(), true],
     ["Renk Stili", enumLabel("color_style", m.color_style)],
     ["En-Boy Oranı", enumLabel("aspect_ratio", m.aspect_ratio)],
     ["Gece/Gündüz", m.day_ratio != null ? `${100 - m.day_ratio}% ${window.disfilmTranslate ? window.disfilmTranslate("Gece") : "gece"} / ${m.day_ratio}% ${window.disfilmTranslate ? window.disfilmTranslate("Gündüz") : "gündüz"}` : null],
@@ -397,7 +404,7 @@ function renderFilmCard(m, filters = {}) {
     "Gece/Gündüz":"day_ratio", "İç/Dış Mekân":"indoor_ratio", "Diyalog Yoğunluğu":"dialogue_density",
     "Mekân Sayısı":"location_count", "Aile Rehberi":"family_content", "Özgün Eser":"original_work"
   };
-  const detailHtml = detailRows.map(([label, value, isHtml]) => {
+  const detailHtml = detailRows.filter(([label, value]) => label !== "Kinopoisk bilgileri" || value != null).map(([label, value, isHtml]) => {
     const field = EMPTY_DETAIL_FIELDS[label];
     const missing = value == null || value === "";
     const refresh = field && !missing ? `<button type="button" class="rating-refresh field-refresh-label" data-field-refresh="${esc(field)}" title="${esc(label)} alanını yenile" aria-label="${esc(label)} alanını yenile">↻</button>` : "";
@@ -413,7 +420,7 @@ function renderFilmCard(m, filters = {}) {
   const gUrl = googleUrl(original, year);
   const csvBadge = m._csv_cache ? `<span class="list-badge" style="background:rgba(192,132,252,0.15);color:#c084fc;">CSV önbellek</span>` : "";
   const posterOnError = `this.onerror=null;this.src='${POSTER_PLACEHOLDER_SVG}';`;
-  return `<article class="film-card" data-movie-id="${esc(m.id)}" data-imdb-id="${esc(imdbIdForLink)}"><button type="button" class="film-refresh" data-refresh-id="${esc(m.id)}" title="Yenile" aria-label="Yenile"><span class="icon">⟳</span></button><div class="film-title-block"><h3 class="film-title"><a href="${esc(gUrl)}" target="_blank" rel="noopener">${esc(original)}</a></h3>${trTitle ? `<div class="film-title-tr">${esc(trTitle)}</div>` : ""}</div><div class="film-body"><div class="film-poster-wrap">${poster ? `<img class="film-poster" src="${esc(poster)}" alt="" loading="lazy" data-full-src="${esc(posterUrl(m, "w342"))}" data-poster="1" onerror="${posterOnError}">` : `<div class="film-poster" aria-hidden="true"></div>`}</div><div class="film-info"><div class="film-meta-line">${topRows.join("")}</div>${countriesRow}${listBadges || csvBadge ? `<div class="film-badges-row">${listBadges}${csvBadge}</div>` : ""}</div></div><div class="mdblist-rating-row rating-strip">${ratingStripHtml}</div><div class="film-bottom"><div class="film-actions"><button type="button" data-toggle="details" data-target="det-${esc(m.id)}">Daha fazla</button><button type="button" data-images-id="${esc(m.id)}" data-images-title="${esc(original)}" data-images-original="${esc(m.original_title || original)}" data-images-imdb="${esc(imdbIdForLink || "")}">Görseller</button><button type="button" class="source-btn" data-source-info="1" title="Kaynak bilgileri">ℹ️</button></div><div class="film-gallery" id="gal-${esc(m.id)}"></div><div class="film-details" id="det-${esc(m.id)}">${detailHtml}${overviewHtml}</div></div></article>`;
+  return `<article class="film-card" data-movie-id="${esc(m.id)}" data-imdb-id="${esc(imdbIdForLink)}"><button type="button" class="film-refresh" data-refresh-id="${esc(m.id)}" title="Yenile" aria-label="Yenile"><span class="icon">⟳</span></button><div class="film-title-block"><h3 class="film-title"><a href="${esc(gUrl)}" target="_blank" rel="noopener">${esc(original)}</a></h3>${trTitle ? `<div class="film-title-tr">${esc(trTitle)}</div>` : ""}</div><div class="film-body"><div class="film-poster-wrap">${poster ? `<img class="film-poster" src="${esc(poster)}" alt="" loading="lazy" data-full-src="${esc(posterUrl(m, "w342"))}" data-poster="1" onerror="${posterOnError}">` : `<div class="film-poster" aria-hidden="true"></div>`}</div><div class="film-info"><div class="film-meta-line">${topRows.join("")}</div>${countriesRow}${listBadges || csvBadge ? `<div class="film-badges-row">${listBadges}${csvBadge}</div>` : ""}</div></div><div class="mdblist-rating-row rating-strip">${ratingStripHtml}</div><div class="film-bottom"><div class="film-actions"><button type="button" data-toggle="details" data-target="det-${esc(m.id)}">Daha fazla</button><button type="button" data-images-id="${esc(m.id)}" data-images-title="${esc(original)}" data-images-original="${esc(m.original_title || original)}" data-images-imdb="${esc(imdbIdForLink || "")}" data-images-kp="${esc(m.kinopoisk_info?.kinopoiskId || "")}">Görseller</button><button type="button" class="source-btn" data-source-info="1" title="Kaynak bilgileri">ℹ️</button></div><div class="film-gallery" id="gal-${esc(m.id)}"></div><div class="film-details" id="det-${esc(m.id)}">${detailHtml}${overviewHtml}</div></div></article>`;
 }
 function renderFilmList(movies, container, filters = {}) {
   if (!movies.length) { container.innerHTML = `<p class="empty">Sonuç bulunamadı.</p>`; return; }
@@ -652,7 +659,7 @@ function bindFilmCardEvents(container) {
         const mdblistValue = updated.mdblist || {};
         const hasTargetValue = field.endsWith("_bundle") ? refreshFields.some(target => updated[target] != null)
           : ["rotten_tomatoes_tomatometer","rotten_tomatoes_popcornmeter","metacritic_metascore","metacritic_user_score","letterboxd","trakt","rogerebert"].includes(field)
-          ? mdblistValue.ratings?.[field] != null
+          ? (field === "trakt" ? updated.trakt_ratings?.trakt?.value != null : mdblistValue.ratings?.[field] != null)
           : field === "mdblist_ratings" ? Object.keys(mdblistValue.ratings || {}).length > 0
           : field === "parents_guide" || field === "reviews" || field === "formats" || field === "justwatch" || field.startsWith("release_dates_") || field.startsWith("awards_") ? mdblistValue[field] != null || (field === "release_dates_digital" && mdblistValue.release_dates?.digital != null) || (field === "release_dates_physical" && mdblistValue.release_dates?.physical != null)
           : updated[field] != null;
@@ -683,7 +690,9 @@ function bindFilmCardEvents(container) {
         };
         const ratingKeys = ["rotten_tomatoes_tomatometer","rotten_tomatoes_popcornmeter","metacritic_metascore","metacritic_user_score","letterboxd","trakt","rogerebert"];
         const mdblistDirectFields = ["mdblist_ratings","parents_guide","awards_won","awards_nominated","reviews","formats","justwatch","release_dates_digital","release_dates_physical"];
-        if (ratingKeys.includes(field) || field === "mdblist_ratings") {
+        if (field === "trakt" && updated.trakt_ratings?.trakt) {
+          merged.trakt_ratings = { ...(currentMovie.trakt_ratings || {}), ...updated.trakt_ratings, trakt: mergeIncoming(currentMovie.trakt_ratings?.trakt, updated.trakt_ratings.trakt) };
+        } else if (ratingKeys.includes(field) || field === "mdblist_ratings") {
           const freshRatings = updated.mdblist?.ratings || {};
           const oldRatings = currentMovie.mdblist?.ratings || {};
           const nextRatings = { ...oldRatings };
@@ -804,7 +813,7 @@ function bindFilmCardEvents(container) {
       // Normal Görseller alanı yalnızca filmin sahne/görsel kaynaklarını içerir.
       // Kişi portreleri isim bağlantılarından açılan ayrı birleşik lightbox grubundadır.
       gallery.innerHTML = "";
-      try { let images = ARTICLE_MOVIE.get(card)?._visual_images; if (!Array.isArray(images)) { const params = new URLSearchParams({ id: btn.dataset.imagesId, title: btn.dataset.imagesTitle || "", original_title: btn.dataset.imagesOriginal || "", imdb_id: btn.dataset.imagesImdb || "" }); if (btn.dataset.imagesRefresh === "1") params.set("refresh", "1"); const res = await fetch(`${API_BASE}/images?${params.toString()}`, { credentials: "include" }); if (!res.ok) throw new Error(`Görseller: ${res.status}`); const data = await res.json(); images = Array.isArray(data.images) ? data.images : []; const current = ARTICLE_MOVIE.get(card); if (current && images.length) { current._visual_images = images; current._visual_analysis_status = data.analysisStatus || "pending"; ARTICLE_MOVIE.set(card, current); } } images = images.slice(0, window.FILM_OPTIONS.ui.resultGalleryMaxImages); if (images.length) gallery.insertAdjacentHTML("afterbegin", `<div class="film-image-gallery">${images.map(img => { const thumb = `${API_BASE}${img.thumbnailPath || `/image/thumbnail?src=${encodeURIComponent(img.url)}`}`; const sourceKey = String(img.source || "").toLowerCase(); const sourceLabels = { crawlora: ["Cl", "Crawlora"], tmdb: ["Tm", "TMDB"], commons: ["Cm", "Wikimedia Commons"], wikidata: ["Wd", "Wikidata"] }; const sourceInfo = sourceLabels[sourceKey] || ["?", "Bilinmeyen kaynak"]; const sourceLabel = sourceInfo[0]; return `<div class="gallery-item"><img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="${esc(img.title || "")}" title="${esc(img.title || sourceInfo[1])}" loading="lazy" data-source="${esc(img.source || "")}" data-thumb-url="${esc(thumb)}"><span class="gallery-source" title="${esc(sourceInfo[1])}">${sourceLabel}</span></div>`; }).join("")}</div>`);
+      try { let images = ARTICLE_MOVIE.get(card)?._visual_images; if (!Array.isArray(images)) { const params = new URLSearchParams({ id: btn.dataset.imagesId, title: btn.dataset.imagesTitle || "", original_title: btn.dataset.imagesOriginal || "", imdb_id: btn.dataset.imagesImdb || "", kinopoisk_id: btn.dataset.imagesKp || "" }); if (btn.dataset.imagesRefresh === "1") params.set("refresh", "1"); const res = await fetch(`${API_BASE}/images?${params.toString()}`, { credentials: "include" }); if (!res.ok) throw new Error(`Görseller: ${res.status}`); const data = await res.json(); images = [...(Array.isArray(data.images) ? data.images : []), ...(Array.isArray(data.artworkImages) ? data.artworkImages : [])].slice(0,20); const current = ARTICLE_MOVIE.get(card); if (current && images.length) { current._visual_images = images; current._visual_analysis_status = data.analysisStatus || "pending"; ARTICLE_MOVIE.set(card, current); } } images = images.slice(0, window.FILM_OPTIONS.ui.resultGalleryMaxImages); if (images.length) gallery.insertAdjacentHTML("afterbegin", `<div class="film-image-gallery">${images.map(img => { const thumb = `${API_BASE}${img.thumbnailPath || `/image/thumbnail?src=${encodeURIComponent(img.url)}`}`; const sourceKey = String(img.source || "").toLowerCase(); const sourceLabels = { crawlora: ["Cl", "Crawlora"], tmdb: ["Tm", "TMDB"], commons: ["Cm", "Wikimedia Commons"], wikidata: ["Wd", "Wikidata"], kinopoisk: ["Kp", "Kinopoisk"], fanart: ["Fa", "Fanart.tv"] }; const sourceInfo = sourceLabels[sourceKey] || ["?", "Bilinmeyen kaynak"]; const sourceLabel = sourceInfo[0]; return `<div class="gallery-item"><img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="${esc(img.title || "")}" title="${esc(img.title || sourceInfo[1])}" loading="lazy" data-source="${esc(img.source || "")}" data-thumb-url="${esc(thumb)}"><span class="gallery-source" title="${esc(sourceInfo[1])}">${sourceLabel}</span></div>`; }).join("")}</div>`);
       const thumbnailResults = await Promise.all([...gallery.querySelectorAll("img[data-thumb-url]")].map(async image => {
         try {
           const response = await fetch(image.dataset.thumbUrl, { credentials: "include", cache: "no-store" });
@@ -999,11 +1008,22 @@ if (typeof document !== "undefined" && !window.__relatedFilmModalBound) {
     modal.style.display = "flex"; modal.querySelector(".related-film-content").innerHTML = `<p>${esc(title)} aranıyor…</p>`;
     modal.querySelector(".modal-close").onclick = () => { modal.style.display = "none"; };
     try {
+      const tmdbId = btn.dataset.relatedTmdb || "";
+      const imdbId = btn.dataset.relatedImdb || "";
       const q = encodeURIComponent(`${title} ${year}`.trim());
-      const res = await fetch(`${API_BASE}/tmdb/search/movie?query=${q}&language=${window.DISFILM_TMDB_LOCALE || "tr-TR"}`, { credentials: "include" });
+      const language = window.DISFILM_TMDB_LOCALE || "tr-TR";
+      const requestUrl = tmdbId ? `${API_BASE}/tmdb/movie/${encodeURIComponent(tmdbId)}?language=${language}&append_to_response=external_ids` : (imdbId ? `${API_BASE}/tmdb/find/${encodeURIComponent(imdbId)}?external_source=imdb_id&language=${language}` : `${API_BASE}/tmdb/search/movie?query=${q}&language=${language}`);
+      let res = await fetch(requestUrl, { credentials: "include" });
       if (!res.ok) throw new Error(`TMDB HTTP ${res.status}`);
-      const data = await res.json(); const found = (data.results || []).find(x => !year || String(x.release_date || "").startsWith(year)) || data.results?.[0];
+      let data = await res.json();
+      const normalizeTitle = value => String(value || "").normalize("NFKC").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+      let found = tmdbId ? data : (imdbId ? data.movie_results?.[0] : ((data.results || []).find(x => (!year || String(x.release_date || "").startsWith(year)) && [x.title, x.original_title].some(name => normalizeTitle(name) === normalizeTitle(title))) || (data.results || []).find(x => !year || String(x.release_date || "").startsWith(year)) || data.results?.[0]));
+      if (!found && imdbId) { res = await fetch(`${API_BASE}/tmdb/search/movie?query=${q}&language=${language}`, { credentials: "include" }); if (res.ok) { data = await res.json(); found = data.results?.[0]; } }
       if (!found) throw new Error("Film bulunamadı");
+      if (!tmdbId && found.id) { const detailRes = await fetch(`${API_BASE}/tmdb/movie/${encodeURIComponent(found.id)}?language=${language}&append_to_response=external_ids`, { credentials: "include" }); if (detailRes.ok) found = await detailRes.json(); }
+      let resolvedImdb = imdbId || found.external_ids?.imdb_id || found.imdb_id || "";
+      if (!resolvedImdb && found.id) { try { const idsRes = await fetch(`${API_BASE}/tmdb/movie/${encodeURIComponent(found.id)}/external_ids`, { credentials: "include" }); if (idsRes.ok) resolvedImdb = (await idsRes.json())?.imdb_id || ""; } catch {} }
+      if (resolvedImdb) { found.imdb_id = resolvedImdb; found.imdbID = resolvedImdb; }
       const content = modal.querySelector(".related-film-content");
       content.innerHTML = typeof renderFilmCard === "function" ? renderFilmCard(found, window.__lastFilters || {}) : `<p>${esc(found.title || title)}</p>`;
       const relatedCard = content.querySelector(".film-card");

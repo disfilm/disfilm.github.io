@@ -599,7 +599,7 @@ async function loadNextPage(signal) {
 }
 function clearAllFilters() {
   searchAbort?.abort(); searchAbort = null;
-  document.querySelectorAll("[data-ms]").forEach(root => { const st = MS_STATE.get(root); if (st) { st.selected.clear(); st.freeText = []; } const chips = root.querySelector(".ms-chips"); if (chips) chips.innerHTML = ""; const opts = root.querySelector(".ms-options"); if (opts) opts.innerHTML = ""; const sel = root.querySelector(".ms-select-all"); if (sel) { sel.dataset.state = ""; sel.textContent = "Tümünü seç"; } const conf = root.querySelector(".ms-conflict"); if (conf) conf.checked = false; const langOnly = root.querySelector(".ms-lang-only"); if (langOnly) langOnly.checked = false; const panel = root.querySelector(".ms-panel"); if (panel) panel.classList.remove("open"); const arrow = root.querySelector(".ms-arrow"); if (arrow) { arrow.classList.remove("open"); arrow.setAttribute("aria-expanded", "false"); } const inp = root.querySelector(".ms-input"); if (inp) inp.value = ""; });
+  document.querySelectorAll("[data-ms]").forEach(root => { const st = MS_STATE.get(root); if (st) { st.selected.clear(); st.freeText = []; } const chips = root.querySelector(".ms-chips"); if (chips) chips.innerHTML = ""; const opts = root.querySelector(".ms-options"); if (opts) opts.innerHTML = ""; const sel = root.querySelector(".ms-select-all"); if (sel) { sel.dataset.state = ""; sel.textContent = "Tümünü seç"; } const conf = root.querySelector(".ms-conflict"); if (conf) conf.checked = root.dataset.name === "watch_providers"; const langOnly = root.querySelector(".ms-lang-only"); if (langOnly) langOnly.checked = false; const panel = root.querySelector(".ms-panel"); if (panel) panel.classList.remove("open"); const arrow = root.querySelector(".ms-arrow"); if (arrow) { arrow.classList.remove("open"); arrow.setAttribute("aria-expanded", "false"); } const inp = root.querySelector(".ms-input"); if (inp) inp.value = ""; });
   for (const id of ["imdbMin","tmdbMin","tmdbVotesMin","imdbVotesMin"]) { const el = document.getElementById(id); if (el) el.value = "0"; }
   const imdbMaxEl = document.getElementById("imdbMax"); if (imdbMaxEl) imdbMaxEl.value = "10"; const tmdbMaxEl = document.getElementById("tmdbMax"); if (tmdbMaxEl) tmdbMaxEl.value = "100";
   const ivEl = document.getElementById("imdbVotesMin"); if (ivEl) ivEl.value = "";
@@ -618,7 +618,7 @@ function clearAllFilters() {
   const aiBox = document.getElementById("aiInstruction"); if (aiBox) aiBox.value = "";
   const aiCount = document.getElementById("aiInstructionCount"); if (aiCount) aiCount.textContent = "0/300";
   searchState.aiInstruction = "";
-  const customPlatformEl = document.getElementById("streamingCustom"); if (customPlatformEl) customPlatformEl.value = "";
+  const customPlatformEl = document.getElementById("streamingCustom"); if (customPlatformEl) customPlatformEl.value = ""; const freeStreamingEl = document.getElementById("freeStreamingOnly"); if (freeStreamingEl) freeStreamingEl.checked = false;
   document.querySelectorAll('input[name="adult_filter"]').forEach(r => { r.checked = false; r.dataset.wasChecked = ""; });
   const q = document.getElementById("searchQuery"); if (q) q.value = "";
   const r = document.getElementById("results"); if (r) r.innerHTML = "";

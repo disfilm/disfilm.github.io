@@ -10,7 +10,7 @@ function esc(s) { return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&
 function norm(s) { return String(s || "").trim().toLowerCase().replace(/İ/g, "i").replace(/I/g, "ı").replace(/Ş/g, "ş").replace(/Ğ/g, "ğ").replace(/Ü/g, "ü").replace(/Ö/g, "ö").replace(/Ç/g, "ç").replace(/Â/g, "a").replace(/Î/g, "i").replace(/Û/g, "u").replace(/\s+/g, " "); }
 function yearOf(m) { return Number(String(m.release_date || "").slice(0, 4)) || Number(m.year) || null; }
 function formatVotes(v) { if (v == null) return ""; const n = Number(String(v).replace(/[^\d]/g, "")); if (!n) return ""; return n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}B` : String(n); }
-function posterUrl(m, size = FILM_OPTIONS.media.posterImageSize) { const omdb = m.omdb_poster; if (omdb && /^https?:\/\//i.test(String(omdb))) return String(omdb); const p = m.original_poster_path || (m.poster_path === null ? "" : m.poster_path) || m.poster || ""; if (!p) return ""; if (p.startsWith("http")) return p; return `https://image.tmdb.org/t/p/${size}${p}`; }
+function posterUrl(m, size = FILM_OPTIONS.media.posterImageSize) { const omdb = m.omdb_poster; if (omdb && /^https?:\/\//i.test(String(omdb))) return String(omdb); const kp = m.kinopoisk_info?.posterUrl; if (kp && /^https?:\/\//i.test(String(kp))) return String(kp); const fanart = m.fanart_images?.movieposter?.[0]?.url; if (fanart && /^https?:\/\//i.test(String(fanart))) return String(fanart); const p = m.original_poster_path || (m.poster_path === null ? "" : m.poster_path) || m.poster || ""; if (!p) return ""; if (p.startsWith("http")) return p; return `https://image.tmdb.org/t/p/${size}${p}`; }
 function googleUrl(title, year) { const q = `${title || ""} ${year || ""}`.trim(); return `https://www.google.com/search?q=${encodeURIComponent(q)}`; }
 function profileUrl(path, size = FILM_OPTIONS.media.profileImageSize) { if (!path) return ""; const p = String(path); if (p.startsWith("http")) return p; return `https://image.tmdb.org/t/p/${size}${p}`; }
 
@@ -315,6 +315,8 @@ function collectFilters() {
   if (adultChoice === "true" || adultChoice === "false") filters.adult = adultChoice === "true";
   if (adultChoice != null) filters.adult = adultChoice === "true";
   filters.freeStreamingOnly = document.getElementById("freeStreamingOnly")?.checked === true;
+  const selectedOther = [...(filters.watch_providers?.include || []), ...(filters.watch_providers?.exclude || [])].some(item => String(item.id) === "other");
+  if (selectedOther) filters.watchProviderCatalog = (STATIC_OPTIONS.watch_providers || []).filter(item => String(item.id) !== "other").map(item => item.label || item.name).filter(Boolean);
   const customPlatforms = (document.getElementById("streamingCustom")?.value || "").split(/[;,\n]/).map(x => x.trim()).filter(x => x.length >= 2);
   if (customPlatforms.length) {
     const uniquePlatforms = new Map();
@@ -613,12 +615,16 @@ async function fetchStaticOptions() {
       STATIC_OPTIONS[field] = list;
     }
     try {
-      const providerRes = await fetch(`${API_BASE}/tmdb/watch/providers/movie?watch_region=TR&language=${window.DISFILM_TMDB_LOCALE || "tr-TR"}`, { credentials: "include" });
+      const providerRes = await fetch(`${API_BASE}/streaming/providers?language=${encodeURIComponent(window.DISFILM_LANGUAGE || "tr")}`, { credentials: "include" });
       if (providerRes.ok) {
         const providerData = await providerRes.json();
-        STATIC_OPTIONS.watch_providers = (providerData.results || []).map(x => ({ id: x.provider_id, label: x.provider_name }));
-      }
-    } catch (e) { console.warn("watch providers:", e.message); }
+        STATIC_OPTIONS.watch_providers = [...(Array.isArray(providerData.providers) ? providerData.providers : []), { id: "other", label: "Diğer", source: "other" }];
+      } else throw new Error(`HTTP ${providerRes.status}`);
+    } catch (e) {
+      console.warn("streaming provider catalog:", e.message);
+      try { const providerRes = await fetch(`${API_BASE}/tmdb/watch/providers/movie?watch_region=TR&language=${window.DISFILM_TMDB_LOCALE || "tr-TR"}`, { credentials: "include" }); if (providerRes.ok) { const providerData = await providerRes.json(); STATIC_OPTIONS.watch_providers = [...(providerData.results || []).map(x => ({ id: x.provider_id, label: x.provider_name, source: "tmdb" })), { id: "other", label: "Diğer", source: "other" }]; } } catch (fallbackError) { console.warn("TMDB watch providers:", fallbackError.message); }
+    }
+    if (!(STATIC_OPTIONS.watch_providers || []).some(item => String(item.id) === "other")) STATIC_OPTIONS.watch_providers = [...(STATIC_OPTIONS.watch_providers || []), { id: "other", label: "Diğer", source: "other" }];
     if (Array.isArray(STATIC_OPTIONS.award) && STATIC_OPTIONS.award.length) {
       STATIC_OPTIONS.award_nom = STATIC_OPTIONS.award.map(o => ({ ...o }));
     }

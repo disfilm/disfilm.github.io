@@ -1160,3 +1160,16 @@ body[data-language="ar"] .detail-row{direction:rtl}body[data-language="ar"] .det
 /* Requested +20% source and analysis logos. */
 .source-logo-list img{width:1.26cm!important;height:1.26cm!important;}
 .streaming-api-attribution{margin:12px auto 0;max-width:900px;font-size:.68rem;line-height:1.45;color:var(--text-muted);text-align:center;}
+
+/* DISFILM package 3: streaming filter alignment and compact logo refinements */
+.ms[data-name="watch_providers"] .ms-extra{display:flex;flex-direction:column;align-items:flex-start;gap:4px;}
+.ms[data-name="watch_providers"] .ms-extra label{display:flex;align-items:center;justify-content:flex-start;text-align:left;width:100%;margin:0;}
+.ms[data-name="watch_providers"] .streaming-free-only{margin-top:3px!important;padding-top:0!important;justify-content:flex-start!important;text-align:left!important;}
+.score-card-refresh{left:calc(clamp(4px,1.1vw,7px) - .5px)!important;bottom:calc(clamp(4px,1.1vw,7px) - .5px)!important;}
+.score-card-meta-logo .score-card-metacritic-brand{transform:translateY(.5px)!important;}
+.score-card-meta-logo .score-card-meta-source{height:79.8%!important;max-height:79.8%!important;max-width:calc(79.8% - 2px)!important;}
+.score-card-lb .score-card-logo img{transform:translateY(-.5px)!important;}
+.source-logo-list img{width:1.26cm!important;height:1.26cm!important;}
+
+.streaming-source-attribution{margin-top:3px;font-size:.68rem;opacity:.78;}
+@media(max-width:640px){.ms[data-name="watch_providers"]{margin-bottom:64px!important;}}
