@@ -888,6 +888,7 @@
     if (selector) selector.value = currentLanguage;
     translateTree(document.body, currentLanguage);
     window.DISFILM_LANGUAGE = currentLanguage;
+    window.dispatchEvent(new Event("disfilm:languagechange"));
     window.DISFILM_TMDB_LOCALE = LANGUAGES.find(item => item.value === currentLanguage)?.tmdbLocale || "tr-TR";
     const description = document.querySelector('meta[name="description"]');
     if (description) description.content = currentLanguage === "ar"

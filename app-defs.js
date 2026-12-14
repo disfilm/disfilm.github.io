@@ -226,6 +226,20 @@ function syncSexDetails() { document.querySelectorAll('[data-family-key="sex_nud
 // bırakmak yerine burada da oluştur; böylece boot sırasındaki başka bir hata
 // Aile Rehberi'ni boş bırakmaz. boot() içindeki çağrı güvenli yeniden çizimdir.
 try { renderFamilyGuide(); } catch (e) { console.error("[family-guide-init]", e); }
+const DTDD_LABELS = {
+  tr: {
+    "other":"Diğer", "animals":"Hayvanlar", "animal abuse":"Hayvan istismarı", "death":"Ölüm", "violence":"Şiddet", "sexual content":"Cinsel içerik", "sex & nudity":"Cinsellik ve çıplaklık", "substance use":"Madde kullanımı", "mental health":"Ruh sağlığı", "medical":"Tıbbi içerik", "scary scenes":"Korkutucu sahneler", "language":"Dil ve küfür", "discrimination":"Ayrımcılık", "child abuse":"Çocuk istismarı", "animal death":"Hayvan ölümü", "dog death":"Köpek ölümü", "cat death":"Kedi ölümü", "vomit":"Kusma", "blood":"Kan", "gore":"Yoğun şiddet ve kan", "suicide":"İntihar", "self harm":"Kendine zarar verme", "sexual assault":"Cinsel saldırı", "rape":"Tecavüz", "nudity":"Çıplaklık", "profanity":"Küfür", "alcohol":"Alkol", "drugs":"Uyuşturucu", "smoking":"Sigara kullanımı", "mild":"Hafif", "moderate":"Orta", "severe":"Ağır", "graphic":"Açık/grafik anlatım", "implied":"İma ediliyor", "mentioned":"Söz ediliyor", "depicted":"Gösteriliyor", "excessive":"Aşırı", "yes":"Var", "no":"Yok", "any":"Fark etmez"
+  },
+  ar: {
+    "other":"أخرى", "animals":"الحيوانات", "animal abuse":"إساءة معاملة الحيوانات", "death":"الموت", "violence":"العنف", "sexual content":"محتوى جنسي", "sex & nudity":"الجنس والعري", "substance use":"تعاطي المواد", "mental health":"الصحة النفسية", "medical":"محتوى طبي", "scary scenes":"مشاهد مخيفة", "language":"الألفاظ النابية", "discrimination":"التمييز", "child abuse":"إساءة معاملة الأطفال", "animal death":"موت الحيوانات", "dog death":"موت الكلاب", "cat death":"موت القطط", "vomit":"القيء", "blood":"الدم", "gore":"العنف الدموي", "suicide":"الانتحار", "self harm":"إيذاء النفس", "sexual assault":"الاعتداء الجنسي", "rape":"الاغتصاب", "nudity":"العري", "profanity":"الألفاظ البذيئة", "alcohol":"الكحول", "drugs":"المخدرات", "smoking":"التدخين", "mild":"خفيف", "moderate":"متوسط", "severe":"شديد", "graphic":"تصوير صريح", "implied":"ضمني", "mentioned":"مذكور", "depicted":"معروض", "excessive":"مفرط", "yes":"نعم", "no":"لا", "any":"لا يهم"
+  }
+};
+function dtddLocalizedLabel(value, lang) {
+  const source = String(value ?? "");
+  if (lang === "tr") return DTDD_LABELS.tr[source.trim().toLowerCase()] || source;
+  if (lang === "ar") return DTDD_LABELS.ar[source.trim().toLowerCase()] || source;
+  return source;
+}
 async function loadDoesTheDogDieFilterCatalog() {
   const host = document.getElementById("dtddFilterArea"); if (!host || host.dataset.loaded === "1") return;
   host.dataset.loaded = "1";
@@ -234,14 +248,22 @@ async function loadDoesTheDogDieFilterCatalog() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json(); const topics = Array.isArray(data.topics) ? data.topics : [];
     const categories = new Map((data.categories || []).map(item => [String(item.id), item.name]));
+    const lang = window.DISFILM_LANGUAGE || document.documentElement.lang || "tr";
+    const label = value => dtddLocalizedLabel(value, lang);
     const groups = new Map();
-    for (const topic of topics) { const category = categories.get(String(topic.topicCategoryId)) || "Diğer"; if (!groups.has(category)) groups.set(category, []); groups.get(category).push(topic); }
-    host.innerHTML = `<div class="family-item dtdd-filter-item"><p class="family-title">Detaylı ek filtreleme</p><small><a href="https://www.doesthedogdie.com" target="_blank" rel="noopener noreferrer">Powered by DoesTheDogDie.com</a></small><label class="dtdd-filter-label">Kategori / tetikleyici<select id="dtddTopicFilter"><option value="">Konu seçin</option>${[...groups].map(([name, items]) => `<optgroup label="${esc(name)}">${items.sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(item=>`<option value="${esc(item.id)}">${esc(item.name)}</option>`).join("")}</optgroup>`).join("")}</select></label><label class="dtdd-filter-label">Yanıt<select id="dtddPresenceFilter"><option value="yes">Var</option><option value="no">Yok</option><option value="any">Fark etmez</option></select></label><label class="dtdd-filter-label">Kaynağın kendi düzeyi<select id="dtddSeverityFilter"><option value="">Tüm düzeyler</option></select></label><p class="dtdd-filter-note">Düzey adları her tetikleyici için DoesTheDogDie tarafından belirlenir. Oy veya veri bulunmaması “yok” anlamına gelmez.</p></div>`;
+    for (const topic of topics) { const category = categories.get(String(topic.topicCategoryId)) || "Other"; if (!groups.has(category)) groups.set(category, []); groups.get(category).push(topic); }
+    const ui = lang === "ar"
+      ? { heading:"تصفية إضافية مفصلة", topic:"الفئة / المحفّز", choose:"اختر موضوعًا", answer:"الإجابة", levels:"مستويات المصدر", all:"كل المستويات", yes:"نعم", no:"لا", any:"لا يهم", note:"تحدد DoesTheDogDie مستوياتها الخاصة بكل محفّز. عدم وجود أصوات أو بيانات لا يعني عدم وجود المحتوى." }
+      : lang === "tr"
+        ? { heading:"Detaylı ek filtreleme", topic:"Kategori / tetikleyici", choose:"Konu seçin", answer:"Yanıt", levels:"Kaynağın kendi düzeyi", all:"Tüm düzeyler", yes:"Var", no:"Yok", any:"Fark etmez", note:"Düzey adları her tetikleyici için DoesTheDogDie tarafından belirlenir. Oy veya veri bulunmaması “yok” anlamına gelmez." }
+        : { heading:"Detailed additional filtering", topic:"Category / trigger", choose:"Choose a topic", answer:"Answer", levels:"Source severity", all:"All levels", yes:"Yes", no:"No", any:"Any", note:"DoesTheDogDie defines its own levels for each trigger. Missing votes or data do not mean the content is absent." };
+    host.innerHTML = `<div class="family-item dtdd-filter-item"><p class="family-title">${ui.heading}</p><label class="dtdd-filter-label">${ui.topic}<select id="dtddTopicFilter"><option value="">${ui.choose}</option>${[...groups].map(([name, items]) => `<optgroup label="${esc(label(name))}">${items.sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(item=>`<option value="${esc(item.id)}">${esc(label(item.name))}</option>`).join("")}</optgroup>`).join("")}</select></label><label class="dtdd-filter-label">${ui.answer}<select id="dtddPresenceFilter"><option value="yes">${ui.yes}</option><option value="no">${ui.no}</option><option value="any">${ui.any}</option></select></label><label class="dtdd-filter-label">${ui.levels}<select id="dtddSeverityFilter"><option value="">${ui.all}</option></select></label><p class="dtdd-filter-note">${ui.note}</p></div>`;
     const topicSelect = host.querySelector("#dtddTopicFilter"), severitySelect = host.querySelector("#dtddSeverityFilter");
-    topicSelect.addEventListener("change", () => { const topic = topics.find(item => String(item.id) === topicSelect.value); severitySelect.innerHTML = `<option value="">Tüm düzeyler</option>${(topic?.severityLevels || []).map(level => `<option value="${esc(level)}">${esc(level)}</option>`).join("")}`; });
-  } catch (error) { host.innerHTML = `<div class="family-item"><p class="family-title">Detaylı ek filtreleme</p><small>DoesTheDogDie konu kataloğu şu anda yüklenemedi.</small></div>`; console.warn("[dtdd-filter-catalog]", error); }
+    topicSelect.addEventListener("change", () => { const topic = topics.find(item => String(item.id) === topicSelect.value); severitySelect.innerHTML = `<option value="">${ui.all}</option>${(topic?.severityLevels || []).map(level => `<option value="${esc(level)}">${esc(label(level))}</option>`).join("")}`; });
+  } catch (error) { const lang = window.DISFILM_LANGUAGE || "tr"; host.innerHTML = `<div class="family-item"><p class="family-title">${lang === "ar" ? "تصفية إضافية مفصلة" : lang === "en" ? "Detailed additional filtering" : "Detaylı ek filtreleme"}</p><small>${lang === "ar" ? "تعذر تحميل قائمة موضوعات DoesTheDogDie حاليًا." : lang === "en" ? "Could not load the DoesTheDogDie topic catalog." : "DoesTheDogDie konu kataloğu şu anda yüklenemedi."}</small></div>`; console.warn("[dtdd-filter-catalog]", error); }
 }
 loadDoesTheDogDieFilterCatalog();
+window.addEventListener("disfilm:languagechange", () => { const host = document.getElementById("dtddFilterArea"); if (host) { host.dataset.loaded = ""; loadDoesTheDogDieFilterCatalog(); } });
 
 function initLanguageOnlyCheckbox() {
   const root = document.querySelector('[data-ms][data-name="original_language"]');
