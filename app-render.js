@@ -93,18 +93,61 @@ function formatCreditsFlag(value) {
   return window.disfilmTranslate ? window.disfilmTranslate(value ? "Var" : "Yok") : (value ? "Var" : "Yok");
 }
 
-function formatDoesTheDogDie(info) {
+function formatDoesTheDogDie(info, filters = {}) {
   if (!info?.found) return "";
-  const stats = Array.isArray(info.topicItemStats) ? info.topicItemStats : [];
-  const rows = stats.map(item => {
-    const total = Number(item.yesSum || 0) + Number(item.noSum || 0);
-    const votes = total ? `Evet: ${Number(item.yesSum||0)} · Hayır: ${Number(item.noSum||0)}` : "Veri yok";
-    const severity = item.severity && Array.isArray(item.severity.levels) ? `${item.severity.levels.map((level, i) => `${esc(level)}: ${Number(item.severity.counts?.[i]||0)}`).join(" · ")}${Number(item.severity.verified)>0 ? ` · Doğrulanmış: ${esc(item.severity.levels[Number(item.severity.verified)-1] || "")}` : ""}` : "";
+  const stats = (Array.isArray(info.topicItemStats) ? info.topicItemStats : []).map(item => {
+    const yes = Number(item.yesSum || 0), no = Number(item.noSum || 0);
+    const severity = item.severity && Array.isArray(item.severity.levels) ? item.severity : { levels: [], counts: [] };
+    const levels = severity.levels.map((label, index) => ({ label, count: Number(severity.counts?.[index] || 0) })).filter(entry => entry.count > 0);
+    const total = yes + no;
     const comments = Number(item.numComments || 0);
-    return `<div class="family-guide-item"><strong>${esc(item.topicName || "İçerik uyarısı")}</strong><span>${votes}${severity ? ` · ${severity}` : ""}${comments ? ` · Yorum: ${comments}` : ""} <button type="button" class="dtdd-ratings-button" data-dtdd-itemid="${esc(info.id)}" data-dtdd-topicid="${esc(item.topicId)}">Ayrıntılar</button></span></div>`;
-  }).join("");
-  return `<div class="detail-subheading">DoesTheDogDie ayrıntıları</div>${rows ? `<div class="family-guide-list">${rows}</div>` : `<p>Bu film için henüz konu oyu bulunmuyor.</p>`}<div class="dtdd-attribution"><a href="https://www.doesthedogdie.com" target="_blank" rel="noopener noreferrer">Powered by DoesTheDogDie.com</a></div>`;
+    return { ...item, yes, no, total, comments, levels, severityWinner: levels.reduce((best, entry) => !best || entry.count > best.count ? entry : best, null) };
+  }).filter(item => item.total > 0 || item.levels.length > 0 || item.comments > 0)
+    .sort((a, b) => b.total - a.total || (b.severityWinner?.count || 0) - (a.severityWinner?.count || 0));
+  if (!stats.length) return "";
+  const lang = window.DISFILM_LANGUAGE || "tr";
+  const uiLabels = ({ tr: { yes:"Evet", no:"Hayır", comments:"Yorum", details:"Ayrıntılar", other:"Diğer DoesTheDogDie bilgileri", heading:"DoesTheDogDie ayrıntıları", more:"Daha fazla" }, ar: { yes:"نعم", no:"لا", comments:"التعليقات", details:"التفاصيل", other:"معلومات DoesTheDogDie الأخرى", heading:"تفاصيل DoesTheDogDie", more:"عرض المزيد" }, en: { yes:"Yes", no:"No", comments:"Comments", details:"Details", other:"Other DoesTheDogDie information", heading:"DoesTheDogDie details", more:"Show more" } })[lang] || { yes:"Evet", no:"Hayır", comments:"Yorum", details:"Ayrıntılar", other:"Diğer DoesTheDogDie bilgileri", heading:"DoesTheDogDie ayrıntıları", more:"Daha fazla" };
+  const localize = value => window.dtddLocalizedLabel ? window.dtddLocalizedLabel(value, lang) : (window.disfilmTranslate ? window.disfilmTranslate(value) : value);
+  const selectedIds = new Set((Array.isArray(filters?.doesthedogdie?.criteria) ? filters.doesthedogdie.criteria : []).map(item => String(item.topicId)));
+  const rowHtml = item => {
+    const yesClass = item.yes > item.no ? " dtdd-result-winner" : "";
+    const noClass = item.no > item.yes ? " dtdd-result-winner" : "";
+    const voteHtml = item.total ? `<span class="dtdd-vote-result"><span class="dtdd-vote-yes${yesClass}">${esc(uiLabels.yes)}: ${item.yes}</span><span class="dtdd-vote-no${noClass}">${esc(uiLabels.no)}: ${item.no}</span></span>` : "";
+    const severityHtml = item.severityWinner ? `<span class="dtdd-severity-winner">${esc(localize(item.severityWinner.label))}: ${item.severityWinner.count}</span>` : "";
+    const otherLevels = item.levels.filter(level => level !== item.severityWinner).map(level => `${esc(localize(level.label))}: ${level.count}`).join(" · ");
+    const category = item.topicCategoryName ? `<small class="dtdd-category-name">${esc(localize(item.topicCategoryName))}</small>` : "";
+    const comments = item.comments ? `<span class="dtdd-comments">${esc(uiLabels.comments)}: ${item.comments}</span>` : "";
+    const detailButton = item.total || item.comments ? `<button type="button" class="dtdd-ratings-button" data-dtdd-itemid="${esc(info.id)}" data-dtdd-topicid="${esc(item.topicId)}">${esc(uiLabels.details)}</button>` : "";
+    return `<div class="family-guide-item dtdd-result-item"><div class="dtdd-result-title"><strong>${esc(localize(item.topicName || "İçerik uyarısı"))}</strong>${category}</div><span class="dtdd-result-data">${voteHtml}${severityHtml}${otherLevels ? `<span class="dtdd-severity-other">${otherLevels}</span>` : ""}${comments}${detailButton}</span></div>`;
+  };
+  const selected = stats.filter(item => selectedIds.has(String(item.topicId)));
+  const other = stats.filter(item => !selectedIds.has(String(item.topicId)));
+  const selectedHtml = selected.length ? `<div class="dtdd-selected-results">${selected.map(rowHtml).join("")}</div>` : "";
+  const moreHtml = other.length ? `<details class="dtdd-details-accordion"><summary>${esc(uiLabels.other)} (${other.length})</summary><div class="dtdd-lazy-list"></div><template class="dtdd-lazy-template">${other.map(rowHtml).join("")}</template><button type="button" class="dtdd-more-button" data-dtdd-more hidden>${esc(uiLabels.more)}</button></details>` : "";
+  return `<section class="dtdd-result-section"><div class="detail-subheading">${esc(uiLabels.heading)}</div>${selectedHtml}${moreHtml}<div class="dtdd-attribution"><a href="https://www.doesthedogdie.com" target="_blank" rel="noopener noreferrer">Powered by DoesTheDogDie.com</a></div></section>`;
 }
+
+if (typeof document !== "undefined" && !window.__dtddLazyDetailsBound) {
+  window.__dtddLazyDetailsBound = true;
+  document.addEventListener("toggle", event => {
+    const accordion = event.target;
+    if (!accordion?.matches?.("details.dtdd-details-accordion") || !accordion.open || accordion.dataset.loaded === "1") return;
+    const template = accordion.querySelector(".dtdd-lazy-template");
+    const list = accordion.querySelector(".dtdd-lazy-list");
+    const more = accordion.querySelector("[data-dtdd-more]");
+    if (!template || !list || !more) return;
+    const appendNext = () => {
+      const next = Array.from(template.content.children).slice(0, 10);
+      if (next.length) list.append(...next);
+      if (!template.content.children.length) more.remove();
+      else more.hidden = false;
+    };
+    accordion._appendDtddNext = appendNext;
+    accordion.dataset.loaded = "1";
+    appendNext();
+  }, true);
+}
+
 function formatEuropeanaInfo(info) {
   const items = Array.isArray(info?.items) ? info.items : [];
   if (!items.length) return null;
@@ -123,7 +166,6 @@ function formatFamilyContent(fc, adult) {
   const known = new Set(orderedKeys.length ? orderedKeys : ["tobacco","alcohol","drugs","sex_nudity","violence","crimes_against_humanity","terror","illegal","lgbt","pedophilia","unmarried","profanity","disturbing","racism","propaganda"]);
   const rows = [];
   const tr = value => window.disfilmTranslate ? window.disfilmTranslate(value) : value;
-  if (typeof adult === "boolean") rows.push(`<div class="family-guide-item"><strong>${esc(tr("Yetişkin içerik"))} <button type="button" class="rating-refresh field-refresh-label" data-field-refresh="adult" title="Yetişkin içerik alanını yenile" aria-label="Yetişkin içerik alanını yenile">↻</button></strong><span>${esc(tr(adult ? "Var" : "Yok"))}</span></div>`);
   for (const key of (orderedKeys.length ? orderedKeys : Object.keys(fc))) {
     if (!known.has(key)) continue;
     const val = fc[key];
@@ -411,7 +453,7 @@ function renderFilmCard(m, filters = {}) {
     ["İç/Dış Mekân", m.indoor_ratio != null ? `${m.indoor_ratio}% ${window.disfilmTranslate ? window.disfilmTranslate("İç mekân") : "iç"} / ${100 - m.indoor_ratio}% ${window.disfilmTranslate ? window.disfilmTranslate("Dış mekân") : "dış"}` : null],
     ["Diyalog Yoğunluğu", (() => { const tr = key => window.disfilmTranslate ? window.disfilmTranslate(key) : key; const ai = m.dialogue_density != null ? `${tr("YZ analizi")}: ${m.dialogue_density}%` : `<button type="button" class="field-refresh-empty" data-field-refresh="dialogue_density" title="YZ diyalog yoğunluğunu yenile">YZ ?</button>`; const sub = m.dialogue_density_subtitle != null ? `${tr("Altyazı analizi")}: ${m.dialogue_density_subtitle}%` : `<button type="button" class="field-refresh-empty" data-field-refresh="dialogue_density_subtitle" title="Altyazı diyalog yoğunluğunu yenile">Altyazı ?</button>`; return `${ai} · ${sub}`; })(), true],
     ["Mekân Sayısı", m.location_count != null ? `${m.location_count}${m.location_count_source === "ai" || m.location_count_source === "ai-mode" ? " (YZ)" : m.location_count_source ? " (tahmini)" : ""}` : null],
-    ["Aile Rehberi", (() => { const tr = key => window.disfilmTranslate ? window.disfilmTranslate(key) : key; const guide = formatFamilyContent(m.family_content, m.adult) || `<button type="button" class="field-refresh-empty" data-field-refresh="family_content" title="Aile rehberini yenile">Rehber ?</button>`; const adult = m.adult == null ? `<button type="button" class="field-refresh-empty" data-field-refresh="adult" title="Yetişkin içerik bilgisini TMDB'den yenile">Yetişkin ?</button>` : `${tr("Yetişkin içerik")}: ${m.adult ? tr("Var") : tr("Yok")}`; return `${guide} · ${adult}${formatDoesTheDogDie(m.doesthedogdie_info)}`; })(), true],
+    ["Aile Rehberi", (() => { const tr = key => window.disfilmTranslate ? window.disfilmTranslate(key) : key; const adult = m.adult == null ? `<button type="button" class="field-refresh-empty" data-field-refresh="adult" title="Yetişkin içerik bilgisini TMDB'den yenile">Yetişkin ?</button>` : `<div class="family-guide-item family-adult-summary"><strong>${tr("Yetişkin içerik")}</strong><span>${tr(m.adult ? "Var" : "Yok")}</span></div>`; const guide = formatFamilyContent(m.family_content, m.adult) || `<button type="button" class="field-refresh-empty" data-field-refresh="family_content" title="Aile rehberini yenile">Rehber ?</button>`; return `${adult}${guide}${formatDoesTheDogDie(m.doesthedogdie_info, filters)}`; })(), true],
     ["Arşiv ve tarihsel materyaller", formatEuropeanaInfo(m.europeana_info), true],
     ["Özgün Eser", m.original_work == null ? null : (typeof m.original_work === "boolean" ? (m.original_work ? "Evet" : "Hayır") : m.original_work)],
   ];
@@ -787,6 +829,13 @@ function bindFilmCardEvents(container) {
     const poster = e.target.closest("img.film-poster"); if (poster && poster.dataset.fullSrc) { lightboxApi.open([{ src: poster.dataset.fullSrc, alt: poster.alt || "" }]); return; }
     const galleryImg = e.target.closest(".film-gallery img"); if (galleryImg) { const galleryGroup = galleryImg.closest(".people-gallery") || galleryImg.closest(".film-image-gallery") || galleryImg.closest(".film-gallery"); const galleryImages = [...galleryGroup.querySelectorAll("img")]; const galleryItems = galleryImages.map(image => ({ src: image.dataset.fullSrc || image.src, alt: image.alt || "", personName: image.dataset.personName || "", role: image.dataset.personRole || "", gender: image.dataset.personGender || null, caption: image.dataset.caption || "" })); const currentIndex = galleryImages.indexOf(galleryImg); lightboxApi.open(galleryItems, currentIndex); return; }
     const btn = e.target.closest("button"); if (!btn) return;
+    if (btn.matches("[data-gallery-refresh]")) {
+      const card = btn.closest(".film-card"); const imageButton = card?.querySelector("[data-images-id]"); const gallery = card?.querySelector(".film-gallery");
+      if (!imageButton || !gallery) return;
+      const current = ARTICLE_MOVIE.get(card); if (current) { delete current._visual_images; delete current._visual_analysis_status; ARTICLE_MOVIE.set(card, current); }
+      gallery.classList.remove("open"); imageButton.dataset.imagesRefresh = "1"; imageButton.textContent = "Görseller"; imageButton.click(); return;
+    }
+    if (btn.dataset.dtddMore !== undefined) { btn.closest(".dtdd-details-accordion")?._appendDtddNext?.(); return; }
     if (btn.dataset.toggle === "details") {
       const card = btn.closest(".film-card"); const detEl = card?.querySelector(".film-details"); if (!detEl || !card) return;
       const isOpen = detEl.classList.contains("open");
@@ -841,7 +890,9 @@ function bindFilmCardEvents(container) {
       // Normal Görseller alanı yalnızca filmin sahne/görsel kaynaklarını içerir.
       // Kişi portreleri isim bağlantılarından açılan ayrı birleşik lightbox grubundadır.
       gallery.innerHTML = "";
-      try { let images = ARTICLE_MOVIE.get(card)?._visual_images; if (!Array.isArray(images)) { const params = new URLSearchParams({ id: btn.dataset.imagesId, title: btn.dataset.imagesTitle || "", original_title: btn.dataset.imagesOriginal || "", imdb_id: btn.dataset.imagesImdb || "", kinopoisk_id: btn.dataset.imagesKp || "" }); if (btn.dataset.imagesRefresh === "1") params.set("refresh", "1"); const res = await fetch(`${API_BASE}/images?${params.toString()}`, { credentials: "include" }); if (!res.ok) throw new Error(`Görseller: ${res.status}`); const data = await res.json(); images = [...(Array.isArray(data.images) ? data.images : []), ...(Array.isArray(data.artworkImages) ? data.artworkImages : [])].slice(0,20); const current = ARTICLE_MOVIE.get(card); if (current && images.length) { current._visual_images = images; current._visual_analysis_status = data.analysisStatus || "pending"; ARTICLE_MOVIE.set(card, current); } } images = images.slice(0, window.FILM_OPTIONS.ui.resultGalleryMaxImages); if (images.length) gallery.insertAdjacentHTML("afterbegin", `<div class="film-image-gallery">${images.map(img => { const thumb = `${API_BASE}${img.thumbnailPath || `/image/thumbnail?src=${encodeURIComponent(img.url)}`}`; const sourceKey = String(img.source || "").toLowerCase(); const sourceLabels = { crawlora: ["Cl", "Crawlora"], tmdb: ["Tm", "TMDB"], commons: ["Cm", "Wikimedia Commons"], wikidata: ["Wd", "Wikidata"], kinopoisk: ["Kp", "Kinopoisk"], fanart: ["Fa", "Fanart.tv"], europeana: ["Eu", "Europeana"] }; const sourceInfo = sourceLabels[sourceKey] || ["?", "Bilinmeyen kaynak"]; const sourceLabel = sourceInfo[0]; return `<div class="gallery-item"><img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="${esc(img.title || "")}" title="${esc(img.title || sourceInfo[1])}" loading="lazy" data-source="${esc(img.source || "")}" data-thumb-url="${esc(thumb)}"><span class="gallery-source" title="${esc(sourceInfo[1])}">${sourceLabel}</span></div>`; }).join("")}</div>`);
+      try { let images = ARTICLE_MOVIE.get(card)?._visual_images; if (!Array.isArray(images)) { const params = new URLSearchParams({ id: btn.dataset.imagesId, title: btn.dataset.imagesTitle || "", original_title: btn.dataset.imagesOriginal || "", imdb_id: btn.dataset.imagesImdb || "", kinopoisk_id: btn.dataset.imagesKp || "" }); if (btn.dataset.imagesRefresh === "1") params.set("refresh", "1"); const res = await fetch(`${API_BASE}/images?${params.toString()}`, { credentials: "include" }); if (!res.ok) throw new Error(`Görseller: ${res.status}`); const data = await res.json(); images = [...(Array.isArray(data.images) ? data.images : []), ...(Array.isArray(data.artworkImages) ? data.artworkImages : [])].slice(0,20); const current = ARTICLE_MOVIE.get(card); if (current && images.length) { current._visual_images = images; current._visual_analysis_status = data.analysisStatus || "pending"; ARTICLE_MOVIE.set(card, current); } } images = images.slice(0, window.FILM_OPTIONS.ui.resultGalleryMaxImages); if (images.length) gallery.insertAdjacentHTML("afterbegin", `<div class="film-image-gallery">${images.map(img => { const sourceKey = String(img.source || "").toLowerCase(); const sourceLabels = { crawlora: ["Cl", "Crawlora"], tmdb: ["Tm", "TMDB"], commons: ["Cm", "Wikimedia Commons"], wikidata: ["Wd", "Wikidata"], kinopoisk: ["Kp", "Kinopoisk"], fanart: ["Fa", "Fanart.tv"], europeana: ["Eu", "Europeana"], tavily: ["Tv", "Tavily araştırma"] }; const sourceInfo = sourceLabels[sourceKey] || ["?", "Bilinmeyen kaynak"]; const sourceLabel = sourceInfo[0]; const isResearchImage = sourceKey === "tavily"; const thumb = isResearchImage ? img.url : `${API_BASE}${img.thumbnailPath || `/image/thumbnail?src=${encodeURIComponent(img.url)}`}`; return `<div class="gallery-item"><img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="${esc(img.title || "")}" title="${esc(img.title || sourceInfo[1])}" loading="lazy" referrerpolicy="no-referrer" data-source="${esc(img.source || "")}" ${isResearchImage ? `data-external-src="${esc(thumb)}"` : `data-thumb-url="${esc(thumb)}"` }><span class="gallery-source" title="${esc(sourceInfo[1])}">${sourceLabel}</span></div>`; }).join("")}</div>`);
+      const externalImages = [...gallery.querySelectorAll("img[data-external-src]")];
+      externalImages.forEach(image => { image.src = image.dataset.externalSrc; image.dataset.fullSrc = image.dataset.externalSrc; image.dataset.externalLoaded = "1"; image.addEventListener("error", () => { image.closest(".gallery-item")?.remove(); if (!gallery.querySelector(".gallery-item")) gallery.innerHTML = `<div class="gallery-empty"><span>Bu film için görüntülenebilir görsel bulunamadı.</span><button type="button" data-gallery-refresh aria-label="Görselleri yeniden ara" title="Kaynakları yeniden çalıştır">↻</button></div>`; }, { once: true }); });
       const thumbnailResults = await Promise.all([...gallery.querySelectorAll("img[data-thumb-url]")].map(async image => {
         try {
           const response = await fetch(image.dataset.thumbUrl, { credentials: "include", cache: "no-store" });
@@ -874,20 +925,20 @@ function bindFilmCardEvents(container) {
           return false;
         }
       }));
-      if (!thumbnailResults.some(Boolean)) {
+      if (!thumbnailResults.some(Boolean) && !externalImages.length) {
         gallery.querySelector(".film-image-gallery")?.remove();
-        gallery.innerHTML = `<p class="gallery-empty">${images.length ? "Görseller kaynaklardan alındı ancak küçük resimler yüklenemedi." : "Bu film için görüntülenebilir görsel bulunamadı."}</p>`;
+        gallery.innerHTML = `<div class="gallery-empty"><span>${images.length ? "Görseller kaynaklardan alındı ancak küçük resimler yüklenemedi." : "Bu film için görüntülenebilir görsel bulunamadı."}</span><button type="button" data-gallery-refresh aria-label="Görselleri yeniden ara" title="Kaynakları yeniden çalıştır">↻</button></div>`;
       }
       gallery.classList.add("open"); btn.textContent = "Görselleri gizle";
       // Visual analysis runs silently; status/error text must never alter the gallery grid.
-      if (images.length && ARTICLE_MOVIE.get(card)?._visual_analysis_status !== "complete" && gallery.dataset.analysisStarted !== "1") {
+      if (images.some(image => image.source_type === "still_frame" && image.source !== "tavily") && ARTICLE_MOVIE.get(card)?._visual_analysis_status !== "complete" && gallery.dataset.analysisStarted !== "1") {
         gallery.dataset.analysisStarted = "1";
         fetch(`${API_BASE}/visual/analyze`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ movieId: btn.dataset.imagesId }) })
           .then(async r => { const result = await r.json(); if (!r.ok) throw new Error(result.error || `Analiz HTTP ${r.status}`); })
           .catch(err => { console.warn("[visual-analysis]", err); gallery.dataset.analysisStarted = "0"; });
       } }
-      catch (err) { console.error("[gallery-load]", err); gallery.innerHTML = ""; gallery.classList.add("open"); btn.textContent = "Görselleri gizle"; }
-      finally { btn.disabled = false; if (btn.textContent === "Yükleniyor...") btn.textContent = "Görseller"; }
+      catch (err) { console.error("[gallery-load]", err); gallery.innerHTML = `<div class="gallery-empty"><span>Bu film için görüntülenebilir görsel bulunamadı.</span><button type="button" data-gallery-refresh aria-label="Görselleri yeniden ara" title="Kaynakları yeniden çalıştır">↻</button></div>`; gallery.classList.add("open"); btn.textContent = "Görselleri gizle"; }
+      finally { btn.disabled = false; delete btn.dataset.imagesRefresh; if (btn.textContent === "Yükleniyor...") btn.textContent = "Görseller"; }
       return;
     }
   });

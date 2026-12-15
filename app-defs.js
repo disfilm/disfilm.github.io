@@ -280,6 +280,7 @@ function dtddLocalizedLabel(value, lang) {
   translated = translated.replace(/[A-Za-z][A-Za-z+'-]*/g, token => Object.prototype.hasOwnProperty.call(words, token.toLowerCase()) ? words[token.toLowerCase()] : token);
   return translated.replace(/\s+/g, " ").trim().replace(/^./, c => c.toLocaleUpperCase(lang === "tr" ? "tr-TR" : "ar"));
 }
+if (typeof window !== "undefined") window.dtddLocalizedLabel = dtddLocalizedLabel;
 async function loadDoesTheDogDieFilterCatalog() {
   const host = document.getElementById("dtddFilterArea"); if (!host || host.dataset.loaded === "1") return;
   host.dataset.loaded = "1";
