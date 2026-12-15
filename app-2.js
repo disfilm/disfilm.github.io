@@ -20,7 +20,7 @@ function bindMoreBtn() {
   });
   const bulk = document.getElementById("bulkRefreshBtn"); if (bulk) bulk.addEventListener("click", bulkRefresh);
 }
-const searchState = { query: "", aiInstruction: "", page: 1, totalPages: 1, sortIndex: 0, cycles: 0, expandLevel: 0, filters: null, lastMovies: [], processedIds: new Set(), queue: [], poolStats: null };
+const searchState = { query: "", aiInstruction: "", page: 1, totalPages: 1, sortIndex: 0, cycles: 0, expandLevel: 0, filters: null, lastMovies: [], processedIds: new Set(), queue: [], poolStats: null, globalOffset: 0, globalExhausted: false, globalContainsMode: false };
 
 function renderTransparencyReport(stats) {
   const box = document.getElementById("transparencyBox");
@@ -243,18 +243,18 @@ async function fetchBothPools({ query, filters, page, signal }) {
   };
 }
 
-async function searchGlobalMovies(filters, limit, signal, query) {
+async function searchGlobalMovies(filters, limit, signal, query, offset = 0, containsMode = false) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
   const abortFromCaller = () => controller.abort();
   if (signal?.aborted) controller.abort();
   else signal?.addEventListener("abort", abortFromCaller, { once: true });
   try {
-    const res = await fetch(`${API_BASE}/user/global-search`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ filters, limit, query: query || "" }), signal: controller.signal });
+    const res = await fetch(`${API_BASE}/user/global-search`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ filters, limit, query: query || "", offset: Math.max(0, Number(offset) || 0), containsMode: containsMode === true }), signal: controller.signal });
     if (!res.ok) throw new Error(`Global katalog HTTP ${res.status}`);
     const data = await res.json();
     if (!data || !Array.isArray(data.movies)) throw new Error("Global katalog yanıtı beklenen biçimde değil.");
-    return data.movies;
+    return data;
   } finally {
     clearTimeout(timeout);
     signal?.removeEventListener("abort", abortFromCaller);
@@ -335,7 +335,7 @@ async function performSearch() {
   if (!hasQuery && !hasFilters && !aiInstruction) { container.innerHTML = `<p class="error">Film adı, filtre veya yapay zekaya özel talimat girin.</p>`; return; }
   searchAbort?.abort(); searchAbort = new AbortController(); const signal = searchAbort.signal;
   searchState.query = query; searchState.page = 1; searchState.totalPages = 1; searchState.sortIndex = 0; searchState.cycles = 0; searchState.expandLevel = 0;
-  searchState.filters = filters; searchState.lastMovies = []; searchState.processedIds = new Set(); searchState.queue = []; searchState.poolStats = null;
+  searchState.filters = filters; searchState.lastMovies = []; searchState.processedIds = new Set(); searchState.queue = []; searchState.poolStats = null; searchState.globalOffset = 0; searchState.globalExhausted = false; searchState.globalContainsMode = false;
   window.__sourceErrors = [];
   const warnHtml = accountExcludedError
     ? `<div class="list-note" style="background:rgba(248,113,113,0.15);color:#f87171;margin-bottom:8px;">Hesap listeleri (izlenmiş/izlenecek/izlenmeyecek) alınamadı; bu filtreler uygulanmadı. Hata: ${esc(accountExcludedError)}</div>`
@@ -430,14 +430,14 @@ async function loadNextPage(signal) {
     while ((searchState.lastMovies.length - initialResultsCount) < targetNewFilms && (Date.now() - batchStartedAt) < BATCH_TIMEOUT_MS) {
       if (signal?.aborted) return;
       let batch = searchState.queue.slice(0, TARGET_COUNT); searchState.queue = searchState.queue.slice(TARGET_COUNT);
-      if (!globalSearchTried) {
+      if (!globalSearchTried && !searchState.globalExhausted) {
         globalSearchTried = true;
-        researchText = "Global katalog taranıyor..."; updateProgress();
+        researchText = `Global katalog taranıyor (kayıt ${searchState.globalOffset + 1} sonrası)...`; updateProgress();
         // Arşiv sorgusunu TMDB havuzlarıyla paralel başlat; yavaş bir arşiv isteği
         // dış kaynak taramasını bloke etmesin. Hata Promise içinde yakalanır.
-        globalSearchPromise = searchGlobalMovies(searchState.filters, TARGET_COUNT, signal, searchState.query || "")
-          .then(movies => ({ movies, error: null }))
-          .catch(error => ({ movies: [], error }));
+        globalSearchPromise = searchGlobalMovies(searchState.filters, TARGET_COUNT, signal, searchState.query || "", searchState.globalOffset, searchState.globalContainsMode)
+          .then(data => ({ data, error: null }))
+          .catch(error => ({ data: null, error }));
       }
       if (searchState.filters.scanCacheFirst === true && !searchState.query && searchState.lastMovies.length === initialResultsCount && batch.length === 0) {
         try {
@@ -490,7 +490,15 @@ async function loadNextPage(signal) {
             ? "Global katalog isteği zaman aşımına uğradı; diğer kaynaklarda arama sürüyor."
             : `Global katalog hatası: ${String(e?.message || e).slice(0, 120)}; diğer kaynaklarda arama sürüyor.`;
         } else {
-          const gMovies = globalResult.movies || [];
+          const pageData = globalResult.data || {};
+          const gMovies = pageData.movies || [];
+          searchState.globalContainsMode = pageData.containsMode === true;
+          searchState.globalOffset = Number.isFinite(Number(pageData.nextOffset))
+            ? Math.max(searchState.globalOffset, Number(pageData.nextOffset))
+            : searchState.globalOffset + gMovies.length;
+          if (pageData.hasMore === false || gMovies.length === 0 || (gMovies.length < TARGET_COUNT && pageData.hasMore == null)) {
+            searchState.globalExhausted = true;
+          }
           const globalBatch = [];
           for (const gm of gMovies) {
             const gid = String(gm.id || gm.global_movie_id || "");
@@ -623,7 +631,7 @@ function clearAllFilters() {
   document.querySelectorAll('input[name="adult_filter"]').forEach(r => { r.checked = false; r.dataset.wasChecked = ""; });
   const q = document.getElementById("searchQuery"); if (q) q.value = "";
   const r = document.getElementById("results"); if (r) r.innerHTML = "";
-  searchState.lastMovies = []; searchState.page = 1; searchState.totalPages = 1; searchState.sortIndex = 0; searchState.cycles = 0; searchState.expandLevel = 0; searchState.processedIds = new Set(); searchState.queue = []; searchState.poolStats = null;
+  searchState.lastMovies = []; searchState.page = 1; searchState.totalPages = 1; searchState.sortIndex = 0; searchState.cycles = 0; searchState.expandLevel = 0; searchState.processedIds = new Set(); searchState.queue = []; searchState.poolStats = null; searchState.globalOffset = 0; searchState.globalExhausted = false; searchState.globalContainsMode = false;
 }
 function buildFilterSentenceClient(filters) { return describeActiveFilters(filters || {}); }
 function buildFilterContextClient(filters) { return describeActiveFilters(filters || {}); }
