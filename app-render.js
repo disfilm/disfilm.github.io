@@ -93,7 +93,7 @@ function formatCreditsFlag(value) {
   return window.disfilmTranslate ? window.disfilmTranslate(value ? "Var" : "Yok") : (value ? "Var" : "Yok");
 }
 
-function formatDoesTheDogDie(info, filters = {}) {
+function formatDoesTheDogDie(info) {
   if (!info?.found) return "";
   const stats = (Array.isArray(info.topicItemStats) ? info.topicItemStats : []).map(item => {
     const yes = Number(item.yesSum || 0), no = Number(item.noSum || 0);
@@ -103,12 +103,11 @@ function formatDoesTheDogDie(info, filters = {}) {
     const comments = Number(item.numComments || 0);
     return { ...item, yes, no, total, comments, levels, severityWinner: levels.reduce((best, entry) => !best || entry.count > best.count ? entry : best, null) };
   }).filter(item => item.total > 0 || item.levels.length > 0 || item.comments > 0)
-    .sort((a, b) => b.total - a.total || (b.severityWinner?.count || 0) - (a.severityWinner?.count || 0));
+    .sort((a, b) => b.yes - a.yes || b.total - a.total || b.no - a.no || (b.severityWinner?.count || 0) - (a.severityWinner?.count || 0));
   if (!stats.length) return "";
   const lang = window.DISFILM_LANGUAGE || "tr";
-  const uiLabels = ({ tr: { yes:"Evet", no:"Hayır", comments:"Yorum", details:"Ayrıntılar", other:"Diğer DoesTheDogDie bilgileri", heading:"DoesTheDogDie ayrıntıları", more:"Daha fazla" }, ar: { yes:"نعم", no:"لا", comments:"التعليقات", details:"التفاصيل", other:"معلومات DoesTheDogDie الأخرى", heading:"تفاصيل DoesTheDogDie", more:"عرض المزيد" }, en: { yes:"Yes", no:"No", comments:"Comments", details:"Details", other:"Other DoesTheDogDie information", heading:"DoesTheDogDie details", more:"Show more" } })[lang] || { yes:"Evet", no:"Hayır", comments:"Yorum", details:"Ayrıntılar", other:"Diğer DoesTheDogDie bilgileri", heading:"DoesTheDogDie ayrıntıları", more:"Daha fazla" };
+  const uiLabels = ({ tr: { yes:"Evet", no:"Hayır", comments:"Yorum", details:"Ayrıntılar", heading:"DoesTheDogDie ayrıntıları", more:"Daha fazla" }, ar: { yes:"نعم", no:"لا", comments:"التعليقات", details:"التفاصيل", heading:"تفاصيل DoesTheDogDie", more:"عرض المزيد" }, en: { yes:"Yes", no:"No", comments:"Comments", details:"Details", heading:"DoesTheDogDie details", more:"Show more" } })[lang] || { yes:"Evet", no:"Hayır", comments:"Yorum", details:"Ayrıntılar", heading:"DoesTheDogDie ayrıntıları", more:"Daha fazla" };
   const localize = value => window.dtddLocalizedLabel ? window.dtddLocalizedLabel(value, lang) : (window.disfilmTranslate ? window.disfilmTranslate(value) : value);
-  const selectedIds = new Set((Array.isArray(filters?.doesthedogdie?.criteria) ? filters.doesthedogdie.criteria : []).map(item => String(item.topicId)));
   const rowHtml = item => {
     const yesClass = item.yes > item.no ? " dtdd-result-winner" : "";
     const noClass = item.no > item.yes ? " dtdd-result-winner" : "";
@@ -120,32 +119,10 @@ function formatDoesTheDogDie(info, filters = {}) {
     const detailButton = item.total || item.comments ? `<button type="button" class="dtdd-ratings-button" data-dtdd-itemid="${esc(info.id)}" data-dtdd-topicid="${esc(item.topicId)}">${esc(uiLabels.details)}</button>` : "";
     return `<div class="family-guide-item dtdd-result-item"><div class="dtdd-result-title"><strong>${esc(localize(item.topicName || "İçerik uyarısı"))}</strong>${category}</div><span class="dtdd-result-data">${voteHtml}${severityHtml}${otherLevels ? `<span class="dtdd-severity-other">${otherLevels}</span>` : ""}${comments}${detailButton}</span></div>`;
   };
-  const selected = stats.filter(item => selectedIds.has(String(item.topicId)));
-  const other = stats.filter(item => !selectedIds.has(String(item.topicId)));
-  const selectedHtml = selected.length ? `<div class="dtdd-selected-results">${selected.map(rowHtml).join("")}</div>` : "";
-  const moreHtml = other.length ? `<details class="dtdd-details-accordion"><summary>${esc(uiLabels.other)} (${other.length})</summary><div class="dtdd-lazy-list"></div><template class="dtdd-lazy-template">${other.map(rowHtml).join("")}</template><button type="button" class="dtdd-more-button" data-dtdd-more hidden>${esc(uiLabels.more)}</button></details>` : "";
-  return `<section class="dtdd-result-section"><div class="detail-subheading">${esc(uiLabels.heading)}</div>${selectedHtml}${moreHtml}<div class="dtdd-attribution"><a href="https://www.doesthedogdie.com" target="_blank" rel="noopener noreferrer">Powered by DoesTheDogDie.com</a></div></section>`;
-}
-
-if (typeof document !== "undefined" && !window.__dtddLazyDetailsBound) {
-  window.__dtddLazyDetailsBound = true;
-  document.addEventListener("toggle", event => {
-    const accordion = event.target;
-    if (!accordion?.matches?.("details.dtdd-details-accordion") || !accordion.open || accordion.dataset.loaded === "1") return;
-    const template = accordion.querySelector(".dtdd-lazy-template");
-    const list = accordion.querySelector(".dtdd-lazy-list");
-    const more = accordion.querySelector("[data-dtdd-more]");
-    if (!template || !list || !more) return;
-    const appendNext = () => {
-      const next = Array.from(template.content.children).slice(0, 10);
-      if (next.length) list.append(...next);
-      if (!template.content.children.length) more.remove();
-      else more.hidden = false;
-    };
-    accordion._appendDtddNext = appendNext;
-    accordion.dataset.loaded = "1";
-    appendNext();
-  }, true);
+  const first = stats.slice(0, 10);
+  const remaining = stats.slice(10);
+  const moreHtml = remaining.length ? `<template class="dtdd-lazy-template">${remaining.map(rowHtml).join("")}</template><div class="dtdd-lazy-list"></div><button type="button" class="dtdd-more-button" data-dtdd-more>${esc(uiLabels.more)}</button>` : "";
+  return `<section class="dtdd-result-section"><div class="detail-subheading">${esc(uiLabels.heading)}</div><div class="dtdd-initial-list">${first.map(rowHtml).join("")}</div>${moreHtml}<div class="dtdd-attribution"><a href="https://www.doesthedogdie.com" target="_blank" rel="noopener noreferrer">Powered by DoesTheDogDie.com</a></div></section>`;
 }
 
 function formatEuropeanaInfo(info) {
@@ -453,7 +430,7 @@ function renderFilmCard(m, filters = {}) {
     ["İç/Dış Mekân", m.indoor_ratio != null ? `${m.indoor_ratio}% ${window.disfilmTranslate ? window.disfilmTranslate("İç mekân") : "iç"} / ${100 - m.indoor_ratio}% ${window.disfilmTranslate ? window.disfilmTranslate("Dış mekân") : "dış"}` : null],
     ["Diyalog Yoğunluğu", (() => { const tr = key => window.disfilmTranslate ? window.disfilmTranslate(key) : key; const ai = m.dialogue_density != null ? `${tr("YZ analizi")}: ${m.dialogue_density}%` : `<button type="button" class="field-refresh-empty" data-field-refresh="dialogue_density" title="YZ diyalog yoğunluğunu yenile">YZ ?</button>`; const sub = m.dialogue_density_subtitle != null ? `${tr("Altyazı analizi")}: ${m.dialogue_density_subtitle}%` : `<button type="button" class="field-refresh-empty" data-field-refresh="dialogue_density_subtitle" title="Altyazı diyalog yoğunluğunu yenile">Altyazı ?</button>`; return `${ai} · ${sub}`; })(), true],
     ["Mekân Sayısı", m.location_count != null ? `${m.location_count}${m.location_count_source === "ai" || m.location_count_source === "ai-mode" ? " (YZ)" : m.location_count_source ? " (tahmini)" : ""}` : null],
-    ["Aile Rehberi", (() => { const tr = key => window.disfilmTranslate ? window.disfilmTranslate(key) : key; const adult = m.adult == null ? `<button type="button" class="field-refresh-empty" data-field-refresh="adult" title="Yetişkin içerik bilgisini TMDB'den yenile">Yetişkin ?</button>` : `<div class="family-guide-item family-adult-summary"><strong>${tr("Yetişkin içerik")}</strong><span>${tr(m.adult ? "Var" : "Yok")}</span></div>`; const guide = formatFamilyContent(m.family_content, m.adult) || `<button type="button" class="field-refresh-empty" data-field-refresh="family_content" title="Aile rehberini yenile">Rehber ?</button>`; return `${adult}${guide}${formatDoesTheDogDie(m.doesthedogdie_info, filters)}`; })(), true],
+    ["Aile Rehberi", (() => { const tr = key => window.disfilmTranslate ? window.disfilmTranslate(key) : key; const adult = m.adult == null ? `<button type="button" class="field-refresh-empty" data-field-refresh="adult" title="Yetişkin içerik bilgisini TMDB'den yenile">Yetişkin ?</button>` : `<div class="family-guide-item family-adult-summary"><strong>${tr("Yetişkin içerik")}</strong><span>${tr(m.adult ? "Var" : "Yok")}</span></div>`; const guide = formatFamilyContent(m.family_content, m.adult) || `<button type="button" class="field-refresh-empty" data-field-refresh="family_content" title="Aile rehberini yenile">Rehber ?</button>`; return `${adult}${guide}`; })(), true],
     ["Arşiv ve tarihsel materyaller", formatEuropeanaInfo(m.europeana_info), true],
     ["Özgün Eser", m.original_work == null ? null : (typeof m.original_work === "boolean" ? (m.original_work ? "Evet" : "Hayır") : m.original_work)],
   ];
@@ -474,6 +451,7 @@ function renderFilmCard(m, filters = {}) {
     "Gece/Gündüz":"day_ratio", "İç/Dış Mekân":"indoor_ratio", "Diyalog Yoğunluğu":"dialogue_density",
     "Mekân Sayısı":"location_count", "Aile Rehberi":"family_content", "Arşiv ve tarihsel materyaller":"europeana_info", "Özgün Eser":"original_work"
   };
+  const dtddHtml = formatDoesTheDogDie(m.doesthedogdie_info);
   const detailHtml = detailRows.filter(([label, value]) => label !== "Kinopoisk bilgileri" || value != null).map(([label, value, isHtml]) => {
     const field = EMPTY_DETAIL_FIELDS[label];
     const missing = value == null || value === "";
@@ -490,7 +468,7 @@ function renderFilmCard(m, filters = {}) {
   const gUrl = googleUrl(original, year);
   const csvBadge = m._csv_cache ? `<span class="list-badge" style="background:rgba(192,132,252,0.15);color:#c084fc;">CSV önbellek</span>` : "";
   const posterOnError = `this.onerror=null;this.src='${POSTER_PLACEHOLDER_SVG}';`;
-  return `<article class="film-card" data-movie-id="${esc(m.id)}" data-imdb-id="${esc(imdbIdForLink)}"><button type="button" class="film-refresh" data-refresh-id="${esc(m.id)}" title="Yenile" aria-label="Yenile"><span class="icon">⟳</span></button><div class="film-title-block"><h3 class="film-title"><a href="${esc(gUrl)}" target="_blank" rel="noopener">${esc(original)}</a></h3>${trTitle ? `<div class="film-title-tr">${esc(trTitle)}</div>` : ""}</div><div class="film-body"><div class="film-poster-wrap">${poster ? `<img class="film-poster" src="${esc(poster)}" alt="" loading="lazy" data-full-src="${esc(posterUrl(m, "w342"))}" data-poster="1" onerror="${posterOnError}">` : `<div class="film-poster" aria-hidden="true"></div>`}</div><div class="film-info"><div class="film-meta-line">${topRows.join("")}</div>${countriesRow}${listBadges || csvBadge ? `<div class="film-badges-row">${listBadges}${csvBadge}</div>` : ""}</div></div><div class="mdblist-rating-row rating-strip">${ratingStripHtml}</div><div class="film-bottom"><div class="film-actions"><button type="button" data-toggle="details" data-target="det-${esc(m.id)}">Daha fazla</button><button type="button" data-images-id="${esc(m.id)}" data-images-title="${esc(original)}" data-images-original="${esc(m.original_title || original)}" data-images-imdb="${esc(imdbIdForLink || "")}" data-images-kp="${esc(m.kinopoisk_info?.kinopoiskId || "")}">Görseller</button><button type="button" class="source-btn" data-source-info="1" title="Kaynak bilgileri">ℹ️</button></div><div class="film-gallery" id="gal-${esc(m.id)}"></div><div class="film-details" id="det-${esc(m.id)}">${detailHtml}${overviewHtml}</div></div></article>`;
+  return `<article class="film-card" data-movie-id="${esc(m.id)}" data-imdb-id="${esc(imdbIdForLink)}"><button type="button" class="film-refresh" data-refresh-id="${esc(m.id)}" title="Yenile" aria-label="Yenile"><span class="icon">⟳</span></button><div class="film-title-block"><h3 class="film-title"><a href="${esc(gUrl)}" target="_blank" rel="noopener">${esc(original)}</a></h3>${trTitle ? `<div class="film-title-tr">${esc(trTitle)}</div>` : ""}</div><div class="film-body"><div class="film-poster-wrap">${poster ? `<img class="film-poster" src="${esc(poster)}" alt="" loading="lazy" data-full-src="${esc(posterUrl(m, "w342"))}" data-poster="1" onerror="${posterOnError}">` : `<div class="film-poster" aria-hidden="true"></div>`}</div><div class="film-info"><div class="film-meta-line">${topRows.join("")}</div>${countriesRow}${listBadges || csvBadge ? `<div class="film-badges-row">${listBadges}${csvBadge}</div>` : ""}</div></div><div class="mdblist-rating-row rating-strip">${ratingStripHtml}</div>${dtddHtml}<div class="film-bottom"><div class="film-actions"><button type="button" data-toggle="details" data-target="det-${esc(m.id)}">Daha fazla</button><button type="button" data-images-id="${esc(m.id)}" data-images-title="${esc(original)}" data-images-original="${esc(m.original_title || original)}" data-images-imdb="${esc(imdbIdForLink || "")}" data-images-kp="${esc(m.kinopoisk_info?.kinopoiskId || "")}">Görseller</button><button type="button" class="source-btn" data-source-info="1" title="Kaynak bilgileri">ℹ️</button></div><div class="film-gallery" id="gal-${esc(m.id)}"></div><div class="film-details" id="det-${esc(m.id)}">${detailHtml}${overviewHtml}</div></div></article>`;
 }
 function renderFilmList(movies, container, filters = {}) {
   if (!movies.length) { container.innerHTML = `<p class="empty">Sonuç bulunamadı.</p>`; return; }
@@ -835,7 +813,16 @@ function bindFilmCardEvents(container) {
       const current = ARTICLE_MOVIE.get(card); if (current) { delete current._visual_images; delete current._visual_analysis_status; ARTICLE_MOVIE.set(card, current); }
       gallery.classList.remove("open"); imageButton.dataset.imagesRefresh = "1"; imageButton.textContent = "Görseller"; imageButton.click(); return;
     }
-    if (btn.dataset.dtddMore !== undefined) { btn.closest(".dtdd-details-accordion")?._appendDtddNext?.(); return; }
+    if (btn.dataset.dtddMore !== undefined) {
+      const section = btn.closest(".dtdd-result-section");
+      const template = section?.querySelector(".dtdd-lazy-template");
+      const list = section?.querySelector(".dtdd-lazy-list");
+      if (!template || !list) { btn.remove(); return; }
+      const next = Array.from(template.content.children).slice(0, 10);
+      if (next.length) list.append(...next);
+      if (!template.content.children.length) btn.remove();
+      return;
+    }
     if (btn.dataset.toggle === "details") {
       const card = btn.closest(".film-card"); const detEl = card?.querySelector(".film-details"); if (!detEl || !card) return;
       const isOpen = detEl.classList.contains("open");
