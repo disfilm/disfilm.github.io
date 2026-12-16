@@ -140,7 +140,8 @@ function renderSearchDiagnosticsPanel() {
   if (!panel || !d) return;
   const groups = [
     ["Sonuçlara eklenen", "matched"],
-    ["Filtre nedeniyle elenen", "filter_rejected"],
+    ["Araştırma öncesi yerel elemede elenen", "local_prefilter_rejected"],
+    ["Araştırma sonrası filtre nedeniyle elenen", "filter_rejected"],
     ["Hesap / izlenmiş nedeniyle elenen", "locally_excluded"],
     ["Araştırma sonucu dönmeyen", "research_no_result"],
     ["Araştırma hatası alan", "research_error"],
@@ -840,9 +841,9 @@ async function loadNextPage(signal) {
         updateProgress();
         throw e;
       }
-      stats.aiEvaluated += researched.length;
+      stats.aiEvaluated += researched.filter(movie => movie?._diagnostic_only !== true).length;
       if (searchState.searchDiagnostics) {
-        searchState.searchDiagnostics.researchReturned += researched.length;
+        searchState.searchDiagnostics.researchReturned += researched.filter(movie => movie?._diagnostic_only !== true).length;
         const returnedItems = [];
         for (const movie of researched) {
           const matchedItem = findSubmittedDiagnosticCandidate(movie, submittedDiagnosticItems);
@@ -886,7 +887,13 @@ async function loadNextPage(signal) {
             const d = searchState.searchDiagnostics;
             d.filterRejected += 1;
             const diag = findSubmittedDiagnosticCandidate(m, submittedDiagnosticItems);
-            if (diag) { diag.status = "filter_rejected"; diag.reason = "Araştırma sonrası filtre kontrolünde elendi."; diag.filterReasons = Array.isArray(m.filter_reasons) ? m.filter_reasons.map(x => String(x)) : ["Filtre eşleşmedi"]; Object.assign(diag, diagnosticMovieInfo(m)); }
+            if (diag) {
+              const localPrefilter = m._research_diagnostic_stage === "local_prefilter";
+              diag.status = localPrefilter ? "local_prefilter_rejected" : "filter_rejected";
+              diag.reason = localPrefilter ? "Araştırma öncesi yerel kesin filtrede elendi." : "Araştırma sonrası filtre kontrolünde elendi.";
+              diag.filterReasons = Array.isArray(m.filter_reasons) ? m.filter_reasons.map(x => String(x)) : ["Filtre eşleşmedi"];
+              Object.assign(diag, diagnosticMovieInfo(m));
+            }
             for (const reason of (Array.isArray(m.filter_reasons) ? m.filter_reasons : ["Filtre eşleşmedi"])) {
               const label = String(reason || "Filtre eşleşmedi").slice(0, 100);
               const found = d.filterReasons.find(item => item[0] === label);
