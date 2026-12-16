@@ -22,6 +22,117 @@ function bindMoreBtn() {
 }
 const searchState = { query: "", aiInstruction: "", page: 1, totalPages: 1, sortIndex: 0, cycles: 0, expandLevel: 0, filters: null, lastMovies: [], processedIds: new Set(), queue: [], poolStats: null, globalOffset: 0, globalExhausted: false, globalContainsMode: false, searchDiagnostics: null };
 
+function diagnosticMovieInfo(movie) {
+  const genres = Array.isArray(movie?.genres) ? movie.genres.map(g => typeof g === "string" ? g : (g?.name || g?.label || g?.id)).filter(Boolean) : [];
+  const year = String(movie?.release_date || movie?.year || movie?.releaseYear || "").slice(0, 4);
+  return {
+    title: String(movie?.original_title || movie?.title || movie?.name || "Başlıksız"),
+    year,
+    tmdbId: String(movie?.id ?? movie?.tmdb_id ?? movie?.tmdbId ?? ""),
+    imdbId: String(movie?.imdb_id || movie?.imdbID || movie?.imdbId || ""),
+    rating: movie?.imdbRating ?? movie?.imdb_rating ?? movie?.vote_average ?? movie?.rating ?? null,
+    runtime: movie?.runtime ?? movie?.runtime_minutes ?? null,
+    genres,
+    language: String(movie?.original_language || ""),
+    filterMatch: movie?.filter_match,
+    filterReasons: Array.isArray(movie?.filter_reasons) ? movie.filter_reasons.map(x => String(x)) : [],
+    unknown: Array.isArray(movie?.unknown) ? movie.unknown.map(x => String(x)) : [],
+    conflicts: Array.isArray(movie?.conflicts) ? movie.conflicts.map(x => String(x)) : [],
+    filterValues: {
+      imdbRating: movie?.imdbRating ?? movie?.imdb_rating ?? null,
+      imdbVotes: movie?.imdbVotes ?? movie?.imdb_votes ?? null,
+      tmdbRating: movie?.vote_average ?? null,
+      tmdbVotes: movie?.vote_count ?? null,
+      releaseDate: movie?.release_date ?? null,
+      runtime: movie?.runtime ?? movie?.runtime_minutes ?? null,
+      dayRatio: movie?.day_ratio ?? null,
+      indoorRatio: movie?.indoor_ratio ?? null,
+      outdoorRatio: movie?.outdoor_ratio ?? null,
+      dialogueDensity: movie?.dialogue_density ?? movie?.dialogue_density_subtitle ?? null
+    }
+  };
+}
+function diagnosticCandidateKey(info, source) {
+  return `${source}|${info.imdbId || ""}|${info.tmdbId || ""}|${info.title}|${info.year}`.toLowerCase();
+}
+function trackSearchCandidate(movie, source, status, detail = {}) {
+  const d = searchState.searchDiagnostics;
+  if (!d || !movie) return null;
+  const info = diagnosticMovieInfo(movie);
+  const key = diagnosticCandidateKey(info, source);
+  let item = d.candidates.find(x => x.key === key);
+  const existed = !!item;
+  if (!item) {
+    item = { key, source, turn: Number(d.currentTurn || 1), ...info, status, history: [] };
+    if (d.candidates.length < d.candidateLimit) d.candidates.push(item);
+    else { d.candidatesDropped += 1; return null; }
+  }
+  if (!(status === "duplicate" && existed)) {
+    Object.assign(item, info, detail);
+    item.status = status || item.status;
+  }
+  item.history.push({ turn: Number(d.currentTurn || 1), status: status || item.status, detail: detail.reason || detail.note || "" });
+  if (item.history.length > 12) item.history.shift();
+  return item;
+}
+function findSubmittedDiagnosticCandidate(movie, submittedItems) {
+  const info = diagnosticMovieInfo(movie);
+  const imdb = info.imdbId.replace(/^tt/i, "").toLowerCase();
+  const tmdb = info.tmdbId;
+  const title = info.title.toLowerCase();
+  return submittedItems.find(item => {
+    if (imdb && item.imdbId && item.imdbId.replace(/^tt/i, "").toLowerCase() === imdb) return true;
+    if (tmdb && item.tmdbId && item.tmdbId === tmdb) return true;
+    return title && item.title.toLowerCase() === title && (!info.year || !item.year || info.year === item.year);
+  }) || null;
+}
+function buildSearchDiagnosticsText() {
+  const d = searchState.searchDiagnostics;
+  if (!d) return "Arama teşhisi bulunamadı.";
+  const lines = [
+    "DISFILM ARAMA TEŞHİSİ",
+    `Arama: ${d.query || "Başlık sorgusu yok; filtre araması"}`,
+    `Filtreler: ${d.filterSummary || "-"}`,
+    `Tur sayısı: ${d.currentTurn || 1}`,
+    `Global katalog: istek=${d.globalRequests}, son offset=${d.globalOffset}, sonraki offset=${d.globalNextOffset}, gelen=${d.globalReceived}, son yanıt=${d.globalReturned}, hasMore=${d.globalHasMore === null ? "bilinmiyor" : d.globalHasMore}, mod=${d.globalContainsMode ? "contains" : "prefix/normal"}`,
+    `TMDB: sayfa=${d.tmdbPages}, havuzA=${d.poolA}, havuzB=${d.poolB}, yeni=${d.tmdbCandidates}, ön eleme geçen=${d.tmdbPassed}, hesap listesi elenen=${d.accountExcluded}, izlenmiş elenen=${d.watchedExcluded}`,
+    `Araştırma: gönderilen=${d.researchSubmitted}, dönen=${d.researchReturned}, filtre elenen=${d.filterRejected}, diğer elenen=${d.postResearchOtherRejected}, eşleşen=${d.matched}`,
+    `Global katalog süresi: ${d.globalDurationMs ?? "-"} ms`,
+    `Global katalog hatası: ${d.globalError || "yok"}`,
+    `TMDB hataları: ${(d.tmdbErrors || []).map(x => `tur ${x.turn}/sayfa ${x.page} [${x.sort || "varsayılan"}]: ${x.error}`).join(" | ") || "yok"}`,
+    `Kaydedilemeyen aday kaydı: ${d.candidatesDropped || 0}`,
+    "",
+    "ADAYLAR"
+  ];
+  for (const [i, c] of d.candidates.entries()) {
+    lines.push(`${i + 1}. ${c.title}${c.year ? ` (${c.year})` : ""} | kaynak=${c.source} | tur=${c.turn} | durum=${c.status}`);
+    lines.push(`   TMDB=${c.tmdbId || "-"} | IMDb=${c.imdbId || "-"} | IMDb/TMDB puanı=${c.rating ?? "-"} | süre=${c.runtime ?? "-"} | türler=${c.genres?.join(", ") || "-"} | dil=${c.language || "-"}`);
+    if (c.reason) lines.push(`   Eleme/işlem nedeni: ${c.reason}`);
+    if (c.filterReasons?.length) lines.push(`   Filtre gerekçeleri: ${c.filterReasons.join("; ")}`);
+    if (c.unknown?.length) lines.push(`   Bilinmeyen alanlar: ${c.unknown.join("; ")}`);
+    if (c.conflicts?.length) lines.push(`   Çakışmalar: ${c.conflicts.join("; ")}`);
+    if (c.filterValues) lines.push(`   Filtre verileri: ${Object.entries(c.filterValues).map(([k,v]) => `${k}=${v ?? "-"}`).join(" | ")}`);
+    if (c.researchError) lines.push(`   Araştırma hatası: ${c.researchError}`);
+    if (c.history?.length) lines.push(`   Geçmiş: ${c.history.map(h => `tur ${h.turn}: ${h.status}${h.detail ? ` (${h.detail})` : ""}`).join(" → ")}`);
+  }
+  lines.push("", "SON İŞLEMLER", ...(d.events || []));
+  return lines.join("\n");
+}
+async function copySearchDiagnostics(button) {
+  const text = buildSearchDiagnosticsText();
+  try {
+    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+    else {
+      const area = document.createElement("textarea"); area.value = text; area.style.position = "fixed"; area.style.opacity = "0";
+      document.body.appendChild(area); area.select();
+      const ok = document.execCommand("copy"); area.remove(); if (!ok) throw new Error("Panoya kopyalama desteklenmiyor.");
+    }
+    if (button) { const old = button.textContent; button.textContent = "Kopyalandı ✓"; button.disabled = true; setTimeout(() => { button.textContent = old; button.disabled = false; }, 1400); }
+  } catch (error) {
+    if (button) button.textContent = "Kopyalanamadı";
+    console.warn("[search-diagnostics-copy]", error);
+  }
+}
 function renderTransparencyReport(stats) {
   const box = document.getElementById("transparencyBox");
   if (!box) return;
@@ -50,11 +161,25 @@ function renderTransparencyReport(stats) {
       ["Araştırma", `Gönderilen: ${d.researchSubmitted} · Dönen: ${d.researchReturned} · Filtre nedeniyle elenen: ${d.filterRejected} · İzlenmiş/hesap nedeniyle elenen: ${d.postResearchOtherRejected} · Sonuç: ${d.matched}`]
     ];
     if (d.globalError) lines.push(["Global katalog hatası", d.globalError]);
-    if (d.filterReasons.length) lines.push(["Filtre eleme nedenleri", d.filterReasons.map(([k,v]) => `${k} (${v})`).join(" · ")]);
-    if (d.events.length) lines.push(["Son işlemler", d.events.slice(-12).join(" → ")]);
-    diagnosticHtml = `<details open style="margin-top:8px;border-top:1px solid rgba(148,163,184,.25);padding-top:7px;"><summary style="cursor:pointer;color:#93c5fd;font-weight:700;">🔎 Arama teşhis ayrıntıları</summary><div style="display:grid;gap:6px;margin-top:9px;font-size:.76rem;color:var(--text-muted);">${lines.map(([k,v]) => `<div><strong style="color:var(--text-main);">${esc(k)}:</strong> ${esc(String(v))}</div>`).join("")}</div></details>`;
+    if (d.filterReasons.length) lines.push(["Filtre eleme nedenleri (özet)", d.filterReasons.map(([k,v]) => `${k} (${v})`).join(" · ")]);
+    if (d.events.length) lines.push(["Son işlemler", d.events.slice(-20).join(" → ")]);
+    const candidateGroups = [
+      ["Sonuçlara eklenen", "matched"], ["Filtre nedeniyle elenen", "filter_rejected"],
+      ["Hesap/izlenmiş nedeniyle elenen", "locally_excluded"], ["Araştırma sonucu dönmeyen", "research_no_result"],
+      ["Araştırmaya gönderilen / bekleyen", "research_submitted"], ["Araştırma yanıtı alındı", "research_returned"],
+      ["Kuyrukta bekleyen", "queued"], ["Tekrarlı aday", "duplicate"],
+      ["Araştırma hatası alan", "research_error"]
+    ];
+    const candidateHtml = candidateGroups.map(([label,status]) => {
+      const items = d.candidates.filter(c => c.status === status);
+      if (!items.length) return "";
+      return `<details style="margin-top:5px;"><summary style="cursor:pointer;">${esc(label)}: <strong>${items.length}</strong></summary><div style="display:grid;gap:5px;margin:6px 0 0 10px;">${items.map(c => `<div style="border-left:2px solid rgba(148,163,184,.35);padding-left:7px;"><strong>${esc(c.title)}${c.year ? ` (${esc(c.year)})` : ""}</strong><span> — ${esc(c.source)} · Tur ${c.turn}</span><div style="font-size:.72rem;">TMDB: ${esc(c.tmdbId || "-")} · IMDb: ${esc(c.imdbId || "-")} · Puan: ${esc(String(c.rating ?? "-"))} · Süre: ${esc(String(c.runtime ?? "-"))}</div>${c.reason ? `<div style="color:#fbbf24;">Neden: ${esc(c.reason)}</div>` : ""}${c.filterReasons?.length ? `<div style="color:#fbbf24;">Filtre: ${esc(c.filterReasons.join("; "))}</div>` : ""}${c.unknown?.length ? `<div>Bilinmeyen: ${esc(c.unknown.join("; "))}</div>` : ""}${c.conflicts?.length ? `<div>Çakışma: ${esc(c.conflicts.join("; "))}</div>` : ""}${c.status === "filter_rejected" && c.filterValues ? `<div>Değerler: ${esc(Object.entries(c.filterValues).map(([k,v]) => `${k}=${v ?? "-"}`).join(" · "))}</div>` : ""}${c.researchError ? `<div style="color:#f87171;">Araştırma hatası: ${esc(c.researchError)}</div>` : ""}</div>`).join("")}</div></details>`;
+    }).join("");
+    diagnosticHtml = `<details open style="margin-top:8px;border-top:1px solid rgba(148,163,184,.25);padding-top:7px;"><summary style="cursor:pointer;color:#93c5fd;font-weight:700;">🔎 Arama teşhis ayrıntıları (${d.candidates.length} aday kaydı)</summary><div style="display:flex;justify-content:flex-end;margin-top:8px;"><button type="button" id="copySearchDiagnosticsBtn" style="border:1px solid var(--card-border);border-radius:6px;padding:6px 10px;background:var(--card-bg);color:var(--text-main);font-size:.75rem;cursor:pointer;">📋 Teşhisi kopyala</button></div><div style="display:grid;gap:6px;margin-top:9px;font-size:.76rem;color:var(--text-muted);">${lines.map(([k,v]) => `<div><strong style="color:var(--text-main);">${esc(k)}:</strong> ${esc(String(v))}</div>`).join("")}</div><div style="margin-top:10px;border-top:1px solid rgba(148,163,184,.2);padding-top:7px;"><strong style="color:var(--text-main);">Film bazında aday takibi</strong>${candidateHtml || `<div style="margin-top:5px;">Henüz aday kaydı yok.</div>`}${d.candidatesDropped ? `<div style="margin-top:6px;color:#fbbf24;">Kayıt sınırı nedeniyle gösterilmeyen aday: ${d.candidatesDropped}</div>` : ""}</div></details>`;
   }
   box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:12px;font-size:0.78rem;color:#9ca3af;">${parts.join("")}</div>${diagnosticHtml}`;
+  const copyButton = document.getElementById("copySearchDiagnosticsBtn");
+  if (copyButton) copyButton.addEventListener("click", () => copySearchDiagnostics(copyButton));
 }
 function updateTransparencyStats(patch) {
   if (!searchState.poolStats) searchState.poolStats = { pagesScanned: 0, poolA: 0, poolB: 0, candidatesSeen: 0, candidatesPassed: 0, aiEvaluated: 0, matched: 0, noMatch: false };
@@ -68,14 +193,15 @@ function initSearchDiagnostics(filters, query) {
     globalReceived: 0, globalDuplicates: 0, globalQueued: 0, globalError: "",
     tmdbPages: 0, poolA: 0, poolB: 0, tmdbCandidates: 0, tmdbPassed: 0, accountExcluded: 0, watchedExcluded: 0,
     researchSubmitted: 0, researchReturned: 0, filterRejected: 0, postResearchOtherRejected: 0, matched: 0,
-    filterReasons: [], events: []
+    filterReasons: [], events: [], currentTurn: 1, loadCalls: 0, candidateLimit: 3000, candidates: [], candidatesDropped: 0,
+    globalDurationMs: null, tmdbErrors: []
   };
 }
 function recordSearchDiagnostic(event) {
   const d = searchState.searchDiagnostics;
   if (!d || !event) return;
   d.events.push(String(event).slice(0, 180));
-  if (d.events.length > 30) d.events.splice(0, d.events.length - 30);
+  if (d.events.length > 200) d.events.splice(0, d.events.length - 200);
 }
 
 function describeActiveFilters(filters) {
@@ -278,9 +404,11 @@ async function fetchBothPools({ query, filters, page, signal }) {
 
 async function searchGlobalMovies(filters, limit, signal, query, offset = 0, containsMode = false) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
-  const abortFromCaller = () => controller.abort();
-  if (signal?.aborted) controller.abort();
+  let abortCause = "";
+  // Önceki zaman aşımı süresi korunur: setTimeout(() => controller.abort(), 15000)
+  const timeout = setTimeout(() => { abortCause = "15 saniyelik katalog zaman aşımı"; controller.abort(); }, 15000);
+  const abortFromCaller = () => { abortCause = "arama oturumu/üst sinyal iptali"; controller.abort(); };
+  if (signal?.aborted) { abortCause = "istek başlamadan önce üst sinyal iptal edilmiş"; controller.abort(); }
   else signal?.addEventListener("abort", abortFromCaller, { once: true });
   try {
     const res = await fetch(`${API_BASE}/user/global-search`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ filters, limit, query: query || "", offset: Math.max(0, Number(offset) || 0), containsMode: containsMode === true }), signal: controller.signal });
@@ -288,6 +416,9 @@ async function searchGlobalMovies(filters, limit, signal, query, offset = 0, con
     const data = await res.json();
     if (!data || !Array.isArray(data.movies)) throw new Error("Global katalog yanıtı beklenen biçimde değil.");
     return data;
+  } catch (error) {
+    if (abortCause) { try { error.searchAbortCause = abortCause; } catch {} }
+    throw error;
   } finally {
     clearTimeout(timeout);
     signal?.removeEventListener("abort", abortFromCaller);
@@ -417,6 +548,11 @@ async function loadNextPage(signal) {
   const listEl = document.getElementById("resultsList"); const moreWrap = document.getElementById("moreWrap"); if (!listEl) return;
   listEl.querySelectorAll(".list-note").forEach(note => note.remove());
   const batchStartedAt = Date.now(); const initialResultsCount = searchState.lastMovies.length; const targetNewFilms = Math.min(100, Math.max(10, parseInt(document.getElementById("pageSize")?.value || "10")));
+  if (searchState.searchDiagnostics) {
+    const d = searchState.searchDiagnostics;
+    d.loadCalls = (d.loadCalls || 0) + 1;
+    d.currentTurn = d.loadCalls;
+  }
   const box = ensureProgressBox();
   const setProgress = (percent, text) => { const fill = document.getElementById("progressFill"); const txt = document.getElementById("progressText"); if (fill) fill.style.width = `${Math.min(100, Math.max(0, percent))}%`; if (txt) txt.textContent = text; };
   const stats = { pagesScanned: 0, candidatesSeen: 0, candidatesPassed: 0, poolA: 0, poolB: 0, aiEvaluated: 0, researchSubmitted: 0, researchRejected: 0 };
@@ -473,9 +609,10 @@ async function loadNextPage(signal) {
         researchText = `Global katalog taranıyor (kayıt ${searchState.globalOffset + 1} sonrası)...`; updateProgress();
         // Arşiv sorgusunu TMDB havuzlarıyla paralel başlat; yavaş bir arşiv isteği
         // dış kaynak taramasını bloke etmesin. Hata Promise içinde yakalanır.
+        const globalRequestStartedAt = Date.now();
         globalSearchPromise = searchGlobalMovies(searchState.filters, TARGET_COUNT, signal, searchState.query || "", searchState.globalOffset, searchState.globalContainsMode)
-          .then(data => ({ data, error: null }))
-          .catch(error => ({ data: null, error }));
+          .then(data => ({ data, error: null, durationMs: Date.now() - globalRequestStartedAt }))
+          .catch(error => ({ data: null, error, durationMs: Date.now() - globalRequestStartedAt }));
       }
       if (searchState.filters.scanCacheFirst === true && !searchState.query && searchState.lastMovies.length === initialResultsCount && batch.length === 0) {
         try {
@@ -506,6 +643,7 @@ async function loadNextPage(signal) {
           }
           if (results.length === 0) { searchState.page = maxPages + 1; updateProgress(); continue; }
           const fresh = results.filter(m => !searchState.processedIds.has(String(m.id)));
+          const duplicateMovies = results.filter(m => searchState.processedIds.has(String(m.id)));
           for (const m of fresh) searchState.processedIds.add(String(m.id));
           stats.candidatesSeen += fresh.length;
           const visible = fresh.filter(m => !isAccountExcluded(m));
@@ -516,13 +654,27 @@ async function loadNextPage(signal) {
             d.accountExcluded += fresh.length - visible.length;
             d.watchedExcluded += Math.max(0, visible.length - filtered.length);
             d.tmdbPassed += filtered.length;
-            recordSearchDiagnostic(`TMDB sayfa ${searchState.page - 1}: ${results.length} kayıt, ${fresh.length} yeni aday`);
+            for (const m of duplicateMovies) trackSearchCandidate(m, m._pool === "A" ? "TMDB Havuz A" : m._pool === "B" ? "TMDB Havuz B" : "TMDB", "duplicate", { reason: "Aynı film daha önce işlendi." });
+            const visibleIds = new Set(visible);
+            const filteredIds = new Set(filtered);
+            for (const m of fresh) {
+              const source = m._pool === "A" ? "TMDB Havuz A" : m._pool === "B" ? "TMDB Havuz B" : "TMDB (tek havuz)";
+              if (isAccountExcluded(m)) trackSearchCandidate(m, source, "locally_excluded", { page: searchState.page - 1, reason: "Hesap listesinde mevcut (izlenecek/izlenmeyecek/hesap listesi)." });
+              else if (visibleIds.has(m) && !filteredIds.has(m)) trackSearchCandidate(m, source, "locally_excluded", { page: searchState.page - 1, reason: "Daha önce izlenmiş olarak işaretli (yerel izlenmiş listesi)." });
+              else trackSearchCandidate(m, source, "queued", { page: searchState.page - 1, reason: "Yerel ön elemeden geçti; araştırma kuyruğunda." });
+            }
+            recordSearchDiagnostic(`TMDB sayfa ${searchState.page - 1}: ${results.length} kayıt, ${fresh.length} yeni aday, ${duplicateMovies.length} tekrar`);
           }
           stats.candidatesPassed += filtered.length;
           batch = batch.concat(filtered);
           researchText = "";
           updateProgress();
         } catch (e) {
+          if (searchState.searchDiagnostics) {
+            const errorInfo = { turn: searchState.searchDiagnostics.currentTurn || 1, page: searchState.page, sort: currentSort || "varsayılan", error: String(e?.message || e).slice(0, 240) };
+            searchState.searchDiagnostics.tmdbErrors.push(errorInfo);
+            recordSearchDiagnostic(`TMDB hata: sayfa ${errorInfo.page}, ${errorInfo.error}`);
+          }
           if (e.name === "AbortError") throw e;
           // TMDB/API hatasını "eşleşme bulunamadı" sonucuna dönüştürme.
           // Dış catch hatayı kullanıcıya görünür biçimde yazacak.
@@ -533,12 +685,14 @@ async function loadNextPage(signal) {
       if (globalSearchPromise) {
         const globalResult = await globalSearchPromise;
         globalSearchPromise = null;
+        if (searchState.searchDiagnostics) searchState.searchDiagnostics.globalDurationMs = globalResult.durationMs ?? null;
         if (globalResult.error) {
           const e = globalResult.error;
           console.warn("[global-search]", e?.message || e);
           if (searchState.searchDiagnostics) {
             searchState.searchDiagnostics.globalError = String(e?.message || e || "Bilinmeyen hata").slice(0, 240);
-            recordSearchDiagnostic(`Global katalog hatası: ${searchState.searchDiagnostics.globalError}`);
+            const abortCause = e?.searchAbortCause ? `; iptal nedeni=${e.searchAbortCause}` : "";
+            recordSearchDiagnostic(`Global katalog hatası (${globalResult.durationMs ?? "?"} ms${abortCause}): ${searchState.searchDiagnostics.globalError}`);
           }
           if (signal?.aborted) return;
           researchText = e?.name === "AbortError"
@@ -567,10 +721,14 @@ async function loadNextPage(signal) {
           for (const gm of gMovies) {
             const gid = String(gm.id || gm.global_movie_id || "");
             if (!gid || searchState.processedIds.has(gid)) {
-              if (searchState.searchDiagnostics) searchState.searchDiagnostics.globalDuplicates += 1;
+              if (searchState.searchDiagnostics) {
+                searchState.searchDiagnostics.globalDuplicates += 1;
+                trackSearchCandidate(gm, "Global katalog", "duplicate", { reason: !gid ? "Kayıtta film kimliği yok." : "Aynı film daha önce işlendi." });
+              }
               continue;
             }
             searchState.processedIds.add(gid);
+            if (searchState.searchDiagnostics) trackSearchCandidate(gm, "Global katalog", "queued", { reason: "Global katalogdan alındı; araştırma kuyruğuna eklendi." });
             globalBatch.push(gm);
           }
           if (searchState.searchDiagnostics) {
@@ -599,8 +757,15 @@ async function loadNextPage(signal) {
       researchText = `${toResearch.length} film araştırılıyor...`;
       updateProgress();
       stats.researchSubmitted += toResearch.length;
+      let submittedDiagnosticItems = [];
       if (searchState.searchDiagnostics) {
         searchState.searchDiagnostics.researchSubmitted += toResearch.length;
+        submittedDiagnosticItems = toResearch.map(movie => {
+          const info = diagnosticMovieInfo(movie);
+          const existing = searchState.searchDiagnostics.candidates.find(c => (c.tmdbId && info.tmdbId && c.tmdbId === info.tmdbId) || (c.imdbId && info.imdbId && c.imdbId === info.imdbId));
+          const source = existing?.source || (movie._pool === "A" ? "TMDB Havuz A" : movie._pool === "B" ? "TMDB Havuz B" : "Global katalog / TMDB");
+          return trackSearchCandidate(movie, source, "research_submitted", { reason: `Araştırma isteğine gönderildi (tur ${searchState.searchDiagnostics.currentTurn}).` });
+        }).filter(Boolean);
         recordSearchDiagnostic(`${toResearch.length} aday araştırma servisine gönderildi`);
       }
       let researched;
@@ -611,13 +776,36 @@ async function loadNextPage(signal) {
         // eklenmiş olsa da kuyruktan düşürülmemeli. Aksi halde sonraki sayfa/
         // sıralama taramalarında tekrar bulunamaz ve sessizce kaybolurlar.
         searchState.queue = toResearch.concat(searchState.queue);
+        for (const item of submittedDiagnosticItems) if (item) { item.status = "research_error"; item.researchError = String(e?.message || e).slice(0, 300); item.reason = "Araştırma isteği hata verdi; aday yeniden kuyruğa alındı."; }
+        recordSearchDiagnostic(`Araştırma isteği hata verdi: ${String(e?.message || e).slice(0, 160)}`);
         console.warn("[research]", e.message);
         researchText = "";
         updateProgress();
         throw e;
       }
       stats.aiEvaluated += researched.length;
-      if (searchState.searchDiagnostics) searchState.searchDiagnostics.researchReturned += researched.length;
+      if (searchState.searchDiagnostics) {
+        searchState.searchDiagnostics.researchReturned += researched.length;
+        const returnedItems = [];
+        for (const movie of researched) {
+          const matchedItem = findSubmittedDiagnosticCandidate(movie, submittedDiagnosticItems);
+          if (matchedItem) {
+            matchedItem.status = "research_returned";
+            matchedItem.reason = "Araştırma servisi kayıt döndürdü; filtre kontrolü bekleniyor.";
+            Object.assign(matchedItem, diagnosticMovieInfo(movie));
+            returnedItems.push(matchedItem);
+          } else {
+            const created = trackSearchCandidate(movie, "Araştırma servisi (eşleşmeyen yanıt)", "research_returned", { reason: "Araştırma yanıtı gönderilen adaylarla kimlik üzerinden eşleştirilemedi." });
+            if (created) returnedItems.push(created);
+          }
+        }
+        for (const item of submittedDiagnosticItems) {
+          if (item && item.status === "research_submitted") {
+            item.status = "research_no_result";
+            item.reason = "Araştırmaya gönderildi ancak bu yanıtta eşleşen film kaydı dönmedi.";
+          }
+        }
+      }
       researchText = "";
       for (const m of researched) {
         const persistenceErrors = Array.isArray(m._persistence_errors) ? m._persistence_errors : [];
@@ -640,6 +828,8 @@ async function loadNextPage(signal) {
           if (searchState.searchDiagnostics) {
             const d = searchState.searchDiagnostics;
             d.filterRejected += 1;
+            const diag = findSubmittedDiagnosticCandidate(m, submittedDiagnosticItems);
+            if (diag) { diag.status = "filter_rejected"; diag.reason = "Araştırma sonrası filtre kontrolünde elendi."; diag.filterReasons = Array.isArray(m.filter_reasons) ? m.filter_reasons.map(x => String(x)) : ["Filtre eşleşmedi"]; Object.assign(diag, diagnosticMovieInfo(m)); }
             for (const reason of (Array.isArray(m.filter_reasons) ? m.filter_reasons : ["Filtre eşleşmedi"])) {
               const label = String(reason || "Filtre eşleşmedi").slice(0, 100);
               const found = d.filterReasons.find(item => item[0] === label);
@@ -651,12 +841,24 @@ async function loadNextPage(signal) {
           return false;
         }
         if (verifyWatched(m).verified) {
-          if (searchState.searchDiagnostics) searchState.searchDiagnostics.postResearchOtherRejected += 1;
+          if (searchState.searchDiagnostics) {
+            searchState.searchDiagnostics.postResearchOtherRejected += 1;
+            const diag = findSubmittedDiagnosticCandidate(m, submittedDiagnosticItems);
+            if (diag) { diag.status = "locally_excluded"; diag.reason = "Araştırma sonrası izlenmiş olduğu doğrulandı."; }
+          }
           return false;
         }
         if (isAccountExcluded(m)) {
-          if (searchState.searchDiagnostics) searchState.searchDiagnostics.postResearchOtherRejected += 1;
+          if (searchState.searchDiagnostics) {
+            searchState.searchDiagnostics.postResearchOtherRejected += 1;
+            const diag = findSubmittedDiagnosticCandidate(m, submittedDiagnosticItems);
+            if (diag) { diag.status = "locally_excluded"; diag.reason = "Araştırma sonrası hesap listesi nedeniyle elendi."; }
+          }
           return false;
+        }
+        if (searchState.searchDiagnostics) {
+          const diag = findSubmittedDiagnosticCandidate(m, submittedDiagnosticItems);
+          if (diag) { diag.status = "matched"; diag.reason = "Bütün filtre kontrollerini geçti ve sonuçlara eklendi."; diag.filterReasons = []; Object.assign(diag, diagnosticMovieInfo(m)); }
         }
         return true;
       });
