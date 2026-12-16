@@ -140,8 +140,8 @@ function renderSearchDiagnosticsPanel() {
   if (!panel || !d) return;
   const groups = [
     ["Sonuçlara eklenen", "matched"],
-    ["Araştırma öncesi yerel elemede elenen", "local_prefilter_rejected"],
-    ["Araştırma sonrası filtre nedeniyle elenen", "filter_rejected"],
+    ["Araştırma servisi içi yerel elemede elenen", "local_prefilter_rejected"],
+    ["Araştırma yanıtı sonrası filtrede elenen", "filter_rejected"],
     ["Hesap / izlenmiş nedeniyle elenen", "locally_excluded"],
     ["Araştırma sonucu dönmeyen", "research_no_result"],
     ["Araştırma hatası alan", "research_error"],
@@ -217,7 +217,9 @@ function renderTransparencyReport(stats) {
     if (d.filterReasons.length) lines.push(["Filtre eleme nedenleri (özet)", d.filterReasons.map(([k,v]) => `${k} (${v})`).join(" · ")]);
     if (d.events.length) lines.push(["Son işlemler", d.events.slice(-20).join(" → ")]);
     const candidateGroups = [
-      ["Sonuçlara eklenen", "matched"], ["Filtre nedeniyle elenen", "filter_rejected"],
+      ["Sonuçlara eklenen", "matched"],
+      ["Araştırma servisi içi yerel elemede elenen", "local_prefilter_rejected"],
+      ["Araştırma yanıtı sonrası filtrede elenen", "filter_rejected"],
       ["Hesap/izlenmiş nedeniyle elenen", "locally_excluded"], ["Araştırma sonucu dönmeyen", "research_no_result"],
       ["Araştırmaya gönderilen / bekleyen", "research_submitted"], ["Araştırma yanıtı alındı", "research_returned"],
       ["Kuyrukta bekleyen", "queued"], ["Tekrarlı aday", "duplicate"],
@@ -890,7 +892,7 @@ async function loadNextPage(signal) {
             if (diag) {
               const localPrefilter = m._research_diagnostic_stage === "local_prefilter";
               diag.status = localPrefilter ? "local_prefilter_rejected" : "filter_rejected";
-              diag.reason = localPrefilter ? "Araştırma öncesi yerel kesin filtrede elendi." : "Araştırma sonrası filtre kontrolünde elendi.";
+              diag.reason = localPrefilter ? "Araştırma servisi içindeki yerel filtre aşamasında elendi." : "Araştırma yanıtı sonrasında uygulanan filtre kontrolünde elendi.";
               diag.filterReasons = Array.isArray(m.filter_reasons) ? m.filter_reasons.map(x => String(x)) : ["Filtre eşleşmedi"];
               Object.assign(diag, diagnosticMovieInfo(m));
             }
