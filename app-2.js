@@ -73,6 +73,7 @@ function trackSearchCandidate(movie, source, status, detail = {}) {
   }
   item.history.push({ turn: Number(d.currentTurn || 1), status: status || item.status, detail: detail.reason || detail.note || "" });
   if (item.history.length > 12) item.history.shift();
+  renderSearchDiagnosticsPanel();
   return item;
 }
 function findSubmittedDiagnosticCandidate(movie, submittedItems) {
@@ -133,6 +134,57 @@ async function copySearchDiagnostics(button) {
     console.warn("[search-diagnostics-copy]", error);
   }
 }
+function renderSearchDiagnosticsPanel() {
+  const panel = document.getElementById("searchDiagnosticsPanel");
+  const d = searchState.searchDiagnostics;
+  if (!panel || !d) return;
+  const groups = [
+    ["Sonuçlara eklenen", "matched"],
+    ["Filtre nedeniyle elenen", "filter_rejected"],
+    ["Hesap / izlenmiş nedeniyle elenen", "locally_excluded"],
+    ["Araştırma sonucu dönmeyen", "research_no_result"],
+    ["Araştırma hatası alan", "research_error"],
+    ["Araştırmaya gönderilen / bekleyen", "research_submitted"],
+    ["Araştırma yanıtı alındı", "research_returned"],
+    ["Kuyrukta bekleyen", "queued"],
+    ["Tekrarlı aday", "duplicate"]
+  ];
+  const groupHtml = groups.map(([label, status]) => {
+    const items = d.candidates.filter(c => c.status === status);
+    if (!items.length) return "";
+    const cards = items.map(c => {
+      const values = c.filterValues ? Object.entries(c.filterValues).map(([k,v]) => `${k}=${v ?? "-"}`).join(" · ") : "";
+      return `<div style="border-left:2px solid rgba(148,163,184,.4);padding:4px 0 4px 8px;margin:5px 0;">
+        <strong>${esc(c.title)}${c.year ? ` (${esc(c.year)})` : ""}</strong>
+        <div>${esc(c.source)} · Tur ${esc(String(c.turn))} · TMDB ${esc(c.tmdbId || "-")} · IMDb ${esc(c.imdbId || "-")}</div>
+        <div>Puan ${esc(String(c.rating ?? "-"))} · Süre ${esc(String(c.runtime ?? "-"))} · Tür ${esc(c.genres?.join(", ") || "-")}</div>
+        ${c.reason ? `<div style="color:#fbbf24;">İşlem / eleme nedeni: ${esc(c.reason)}</div>` : ""}
+        ${c.filterReasons?.length ? `<div style="color:#fbbf24;">Filtre gerekçeleri: ${esc(c.filterReasons.join("; "))}</div>` : ""}
+        ${values ? `<div>Ölçülen alanlar: ${esc(values)}</div>` : ""}
+        ${c.unknown?.length ? `<div>Bilinmeyen alanlar: ${esc(c.unknown.join("; "))}</div>` : ""}
+        ${c.conflicts?.length ? `<div>Veri çakışmaları: ${esc(c.conflicts.join("; "))}</div>` : ""}
+        ${c.researchError ? `<div style="color:#f87171;">Araştırma hatası: ${esc(c.researchError)}</div>` : ""}
+        ${c.history?.length ? `<div>Geçmiş: ${esc(c.history.map(h => `tur ${h.turn}: ${h.status}${h.detail ? ` (${h.detail})` : ""}`).join(" → "))}</div>` : ""}
+      </div>`;
+    }).join("");
+    return `<details style="margin-top:6px;"><summary style="cursor:pointer;">${esc(label)}: <strong>${items.length}</strong></summary><div style="margin:6px 0 0 8px;">${cards}</div></details>`;
+  }).join("");
+  const summary = `Tur ${d.currentTurn || 1} · Aday kaydı ${d.candidates.length} · Kayıt sınırı nedeniyle atlanan ${d.candidatesDropped || 0} · Araştırma ${d.researchSubmitted} gönderildi / ${d.researchReturned} döndü / ${d.matched} eşleşti`;
+  panel.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+    <div><strong style="color:var(--text-main);">🔎 Film bazlı arama teşhisi</strong><div style="font-size:.75rem;color:var(--text-muted);margin-top:3px;">${esc(summary)}</div></div>
+    <button type="button" id="copySearchDiagnosticsBtn" style="border:1px solid var(--card-border);border-radius:6px;padding:7px 11px;background:var(--card-bg);color:var(--text-main);font-size:.78rem;cursor:pointer;">📋 Teşhisi kopyala</button>
+  </div>
+  <div style="font-size:.75rem;color:var(--text-muted);margin-top:8px;">${esc(d.query || "Başlık sorgusu yok; filtre araması")} · ${esc(d.filterSummary || "Filtre özeti yok")}</div>
+  <div style="margin-top:8px;display:grid;gap:3px;font-size:.75rem;color:var(--text-muted);">
+    <div>Global katalog: ${d.globalRequests} istek · ${d.globalReceived} kayıt · ${d.globalQueued} kuyruğa alındı · ${d.globalDurationMs ?? "-"} ms · ${esc(d.globalError || "hata yok")}</div>
+    <div>TMDB: ${d.tmdbPages} sayfa · Havuz A ${d.poolA} · Havuz B ${d.poolB} · ${d.tmdbCandidates} yeni aday · ${d.tmdbPassed} ön eleme geçti</div>
+    <div>Araştırma: ${d.researchSubmitted} gönderildi · ${d.researchReturned} döndü · ${d.filterRejected} filtre elendi · ${d.postResearchOtherRejected} diğer nedenle elendi</div>
+  </div>
+  <div style="margin-top:9px;border-top:1px solid rgba(148,163,184,.25);padding-top:7px;"><strong style="font-size:.78rem;color:var(--text-main);">Aday kayıtları</strong>${groupHtml || `<div style="font-size:.75rem;color:var(--text-muted);margin-top:5px;">Henüz film adayı kaydedilmedi. Arama ilerledikçe bu bölüm güncellenecek.</div>`}${d.candidatesDropped ? `<div style="color:#fbbf24;font-size:.75rem;margin-top:6px;">Kayıt sınırı nedeniyle gösterilmeyen aday: ${d.candidatesDropped}</div>` : ""}</div>`;
+  const copyButton = document.getElementById("copySearchDiagnosticsBtn");
+  if (copyButton) copyButton.addEventListener("click", () => copySearchDiagnostics(copyButton));
+}
+
 function renderTransparencyReport(stats) {
   const box = document.getElementById("transparencyBox");
   if (!box) return;
@@ -177,7 +229,8 @@ function renderTransparencyReport(stats) {
     }).join("");
     diagnosticHtml = `<details open style="margin-top:8px;border-top:1px solid rgba(148,163,184,.25);padding-top:7px;"><summary style="cursor:pointer;color:#93c5fd;font-weight:700;">🔎 Arama teşhis ayrıntıları (${d.candidates.length} aday kaydı)</summary><div style="display:flex;justify-content:flex-end;margin-top:8px;"><button type="button" id="copySearchDiagnosticsBtn" style="border:1px solid var(--card-border);border-radius:6px;padding:6px 10px;background:var(--card-bg);color:var(--text-main);font-size:.75rem;cursor:pointer;">📋 Teşhisi kopyala</button></div><div style="display:grid;gap:6px;margin-top:9px;font-size:.76rem;color:var(--text-muted);">${lines.map(([k,v]) => `<div><strong style="color:var(--text-main);">${esc(k)}:</strong> ${esc(String(v))}</div>`).join("")}</div><div style="margin-top:10px;border-top:1px solid rgba(148,163,184,.2);padding-top:7px;"><strong style="color:var(--text-main);">Film bazında aday takibi</strong>${candidateHtml || `<div style="margin-top:5px;">Henüz aday kaydı yok.</div>`}${d.candidatesDropped ? `<div style="margin-top:6px;color:#fbbf24;">Kayıt sınırı nedeniyle gösterilmeyen aday: ${d.candidatesDropped}</div>` : ""}</div></details>`;
   }
-  box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:12px;font-size:0.78rem;color:#9ca3af;">${parts.join("")}</div>${diagnosticHtml}`;
+  box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:12px;font-size:0.78rem;color:#9ca3af;">${parts.join("")}</div>`;
+  renderSearchDiagnosticsPanel();
   const copyButton = document.getElementById("copySearchDiagnosticsBtn");
   if (copyButton) copyButton.addEventListener("click", () => copySearchDiagnostics(copyButton));
 }
@@ -185,6 +238,7 @@ function updateTransparencyStats(patch) {
   if (!searchState.poolStats) searchState.poolStats = { pagesScanned: 0, poolA: 0, poolB: 0, candidatesSeen: 0, candidatesPassed: 0, aiEvaluated: 0, matched: 0, noMatch: false };
   Object.assign(searchState.poolStats, patch);
   renderTransparencyReport(searchState.poolStats);
+  renderSearchDiagnosticsPanel();
 }
 function initSearchDiagnostics(filters, query) {
   searchState.searchDiagnostics = {
@@ -202,6 +256,7 @@ function recordSearchDiagnostic(event) {
   if (!d || !event) return;
   d.events.push(String(event).slice(0, 180));
   if (d.events.length > 200) d.events.splice(0, d.events.length - 200);
+  renderSearchDiagnosticsPanel();
 }
 
 function describeActiveFilters(filters) {
@@ -505,7 +560,9 @@ async function performSearch() {
   const warnHtml = accountExcludedError
     ? `<div class="list-note" style="background:rgba(248,113,113,0.15);color:#f87171;margin-bottom:8px;">Hesap listeleri (izlenmiş/izlenecek/izlenmeyecek) alınamadı; bu filtreler uygulanmadı. Hata: ${esc(accountExcludedError)}</div>`
     : "";
-  container.innerHTML = warnHtml + `<div class="list-note" style="background:rgba(96,165,250,0.1);color:#60a5fa;">Aktif filtreler: ${esc(describeActiveFilters(filters))}</div><div id="transparencyBox" class="list-note" style="background:rgba(96,165,250,0.08);"></div><div id="resultsList"></div><div class="progress" id="progressBox"><div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div><div class="progress-text" id="progressText" aria-live="polite">Hazırlanıyor...</div></div><div id="moreWrap" style="text-align:center;margin-top:12px;"></div>`;
+  container.innerHTML = warnHtml + `<div class="list-note" style="background:rgba(96,165,250,0.1);color:#60a5fa;">Aktif filtreler: ${esc(describeActiveFilters(filters))}</div><div id="transparencyBox" class="list-note" style="background:rgba(96,165,250,0.08);"></div><div id="searchDiagnosticsPanel" class="list-note" style="background:rgba(96,165,250,0.06);border:1px solid rgba(96,165,250,.25);margin-top:8px;"></div><div id="resultsList"></div><div class="progress" id="progressBox"><div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div><div class="progress-text" id="progressText" aria-live="polite">Hazırlanıyor...</div></div><div id="moreWrap" style="text-align:center;margin-top:12px;"></div>`;
+  // Teşhis panelini rapor sayaçlarından bağımsız olarak hemen oluştur.
+  renderSearchDiagnosticsPanel();
   // Sonuç alanı DOM'a eklendikten sonra sayfanın gerçek en altına kaydır.
   scrollSearchPageToBottom();
   try {
