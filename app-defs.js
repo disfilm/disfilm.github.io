@@ -441,7 +441,10 @@ async function fetchAccountExcludedImdbs() {
   if (document.getElementById("excludeWont")?.checked) wants.push("wont");
   if (!wants.length) return { imdbs: [], tmdbIds: [] };
   try {
-    const res = await fetch(`${API_BASE}/user/excluded-imdbs?listType=${encodeURIComponent(wants.join(","))}`, { credentials: "include" });
+    const res = await fetch(`${API_BASE}/user/excluded-imdbs?listType=${encodeURIComponent(wants.join(","))}`, {
+      credentials: "include",
+      headers: window.__DISFILM_SEARCH_ID ? { "X-Search-Id": window.__DISFILM_SEARCH_ID } : {}
+    });
     if (!res.ok) return { imdbs: [], tmdbIds: [], __error: `HTTP ${res.status}` };
     const data = await res.json();
     return { imdbs: Array.isArray(data.imdbs) ? data.imdbs : [], tmdbIds: Array.isArray(data.tmdbIds) ? data.tmdbIds : [] };
@@ -595,7 +598,8 @@ async function runResearchSingle(movies, filters, { refresh = false, forceAll = 
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
-      "Accept": "text/event-stream"
+      "Accept": "text/event-stream",
+      ...(window.__DISFILM_SEARCH_ID ? { "X-Search-Id": window.__DISFILM_SEARCH_ID } : {})
     },
     body: JSON.stringify(payload),
     signal

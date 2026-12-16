@@ -20,7 +20,13 @@ function bindMoreBtn() {
   });
   const bulk = document.getElementById("bulkRefreshBtn"); if (bulk) bulk.addEventListener("click", bulkRefresh);
 }
-const searchState = { query: "", aiInstruction: "", page: 1, totalPages: 1, sortIndex: 0, cycles: 0, expandLevel: 0, filters: null, lastMovies: [], processedIds: new Set(), queue: [], poolStats: null, globalOffset: 0, globalExhausted: false, globalContainsMode: false, searchDiagnostics: null };
+const searchState = { searchId: "", query: "", aiInstruction: "", page: 1, totalPages: 1, sortIndex: 0, cycles: 0, expandLevel: 0, filters: null, lastMovies: [], processedIds: new Set(), queue: [], poolStats: null, globalOffset: 0, globalExhausted: false, globalContainsMode: false, searchDiagnostics: null };
+function currentSearchHeaders(extra = {}) {
+  return {
+    ...extra,
+    ...(searchState.searchId ? { "X-Search-Id": searchState.searchId } : {})
+  };
+}
 
 function diagnosticMovieInfo(movie) {
   const genres = Array.isArray(movie?.genres) ? movie.genres.map(g => typeof g === "string" ? g : (g?.name || g?.label || g?.id)).filter(Boolean) : [];
@@ -378,7 +384,7 @@ async function fetchMoviesPage({ query, filters, page, signal, poolMode = "auto"
     params.set("page", String(page));
     // Arama havuzunda iki tür de bulunmalı; kesin filtre backend'de uygulanır.
     params.set("include_adult", "true");
-    const res = await fetch(`${API_BASE}/tmdb/search/movie?${params.toString()}`, { signal, credentials: "include" });
+    const res = await fetch(`${API_BASE}/tmdb/search/movie?${params.toString()}`, { signal, credentials: "include", headers: currentSearchHeaders() });
     if (!res.ok) {
       const responseText = await res.text().catch(() => "");
       let detail = "";
@@ -407,7 +413,7 @@ async function fetchMoviesPage({ query, filters, page, signal, poolMode = "auto"
   const expandLevel = searchState.expandLevel || 0;
   if (expandLevel > 0 && Number(filters.tmdbVotesMin) > 0) { const baseVc = Number(filters.tmdbVotesMin); const newVc = expandLevel >= 2 ? 0 : Math.floor(baseVc / 4); if (newVc > 0) params.set("vote_count.gte", String(newVc)); else params.delete("vote_count.gte"); }
   const url = `${API_BASE}/tmdb/discover/movie?${params.toString()}`;
-  const res = await fetch(url, { signal, credentials: "include" });
+  const res = await fetch(url, { signal, credentials: "include", headers: currentSearchHeaders() });
   if (!res.ok) throw new Error(`TMDB discover hatası: ${res.status}`);
   const data = await res.json(); return { results: data.results || [], totalPages: data.total_pages || 1 };
 }
@@ -469,7 +475,7 @@ async function searchGlobalMovies(filters, limit, signal, query, offset = 0, con
   if (signal?.aborted) { abortCause = "istek başlamadan önce üst sinyal iptal edilmiş"; controller.abort(); }
   else signal?.addEventListener("abort", abortFromCaller, { once: true });
   try {
-    const res = await fetch(`${API_BASE}/user/global-search`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ filters, limit, query: query || "", offset: Math.max(0, Number(offset) || 0), containsMode: containsMode === true }), signal: controller.signal });
+    const res = await fetch(`${API_BASE}/user/global-search`, { method: "POST", credentials: "include", headers: currentSearchHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ filters, limit, query: query || "", offset: Math.max(0, Number(offset) || 0), containsMode: containsMode === true }), signal: controller.signal });
     if (!res.ok) throw new Error(`Global katalog HTTP ${res.status}`);
     const data = await res.json();
     if (!data || !Array.isArray(data.movies)) throw new Error("Global katalog yanıtı beklenen biçimde değil.");
@@ -484,7 +490,7 @@ async function searchGlobalMovies(filters, limit, signal, query, offset = 0, con
 }
 async function searchCsvCache(filters, limit, signal, query) {
   try {
-    const res = await fetch(`${API_BASE}/user/csv-search`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ filters, limit, query: query || "" }), signal });
+    const res = await fetch(`${API_BASE}/user/csv-search`, { method: "POST", credentials: "include", headers: currentSearchHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ filters, limit, query: query || "" }), signal });
     if (!res.ok) return [];
     const data = await res.json();
     return Array.isArray(data.movies) ? data.movies : [];
@@ -524,6 +530,10 @@ async function performSearch() {
   if (!me) { if (window.UserUI.showLoginModal) { alert("Arama yapmak için giriş yapmalısınız."); window.UserUI.showLoginModal(); } return; }
   const container = document.getElementById("results"); const query = document.getElementById("searchQuery")?.value.trim() || ""; if (!container) return;
   const filters = collectFilters();
+  searchState.searchId = (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
+    ? crypto.randomUUID()
+    : `search-${Date.now()}-${Math.floor(Math.random() * 1e9)}`;
+  window.__DISFILM_SEARCH_ID = searchState.searchId;
   const aiInstructionEl = document.getElementById("aiInstruction");
   const aiInstruction = String(aiInstructionEl?.value || "").trim().slice(0, 300);
   if (aiInstructionEl && aiInstructionEl.value !== aiInstruction) aiInstructionEl.value = aiInstruction;
