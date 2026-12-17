@@ -27,12 +27,122 @@ function bindMoreBtn() {
   });
   const bulk = document.getElementById("bulkRefreshBtn"); if (bulk) bulk.addEventListener("click", bulkRefresh);
 }
-const searchState = { searchId: "", query: "", aiInstruction: "", useAIPriority: false, prioritySeenIds: new Set(), prioritySeenTitles: new Set(), page: 1, totalPages: 1, sortIndex: 0, cycles: 0, expandLevel: 0, filters: null, lastMovies: [], processedIds: new Set(), queue: [], poolStats: null, globalOffset: 0, globalExhausted: false, globalContainsMode: false, useGlobalArchive: true, searchDiagnostics: null };
+const searchState = { searchId: "", query: "", aiInstruction: "", useAIPriority: false, excludedImdbIds: new Set(), prioritySeenIds: new Set(), prioritySeenTitles: new Set(), page: 1, totalPages: 1, sortIndex: 0, cycles: 0, expandLevel: 0, filters: null, lastMovies: [], processedIds: new Set(), queue: [], poolStats: null, globalOffset: 0, globalExhausted: false, globalContainsMode: false, useGlobalArchive: true, searchDiagnostics: null };
 function currentSearchHeaders(extra = {}) {
   return {
     ...extra,
     ...(searchState.searchId ? { "X-Search-Id": searchState.searchId } : {})
   };
+}
+
+function searchExcludedImdbIds() {
+  const d = searchState.searchDiagnostics;
+  const rejected = new Set(["filter_rejected", "locally_excluded", "local_prefilter_rejected", "research_no_result"]);
+  const ids = new Set(searchState.excludedImdbIds || []);
+  for (const c of (d?.candidates || [])) {
+    if (!rejected.has(c.status)) continue;
+    const raw = String(c.imdbId || "").trim();
+    const id = raw.startsWith("tt") ? raw : (raw ? `tt${raw}` : "");
+    if (/^tt\d{5,12}$/i.test(id)) ids.add(id.toLowerCase());
+  }
+  return [...ids];
+}
+function buildSearchRecord() {
+  const d = searchState.searchDiagnostics;
+  const savedFilters = { ...(searchState.filters || {}) };
+  delete savedFilters.__accountExcludedImdbs;
+  delete savedFilters.__accountExcludedTmdbIds;
+  return {
+    id: searchState.searchId,
+    title: (searchState.query || describeActiveFilters(searchState.filters || {}) || "Filtre araması").slice(0, 180),
+    filterSummary: describeActiveFilters(searchState.filters || {}),
+    query: searchState.query,
+    filters: savedFilters,
+    pageSize: Number(document.getElementById("pageSize")?.value || 10),
+    aiInstruction: searchState.aiInstruction,
+    useAI: document.getElementById("useAI")?.checked === true,
+    useAIPriority: searchState.useAIPriority,
+    useGlobalArchive: searchState.useGlobalArchive,
+    prioritySeenIds: [...(searchState.prioritySeenIds || [])].slice(-5000),
+    prioritySeenTitles: [...(searchState.prioritySeenTitles || [])].slice(-5000),
+    processedIds: [...(searchState.processedIds || [])].slice(-10000),
+    queue: (searchState.queue || []).slice(0, 100),
+    page: searchState.page, totalPages: searchState.totalPages, sortIndex: searchState.sortIndex,
+    cycles: searchState.cycles, expandLevel: searchState.expandLevel,
+    globalOffset: searchState.globalOffset, globalExhausted: searchState.globalExhausted,
+    globalContainsMode: searchState.globalContainsMode,
+    lastMovies: (searchState.lastMovies || []).slice(-100),
+    poolStats: searchState.poolStats,
+    searchDiagnostics: d ? { ...d, candidates: (d.candidates || []).slice(-1500), events: (d.events || []).slice(-100), candidatesDropped: d.candidatesDropped || 0 } : null,
+    excludedImdbIds: searchExcludedImdbIds(),
+    updatedAt: Date.now()
+  };
+}
+async function persistCurrentSearch() {
+  if (!searchState.searchId || !window.UserUI?.getCurrentUser?.()) return;
+  const record = buildSearchRecord();
+  try {
+    const response = await fetch(`${API_BASE}/user/saved-searches`, { method: "POST", credentials: "include", headers: currentSearchHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ search: record }) });
+    if (!response.ok) { const err = await response.json().catch(() => ({})); throw new Error(err.error || `HTTP ${response.status}`); }
+    renderSavedSearches([{ id: record.id, title: record.title, query: record.query, filterSummary: record.filterSummary, updatedAt: Date.now(), resultCount: (record.lastMovies || []).length, excludedCount: (record.excludedImdbIds || []).length, useAIPriority: record.useAIPriority }, ...(window.__savedSearches || []).filter(x => x.id !== record.id)].slice(0, 50));
+  } catch (error) {
+    console.warn("[saved-search] persist failed:", error?.message || error);
+    const ids = searchExcludedImdbIds();
+    renderExcludedImdbCopy(ids, true);
+  }
+}
+function renderExcludedImdbCopy(ids = searchExcludedImdbIds(), storageUnavailable = false) {
+  const box = document.getElementById("excludedImdbCopy");
+  if (!box) return;
+  if (!ids.length) { box.innerHTML = storageUnavailable ? `<div class="list-note" style="margin-top:8px;color:var(--text-muted);">Arama kaydı veritabanına yazılamadı. Bu oturum hesabınıza kaydedilmedi.</div>` : ""; return; }
+  const text = `[${ids.join(", ")}] IMDb ID numaralı filmler hariç uygun filmleri listele.`;
+  box.innerHTML = `<div style="margin-top:9px;padding:8px;border:1px solid var(--card-border);border-radius:7px;font-size:.78rem;"><div style="font-weight:700;margin-bottom:4px;">Aramada elenen filmler için hariç tutma metni</div><div style="overflow-wrap:anywhere;color:var(--text-muted);">${esc(text)}</div><button type="button" id="copyExcludedImdbBtn" style="margin-top:6px;padding:5px 9px;border:1px solid var(--card-border);border-radius:5px;background:var(--card-bg);color:var(--text-main);">IMDb ID listesini ve talimatı kopyala</button>${storageUnavailable ? `<div style="margin-top:4px;color:var(--text-muted);">Kayıt veritabanına yazılamadı; bu metni sonraki aramada kullanabilirsiniz.</div>` : ""}</div>`;
+  document.getElementById("copyExcludedImdbBtn")?.addEventListener("click", async () => { try { await navigator.clipboard.writeText(text); } catch { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); } });
+}
+function renderSavedSearches(items) {
+  const host = document.getElementById("savedSearchesList"); if (!host) return;
+  window.__savedSearches = Array.isArray(items) ? items : [];
+  if (!items?.length) { host.innerHTML = `<small>Henüz kayıtlı arama yok.</small>`; return; }
+  host.innerHTML = items.map(item => `<div style="display:flex;gap:7px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--card-border);"><div style="min-width:0;flex:1;"><strong>${esc(item.title || item.query || "Kayıtlı arama")}</strong><div style="font-size:.72rem;color:var(--text-muted);">${new Date(Number(item.updatedAt || 0) < 1e12 ? Number(item.updatedAt || 0) * 1000 : Number(item.updatedAt)).toLocaleString()} · ${Number(item.resultCount ?? item.lastMovies?.length ?? 0)} sonuç · ${Number(item.excludedCount ?? item.excludedImdbIds?.length ?? 0)} elenen IMDb ID${item.useAIPriority ? " · Yapay zekâ öncelikli" : ""}<div>${esc(item.filterSummary || "")}</div></div></div><div style="display:flex;gap:5px;"><button type="button" data-resume-search="${esc(item.id)}">Devam et</button><button type="button" data-delete-search="${esc(item.id)}" aria-label="Arama kaydını sil">Sil</button></div></div>`).join("");
+  host.querySelectorAll("[data-resume-search]").forEach(btn => btn.addEventListener("click", () => resumeSavedSearch(btn.dataset.resumeSearch)));
+  host.querySelectorAll("[data-delete-search]").forEach(btn => btn.addEventListener("click", async () => { const id = btn.dataset.deleteSearch; try { const r = await fetch(`${API_BASE}/user/saved-searches?id=${encodeURIComponent(id)}`, { method: "DELETE", credentials: "include" }); if (!r.ok) throw new Error(`HTTP ${r.status}`); const data = await r.json(); renderSavedSearches(data.savedSearches || []); } catch (e) { alert(`Arama kaydı silinemedi: ${e.message}`); } }));
+}
+async function loadSavedSearches() {
+  const host = document.getElementById("savedSearchesList"); if (!host || !window.UserUI?.getCurrentUser?.()) return;
+  try { const r = await fetch(`${API_BASE}/user/saved-searches`, { credentials: "include", cache: "no-store" }); if (!r.ok) throw new Error(`HTTP ${r.status}`); const data = await r.json(); renderSavedSearches(data.savedSearches || []); }
+  catch (e) { host.innerHTML = `<small style="color:var(--text-muted);">Kayıtlı aramalar yüklenemedi: ${esc(e.message)}</small>`; }
+}
+async function resumeSavedSearch(id) {
+  let record = (window.__savedSearches || []).find(x => String(x.id) === String(id)); if (!record) return;
+  if (!record.filters || !Array.isArray(record.lastMovies)) {
+    try { const r = await fetch(`${API_BASE}/user/saved-searches?id=${encodeURIComponent(id)}`, { credentials: "include", cache: "no-store" }); if (!r.ok) throw new Error(`HTTP ${r.status}`); const data = await r.json(); record = data.savedSearch; }
+    catch (e) { alert(`Kayıtlı arama açılamadı: ${e.message}`); return; }
+  }
+  searchAbort?.abort(); searchAbort = new AbortController(); const signal = searchAbort.signal;
+  searchState.searchId = record.id; window.__DISFILM_SEARCH_ID = record.id;
+  searchState.query = record.query || ""; searchState.aiInstruction = record.aiInstruction || "";
+  searchState.useAIPriority = record.useAIPriority === true; searchState.excludedImdbIds = new Set(record.excludedImdbIds || []); searchState.useGlobalArchive = record.useGlobalArchive !== false;
+  searchState.prioritySeenIds = new Set(record.prioritySeenIds || []); searchState.prioritySeenTitles = new Set(record.prioritySeenTitles || []);
+  searchState.processedIds = new Set(record.processedIds || []); searchState.queue = Array.isArray(record.queue) ? record.queue : [];
+  searchState.filters = record.filters || {};
+  if (typeof fetchAccountExcludedImdbs === "function") { try { const lists = await fetchAccountExcludedImdbs(); if (!lists?.__error) { searchState.filters.__accountExcludedImdbs = lists?.imdbs || []; searchState.filters.__accountExcludedTmdbIds = lists?.tmdbIds || []; } } catch {} }
+  const pageSize = document.getElementById("pageSize"); if (pageSize && record.pageSize) pageSize.value = String(record.pageSize);
+  const archive = document.getElementById("useGlobalArchive"); if (archive) archive.checked = record.useGlobalArchive !== false;
+  searchState.page = Number(record.page || 1); searchState.totalPages = Number(record.totalPages || 1);
+  searchState.sortIndex = Number(record.sortIndex || 0); searchState.cycles = Number(record.cycles || 0); searchState.expandLevel = Number(record.expandLevel || 0);
+  searchState.globalOffset = Number(record.globalOffset || 0); searchState.globalExhausted = record.globalExhausted === true; searchState.globalContainsMode = record.globalContainsMode === true;
+  searchState.lastMovies = Array.isArray(record.lastMovies) ? record.lastMovies : []; searchState.poolStats = record.poolStats || null; searchState.searchDiagnostics = record.searchDiagnostics || null;
+  const q = document.getElementById("searchQuery"); if (q) q.value = searchState.query;
+  const ai = document.getElementById("aiInstruction"); if (ai) ai.value = searchState.aiInstruction;
+  const useAI = document.getElementById("useAI"); if (useAI) useAI.checked = record.useAI === true;
+  const priority = document.getElementById("useAIPriority"); if (priority) { priority.disabled = !searchState.useAIPriority && !record.useAI; priority.checked = searchState.useAIPriority; }
+  const container = document.getElementById("results"); if (!container) return;
+  container.innerHTML = `<div class="list-note">Kayıtlı arama açıldı. Kimlik: ${esc(record.id)} · Filtreler ve devam konumu geri yüklendi.<br><small>Aktif filtreler: ${esc(record.filterSummary || describeActiveFilters(record.filters || {}))}</small></div><div id="transparencyBox" class="list-note" style="background:rgba(96,165,250,.08);"></div><div id="resultsList"></div><div class="progress" id="progressBox"><div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div><div class="progress-text" id="progressText">Kaldığı yerden devam ediliyor...</div></div><div id="searchDiagnosticsPanel" class="list-note"></div><div id="excludedImdbCopy"></div><div id="moreWrap" style="text-align:center;margin-top:12px;"></div>`;
+  window.__lastMovies = searchState.lastMovies; window.__lastFilters = searchState.filters;
+  if (searchState.lastMovies.length) { const list = document.getElementById("resultsList"); for (const movie of searchState.lastMovies) { const holder = document.createElement("div"); holder.innerHTML = renderFilmCard(movie, searchState.filters); if (holder.firstElementChild) { list.appendChild(holder.firstElementChild); ARTICLE_MOVIE.set(holder.firstElementChild, movie); } } }
+  renderSearchDiagnosticsPanel(); updateTransparencyStats({ ...(searchState.poolStats || {}), matched: searchState.lastMovies.length });
+  renderExcludedImdbCopy(record.excludedImdbIds || []);
+  await loadNextPage(signal);
 }
 
 function diagnosticMovieInfo(movie) {
@@ -83,6 +193,12 @@ function trackSearchCandidate(movie, source, status, detail = {}) {
   if (!(status === "duplicate" && existed)) {
     Object.assign(item, info, detail);
     item.status = status || item.status;
+  }
+  const imdb = String(info.imdbId || "").trim();
+  const normalizedImdb = imdb ? (imdb.startsWith("tt") ? imdb : `tt${imdb}`).toLowerCase() : "";
+  if (normalizedImdb && /^tt\d{5,12}$/.test(normalizedImdb)) {
+    if (["filter_rejected", "locally_excluded", "local_prefilter_rejected", "research_no_result"].includes(status)) searchState.excludedImdbIds.add(normalizedImdb);
+    else if (status === "matched") searchState.excludedImdbIds.delete(normalizedImdb);
   }
   item.history.push({ turn: Number(d.currentTurn || 1), status: status || item.status, detail: detail.reason || detail.note || "" });
   if (item.history.length > 12) item.history.shift();
@@ -528,6 +644,7 @@ async function performSearch() {
   if (!window.UserUI || typeof window.UserUI.getCurrentUser !== "function") { alert("Giriş sistemi yüklenemedi.\n\nSayfayı Ctrl+Shift+R ile yenileyin."); return; }
   if (!me) { if (window.UserUI.showLoginModal) { alert("Arama yapmak için giriş yapmalısınız."); window.UserUI.showLoginModal(); } return; }
   const container = document.getElementById("results"); const query = document.getElementById("searchQuery")?.value.trim() || ""; if (!container) return;
+  await loadSavedSearches();
   const filters = collectFilters();
   searchState.searchId = (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
     ? crypto.randomUUID()
@@ -569,14 +686,14 @@ async function performSearch() {
   searchAbort?.abort(); searchAbort = new AbortController(); const signal = searchAbort.signal;
   searchState.query = query; searchState.page = 1; searchState.totalPages = 1; searchState.sortIndex = 0; searchState.cycles = 0; searchState.expandLevel = 0;
   searchState.useGlobalArchive = document.getElementById("useGlobalArchive")?.checked !== false;
-  searchState.useAIPriority = priorityEnabled; searchState.prioritySeenIds = new Set(); searchState.prioritySeenTitles = new Set();
+  searchState.useAIPriority = priorityEnabled; searchState.excludedImdbIds = new Set(); searchState.prioritySeenIds = new Set(); searchState.prioritySeenTitles = new Set();
   searchState.filters = filters; searchState.lastMovies = []; searchState.processedIds = new Set(); searchState.queue = []; searchState.poolStats = null; searchState.globalOffset = 0; searchState.globalExhausted = false; searchState.globalContainsMode = false;
   initSearchDiagnostics(filters, query);
   window.__sourceErrors = [];
   const warnHtml = accountExcludedError
     ? `<div class="list-note" style="background:rgba(248,113,113,0.15);color:#f87171;margin-bottom:8px;">Hesap listeleri (izlenmiş/izlenecek/izlenmeyecek) alınamadı; bu filtreler uygulanmadı. Hata: ${esc(accountExcludedError)}</div>`
     : "";
-  container.innerHTML = warnHtml + `<div class="list-note" style="background:rgba(96,165,250,0.1);color:#60a5fa;">Aktif filtreler: ${esc(describeActiveFilters(filters))}</div><div id="transparencyBox" class="list-note" style="background:rgba(96,165,250,0.08);"></div><div id="resultsList"></div><div class="progress" id="progressBox"><div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div><div class="progress-text" id="progressText" aria-live="polite">Hazırlanıyor...</div></div><div id="searchDiagnosticsPanel" class="list-note" style="background:rgba(96,165,250,0.06);border:1px solid rgba(96,165,250,.25);margin-top:8px;"></div><div id="moreWrap" style="text-align:center;margin-top:12px;"></div>`;
+  container.innerHTML = warnHtml + `<div class="list-note" style="background:rgba(96,165,250,0.1);color:#60a5fa;">Aktif filtreler: ${esc(describeActiveFilters(filters))}</div><div id="transparencyBox" class="list-note" style="background:rgba(96,165,250,0.08);"></div><div id="resultsList"></div><div class="progress" id="progressBox"><div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div><div class="progress-text" id="progressText" aria-live="polite">Hazırlanıyor...</div></div><div id="searchDiagnosticsPanel" class="list-note" style="background:rgba(96,165,250,0.06);border:1px solid rgba(96,165,250,.25);margin-top:8px;"></div><div id="excludedImdbCopy"></div><div id="moreWrap" style="text-align:center;margin-top:12px;"></div>`;
   // Teşhis panelini rapor sayaçlarından bağımsız olarak hemen oluştur.
   renderSearchDiagnosticsPanel();
   // Sonuç alanı DOM'a eklendikten sonra sayfanın gerçek en altına kaydır.
@@ -1026,6 +1143,8 @@ async function loadNextPage(signal) {
       listEl.innerHTML = `<p class="empty">Sonuç bulunamadı.<br><small style="color:var(--text-muted);">Aktif filtreler: <strong>${esc(describeActiveFilters(searchState.filters))}</strong><br>Filtreleri gevşetmeyi deneyin veya <em>Aramayı sürdür</em> ile daha fazla film tarayın.</small></p>`;
     }
     if (moreWrap) { const hasMovies = searchState.lastMovies.length > 0; const canRefresh = hasMovies && canUseBulkRefresh(); moreWrap.innerHTML = `<button type="button" id="moreBtn" class="more-btn">Aramayı sürdür</button>${canRefresh ? '<button type="button" id="bulkRefreshBtn" class="more-btn" style="margin-left:8px;"><span class="icon">⟳</span><span class="count"></span> <span class="label">Tümünü Yenile</span></button>' : ''}`; bindMoreBtn(); }
+    renderExcludedImdbCopy();
+    await persistCurrentSearch();
   } catch (e) {
     if (e.name === "AbortError") throw e;
     console.error(e); document.getElementById("progressBox")?.remove();
@@ -1128,3 +1247,5 @@ document.addEventListener("error", (event) => {
   fallback.setAttribute("aria-label", fallback.textContent);
   img.replaceWith(fallback);
 }, true);
+
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { loadSavedSearches(); document.getElementById("savedSearchesPanel")?.addEventListener("toggle", event => { if (event.target.open) loadSavedSearches(); }); }, { once: true }); else { loadSavedSearches(); document.getElementById("savedSearchesPanel")?.addEventListener("toggle", event => { if (event.target.open) loadSavedSearches(); }); }

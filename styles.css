@@ -1343,3 +1343,7 @@ body .film-card:not(.disfilm-admin-manager-card) [data-field-refresh]:not(.field
 
 .streaming-not-loaded{font-size:.75rem;color:var(--text-muted);font-style:italic}
 .source-logo-list img[alt="Watchmode"],.source-logo-list img[alt="Movie of the Night"],.source-logo-list img[alt="Trakt"],.source-logo-list img[alt="Fanart"],.source-logo-list img[alt="Kinopoisk"],.source-logo-list img[alt="Europeana"]{width:auto!important;height:32px!important;min-height:0!important;max-height:32px!important;max-width:76px!important;object-fit:contain!important}
+
+.saved-searches-panel{border:1px solid var(--card-border);border-radius:8px;padding:7px 10px;color:var(--text-main);font-size:.82rem;background:var(--card-bg)}
+.saved-searches-panel>summary{cursor:pointer;font-weight:700}
+.saved-searches-panel button{border:1px solid var(--card-border);border-radius:5px;background:var(--card-bg);color:var(--text-main);padding:5px 8px;font-size:.75rem;cursor:pointer}
