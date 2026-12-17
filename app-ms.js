@@ -408,11 +408,14 @@ function msInit(root) {
   };
 
   optionsEl.addEventListener("click", async (e) => {
+    const optionRow = e.target.closest(".ms-option");
     const btn = e.target.closest(".ms-check");
-    if (!btn) return;
+    if (!btn && !optionRow) return;
     e.stopPropagation();
+    const clickedId = String(btn?.dataset.id || optionRow?.dataset.id || "");
+    if (!clickedId) return;
 
-    let id = String(btn.dataset.id);
+    let id = clickedId;
     let opt = [...dynamicResults, ...options].find(o => String(o.id) === id);
 
     // Yerel hazır isimlerin gerçek TMDB ID'si yoktur. Yalnızca seçilince tekil arama yapılır.
@@ -432,8 +435,19 @@ function msInit(root) {
           optionsEl.innerHTML = `<div class="ms-empty">“${esc(label)}” için TMDB kişi kaydı doğrulanamadı. İsmi arama kutusuna yazarak deneyebilirsin.</div>`;
           return;
         }
+        const previousSelection = state.selected.get(id) || "";
+        const previousLabel = state.optionLabels.get(id) || label;
+        const previousId = id;
         id = String(exact.id);
         opt = exact;
+        // Tümünü seç ile seçilmiş geçici name:* satırının durumunu gerçek TMDB ID'sine taşı.
+        // Böylece ilk bireysel tıklama include durumunu exclude'a çevirebilir.
+        if (previousSelection) {
+          state.selected.delete(previousId);
+          state.optionLabels.delete(previousId);
+          state.selected.set(id, previousSelection);
+          state.optionLabels.set(id, opt.label || previousLabel);
+        }
       } catch (err) {
         console.warn("Kişi ID çözümleme:", err);
         return;

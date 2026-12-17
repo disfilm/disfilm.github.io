@@ -93,25 +93,25 @@
       // Bu ayar, numeric değerini belirler. Değeri değiştirirken ilgili frontend/backend kodunun aynı anahtarı nasıl kullandığını ve kabul ettiği biçimi kontrol edin.
       numeric: {
         // Bu ayar, imdb min değerini belirler. Değeri değiştirirken ilgili frontend/backend kodunun aynı anahtarı nasıl kullandığını ve kabul ettiği biçimi kontrol edin.
-        imdbMin: { min: 0, max: 10, step: 0.1, value: 0 },
+        imdbMin: { min: 0, max: 10, step: 0.1, value: null, placeholder: "0" },
         // Bu ayar, imdb max değerini belirler. Değeri değiştirirken ilgili frontend/backend kodunun aynı anahtarı nasıl kullandığını ve kabul ettiği biçimi kontrol edin.
-        imdbMax: { min: 0, max: 10, step: 0.1, value: 10 },
+        imdbMax: { min: 0, max: 10, step: 0.1, value: null, placeholder: "10" },
         // Bu ayar, imdb votes min değerini belirler. Değeri değiştirirken ilgili frontend/backend kodunun aynı anahtarı nasıl kullandığını ve kabul ettiği biçimi kontrol edin.
-        imdbVotesMin: { min: 0, max: null, step: 10, value: null, placeholder: "100" },
+        imdbVotesMin: { min: 0, max: null, step: 10, value: null, placeholder: "0" },
         // Bu ayar, tmdb votes min değerini belirler. Değeri değiştirirken ilgili frontend/backend kodunun aynı anahtarı nasıl kullandığını ve kabul ettiği biçimi kontrol edin.
-        tmdbVotesMin: { min: 0, max: null, step: 100, value: 0 },
+        tmdbVotesMin: { min: 0, max: null, step: 100, value: null, placeholder: "0" },
         // Bu ayar, tmdb min değerini belirler. Değeri değiştirirken ilgili frontend/backend kodunun aynı anahtarı nasıl kullandığını ve kabul ettiği biçimi kontrol edin.
-        tmdbMin: { min: 0, max: 100, step: 1, value: 0 },
+        tmdbMin: { min: 0, max: 100, step: 1, value: null, placeholder: "0" },
         // Bu ayar, tmdb max değerini belirler. Değeri değiştirirken ilgili frontend/backend kodunun aynı anahtarı nasıl kullandığını ve kabul ettiği biçimi kontrol edin.
-        tmdbMax: { min: 0, max: 100, step: 1, value: 100 },
+        tmdbMax: { min: 0, max: 100, step: 1, value: null, placeholder: "100" },
         // Bu ayar, year min değerini belirler. Değeri değiştirirken ilgili frontend/backend kodunun aynı anahtarı nasıl kullandığını ve kabul ettiği biçimi kontrol edin.
         yearMin: { min: 1870, max: 2070, step: 1, value: null, placeholder: "1870" },
         // Bu ayar, year max değerini belirler. Değeri değiştirirken ilgili frontend/backend kodunun aynı anahtarı nasıl kullandığını ve kabul ettiği biçimi kontrol edin.
         yearMax: { min: 1870, max: 2070, step: 1, value: null, placeholder: "2070" },
         // Bu ayar, runtime min değerini belirler. Değeri değiştirirken ilgili frontend/backend kodunun aynı anahtarı nasıl kullandığını ve kabul ettiği biçimi kontrol edin.
-        runtimeMin: { min: 0, max: null, step: 1, value: null, placeholder: "0" },
+        runtimeMin: { min: 0, max: null, step: 1, value: null, placeholder: "0 dk" },
         // Bu ayar, runtime max değerini belirler. Değeri değiştirirken ilgili frontend/backend kodunun aynı anahtarı nasıl kullandığını ve kabul ettiği biçimi kontrol edin.
-        runtimeMax: { min: 0, max: null, step: 1, value: null, placeholder: "—" },
+        runtimeMax: { min: 0, max: null, step: 1, value: null, placeholder: "– dk" },
         // Bu ayar, metascore min değerini belirler. Değeri değiştirirken ilgili frontend/backend kodunun aynı anahtarı nasıl kullandığını ve kabul ettiği biçimi kontrol edin.
         tomatometerMin: { min: 0, max: 100, step: 1, value: null, placeholder: "0" },
         tomatometerMax: { min: 0, max: 100, step: 1, value: null, placeholder: "100" },

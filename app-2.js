@@ -177,7 +177,8 @@ function renderSearchDiagnosticsPanel() {
     return `<details style="margin-top:6px;"><summary style="cursor:pointer;">${esc(label)}: <strong>${items.length}</strong></summary><div style="margin:6px 0 0 8px;">${cards}</div></details>`;
   }).join("");
   const summary = `Tur ${d.currentTurn || 1} · Aday kaydı ${d.candidates.length} · Kayıt sınırı nedeniyle atlanan ${d.candidatesDropped || 0} · Araştırma ${d.researchSubmitted} gönderildi / ${d.researchReturned} döndü / ${d.matched} eşleşti`;
-  panel.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+  const wasOpen = panel.querySelector(".search-diagnostics-details")?.open === true;
+  panel.innerHTML = `<details class="search-diagnostics-details"${wasOpen ? " open" : ""}><summary class="search-diagnostics-summary">🔎 Arama teşhisini göster · ${d.candidates.length} aday</summary><div class="search-diagnostics-content"><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
     <div><strong style="color:var(--text-main);">🔎 Film bazlı arama teşhisi</strong><div style="font-size:.75rem;color:var(--text-muted);margin-top:3px;">${esc(summary)}</div></div>
     <button type="button" id="copySearchDiagnosticsBtn" style="border:1px solid var(--card-border);border-radius:6px;padding:7px 11px;background:var(--card-bg);color:var(--text-main);font-size:.78rem;cursor:pointer;">📋 Teşhisi kopyala</button>
   </div>
@@ -187,7 +188,7 @@ function renderSearchDiagnosticsPanel() {
     <div>TMDB: ${d.tmdbPages} sayfa · Havuz A ${d.poolA} · Havuz B ${d.poolB} · ${d.tmdbCandidates} yeni aday · ${d.tmdbPassed} ön eleme geçti</div>
     <div>Araştırma: ${d.researchSubmitted} gönderildi · ${d.researchReturned} döndü · ${d.filterRejected} filtre elendi · ${d.postResearchOtherRejected} diğer nedenle elendi</div>
   </div>
-  <div style="margin-top:9px;border-top:1px solid rgba(148,163,184,.25);padding-top:7px;"><strong style="font-size:.78rem;color:var(--text-main);">Aday kayıtları</strong>${groupHtml || `<div style="font-size:.75rem;color:var(--text-muted);margin-top:5px;">Henüz film adayı kaydedilmedi. Arama ilerledikçe bu bölüm güncellenecek.</div>`}${d.candidatesDropped ? `<div style="color:#fbbf24;font-size:.75rem;margin-top:6px;">Kayıt sınırı nedeniyle gösterilmeyen aday: ${d.candidatesDropped}</div>` : ""}</div>`;
+  <div style="margin-top:9px;border-top:1px solid rgba(148,163,184,.25);padding-top:7px;"><strong style="font-size:.78rem;color:var(--text-main);">Aday kayıtları</strong>${groupHtml || `<div style="font-size:.75rem;color:var(--text-muted);margin-top:5px;">Henüz film adayı kaydedilmedi. Arama ilerledikçe bu bölüm güncellenecek.</div>`}${d.candidatesDropped ? `<div style="color:#fbbf24;font-size:.75rem;margin-top:6px;">Kayıt sınırı nedeniyle gösterilmeyen aday: ${d.candidatesDropped}</div>` : ""}</div></div></details>`;
   const copyButton = document.getElementById("copySearchDiagnosticsBtn");
   if (copyButton) copyButton.addEventListener("click", () => copySearchDiagnostics(copyButton));
 }
@@ -508,20 +509,11 @@ async function ensureUserReady() { if (!window.UserUI) { for (let i = 0; i < 50 
 
 function scrollSearchPageToBottom() {
   const scroll = () => {
-    const bottom = Math.max(
-      document.documentElement.scrollHeight,
-      document.body?.scrollHeight || 0
-    );
-    window.scrollTo({ top: bottom, behavior: "smooth" });
+    const target = document.getElementById("results") || document.getElementById("resultsList") || document.getElementById("progressBox");
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
   };
-  if (typeof requestAnimationFrame === "function") {
-    requestAnimationFrame(() => {
-      scroll();
-      setTimeout(scroll, 350);
-    });
-  } else {
-    scroll();
-  }
+  if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => { scroll(); setTimeout(scroll, 350); });
+  else scroll();
 }
 
 async function performSearch() {
@@ -1002,9 +994,8 @@ async function loadNextPage(signal) {
 function clearAllFilters() {
   searchAbort?.abort(); searchAbort = null;
   document.querySelectorAll("[data-ms]").forEach(root => { const st = MS_STATE.get(root); if (st) { st.selected.clear(); st.freeText = []; } const chips = root.querySelector(".ms-chips"); if (chips) chips.innerHTML = ""; const opts = root.querySelector(".ms-options"); if (opts) opts.innerHTML = ""; const sel = root.querySelector(".ms-select-all"); if (sel) { sel.dataset.state = ""; sel.textContent = "Tümünü seç"; } const conf = root.querySelector(".ms-conflict"); if (conf) conf.checked = root.dataset.name === "watch_providers"; const langOnly = root.querySelector(".ms-lang-only"); if (langOnly) langOnly.checked = false; const panel = root.querySelector(".ms-panel"); if (panel) panel.classList.remove("open"); const arrow = root.querySelector(".ms-arrow"); if (arrow) { arrow.classList.remove("open"); arrow.setAttribute("aria-expanded", "false"); } const inp = root.querySelector(".ms-input"); if (inp) inp.value = ""; });
-  for (const id of ["imdbMin","tmdbMin","tmdbVotesMin","imdbVotesMin"]) { const el = document.getElementById(id); if (el) el.value = "0"; }
-  const imdbMaxEl = document.getElementById("imdbMax"); if (imdbMaxEl) imdbMaxEl.value = "10"; const tmdbMaxEl = document.getElementById("tmdbMax"); if (tmdbMaxEl) tmdbMaxEl.value = "100";
-  const ivEl = document.getElementById("imdbVotesMin"); if (ivEl) ivEl.value = "";
+  // Varsayılanlar kutuda görünmez; boş alan collectFilters tarafından 0/üst sınır varsayılanına çevrilir.
+  for (const id of ["imdbMin","imdbMax","imdbVotesMin","tmdbVotesMin","tmdbMin","tmdbMax"]) { const el = document.getElementById(id); if (el) el.value = ""; }
   for (const id of ["yearMin","yearMax","runtimeMin","runtimeMax","locationMin","locationMax","charMainMin","charMainMax","charSuppMin","charSuppMax","charExtraMin","charExtraMax","metascoreMin","metascoreMax","metascoreReviewsMin","tomatometerMin","tomatometerMax","tomatometerVotesMin","popcornmeterMin","popcornmeterMax","popcornmeterVotesMin","user_scoreMin","user_scoreMax","user_scoreVotesMin","letterboxdMin","letterboxdMax","letterboxdVotesMin","traktMin","traktMax","traktVotesMin","rogerebertMin","rogerebertMax","actorCountMin","actorCountMax","revenueMin","revenueMax","budgetMin","budgetMax"]) { const el = document.getElementById(id); if (el) el.value = ""; }
   for (const id of ["dayRatio","outdoorRatio","dialogueDensity"]) { const el = document.getElementById(id); if (el) { el.value = "50"; el.disabled = true; } }
   for (const id of ["enableLight","enablePlace","enableDialogue"]) { const el = document.getElementById(id); if (el) el.checked = false; }

@@ -1197,3 +1197,33 @@ body[data-language="ar"] .detail-row{direction:rtl}body[data-language="ar"] .det
 /* Alan bazlı kaynak bilgisi düğmesi */
 .field-source-info{display:inline-flex;align-items:center;justify-content:center;margin-left:3px;padding:0 3px;min-width:18px;height:18px;border:1px solid var(--card-border);border-radius:4px;background:transparent;color:var(--text-muted);font-size:.68rem;line-height:1;cursor:pointer;vertical-align:middle}
 .field-source-info:hover{color:var(--text-main);border-color:var(--text-muted)}
+
+/* 2026-12-17 requested visual and admin-control refinements. */
+.brand-name{letter-spacing:.20em!important;}
+.source-analysis-heading + .source-logo-list img{height:.6cm!important;min-height:.6cm!important;max-height:.6cm!important;width:auto!important;object-fit:contain!important;}
+.search-diagnostics-details{margin:0;}
+.search-diagnostics-summary{cursor:pointer;color:#93c5fd;font-size:.82rem;font-weight:700;list-style:disclosure-closed;}
+.search-diagnostics-details[open] > .search-diagnostics-summary{list-style:disclosure-open;}
+.search-diagnostics-content{padding-top:8px;}
+#resultsList{scroll-margin-top:12px;}
+body:not(.disfilm-admin-mode) .film-refresh,body:not(.disfilm-admin-mode) [data-field-refresh],body:not(.disfilm-admin-mode) [data-field-source],body:not(.disfilm-admin-mode) [data-source-info],body:not(.disfilm-admin-mode) .uui-admin-edit-btn,body:not(.disfilm-admin-mode) .uui-admin-del-btn{display:none!important;}
+.disfilm-admin-manager-modal .film-card{margin:0;}
+.disfilm-admin-manager-modal .film-refresh{display:none!important;}
+.disfilm-admin-manager-modal .field-refresh-empty,.disfilm-admin-manager-modal .rating-refresh,.disfilm-admin-manager-modal .field-source-info,.disfilm-admin-manager-modal .source-btn{display:inline-flex!important;}
+.disfilm-admin-manager-modal .film-actions{display:flex;flex-wrap:wrap;gap:5px;}
+.disfilm-admin-manager-modal .admin-field-tools{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 7px;}
+.disfilm-admin-manager-modal .admin-field-tools button,.disfilm-admin-manager-modal .admin-manager-actions button{font-size:.72rem;padding:4px 7px;border:1px solid var(--card-border);border-radius:5px;background:var(--card-bg);color:var(--text-main);}
+.disfilm-admin-manager-modal .admin-manager-actions{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0;}
+.disfilm-admin-manager-modal .admin-manager-edit{width:100%;box-sizing:border-box;background:var(--card-bg);color:var(--text-main);border:1px solid var(--card-border);border-radius:5px;padding:6px;margin:4px 0;}
+.disfilm-admin-manager-modal .admin-manager-dirty{color:#fbbf24;font-size:.78rem;}
+.film-actions button{font-size:clamp(.62rem,2.7vw,.78rem);padding:4px 7px;}
+@media(max-width:430px){.film-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.film-actions button{min-width:0;white-space:nowrap;padding:4px 3px;font-size:.68rem}.film-actions .source-btn{width:auto;height:auto;border-radius:6px;font-size:.68rem}}
+
+body .film-card:not(.disfilm-admin-manager-card) [data-field-refresh],body .film-card:not(.disfilm-admin-manager-card) [data-field-source],body .film-card:not(.disfilm-admin-manager-card) .field-source-info{display:none!important;}
+.film-admin-manage{position:absolute;top:8px;right:8px;width:28px;height:28px;border:1px solid var(--card-border);border-radius:6px;background:var(--card-bg);color:var(--text-main);z-index:3;cursor:pointer;}
+
+/* Center the vote/review number and its icon as one visual unit. */
+.score-card-count-wrap{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:2px!important;white-space:nowrap!important;line-height:1!important;}
+.score-card-count-icon{position:static!important;display:inline-block!important;margin:0!important;transform:none!important;transform-origin:center!important;font-size:.95em!important;line-height:1!important;}
+.score-card-count-centered-icon{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:100%!important;}
+.score-card-count-centered-icon .score-card-count-icon{position:static!important;margin:0!important;transform:none!important;font-size:1.12em!important;}
