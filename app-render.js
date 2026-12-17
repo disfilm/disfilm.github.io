@@ -260,14 +260,14 @@ function renderFilmCard(m, filters = {}) {
   const imdbVotesMissingClass = (m._field_sources?.imdbVotes || m.omdb_ratings) ? "rating-no-score" : "rating-not-fetched";
   const imdbVotesHtml = imdbVotesFmt
     ? `<small class="rating-votes imdb-votes" style="font-weight:700;">${esc(imdbVotesFmt)}</small>`
-    : `<small class="rating-votes imdb-votes rating-votes-missing">?</small>`;
+    : `<button type="button" class="rating-votes imdb-votes rating-votes-missing field-refresh-empty" data-field-refresh="imdb_rating_bundle" title="IMDb oy sayısını yenile">?</button>`;
   if (imdb) {
     const imdbScoreGroup = `<span class="imdb-score-group"><span class="imdb-brand">IMDb</span><span class="imdb-score-separator">•</span><span class="imdb-score-value">${esc(imdb)}</span></span>`;
     const imdbScore = imdbIdForLink ? `<a class="imdb-score-link" href="https://www.imdb.com/title/${esc(imdbIdForLink)}/" target="_blank" rel="noopener">${imdbScoreGroup}</a>` : imdbScoreGroup;
     topRows.push(`<span class="rating-badge-wrap imdb-rating-wrap"><span class="imdb-rating" style="display:inline-flex;align-items:center;gap:5px;padding:2px 6px;border-radius:4px;background:#F5C518;color:#000;font-family:Roboto,sans-serif;font-weight:700;">${imdbScore}${imdbVotesHtml}</span>${refreshIcon("imdb_rating_bundle", "IMDb puanı ve oy sayısı")}</span>`);
   } else {
     const missingClass = (m._field_sources?.imdbRating || m.omdb_ratings) ? "rating-no-score" : "rating-not-fetched";
-    const missingScore = `<span class="imdb-rating imdb-rating-missing ${missingClass}" style="display:inline-flex;align-items:center;padding:2px 6px;border-radius:4px;background:#F5C518;color:#000;font-family:Roboto,sans-serif;font-weight:700;"><span class="imdb-score-group"><span class="imdb-brand">IMDb</span><span class="imdb-score-separator">•</span><span class="imdb-score-value">?</span></span></span>`;
+    const missingScore = `<span class="imdb-rating imdb-rating-missing ${missingClass}" style="display:inline-flex;align-items:center;padding:2px 6px;border-radius:4px;background:#F5C518;color:#000;font-family:Roboto,sans-serif;font-weight:700;"><span class="imdb-score-group"><span class="imdb-brand">IMDb</span><span class="imdb-score-separator">•</span><button type="button" class="imdb-score-value rating-score-missing field-refresh-empty" data-field-refresh="imdb_rating_bundle" title="IMDb puanını yenile">?</button></span></span>`;
     topRows.push(`<span class="rating-badge-wrap imdb-rating-wrap"><span class="imdb-rating" style="display:inline-flex;align-items:center;gap:5px;padding:2px 6px;border-radius:4px;">${missingScore}${imdbVotesHtml}</span>${refreshIcon("imdb_rating_bundle", "IMDb puanı ve oy sayısı")}</span>`);
   }
   const ratingValue = key => {
@@ -287,13 +287,15 @@ function renderFilmCard(m, filters = {}) {
   };
   const scoreText = (rating, suffix = "", prefix = "") => rating?.value == null || !Number.isFinite(scoreNumber(rating)) ? "?" : `${prefix}${rating.value}${suffix}`;
   const scoreTextOneDecimal = rating => rating?.value == null || !Number.isFinite(scoreNumber(rating)) ? "?" : scoreNumber(rating).toFixed(1);
+  const missingScoreButton = (field, label) => `<button type="button" class="rating-score-missing field-refresh-empty" data-field-refresh="${esc(field)}" title="${esc(label)} puanını yenile">?</button>`;
+  const scoreDisplay = (rating, text, field, label) => rating?.value == null || !Number.isFinite(scoreNumber(rating)) ? missingScoreButton(field, label) : esc(text);
   const ratingState = key => {
     const rating = ratingValue(key);
     const sourceKnown = !!rating || m._field_sources?.[key] === "mdblist" || m._field_sources?.[key] === "trakt";
     const hasScore = !!rating && Number.isFinite(scoreNumber(rating));
     return { rating, stateClass: sourceKnown && !hasScore ? "rating-no-score" : (!sourceKnown ? "rating-not-fetched" : "") };
   };
-  const voteCount = rating => rating?.votes != null ? formatVotes(rating.votes) : "";
+  const voteCount = rating => rating?.votes != null ? formatVotes(rating.votes) : null;
   const cardRefresh = (field, label) => `<button type="button" class="rating-refresh score-card-refresh" data-field-refresh="${esc(field)}" title="${esc(label)} puanını yenile" aria-label="${esc(label)} puanını yenile">↻</button>${sourceInfoButton(field, label)}`;
   const scoreCard = ({ key, label, logo, logoText = "", secondaryLogo = "", href, className, stateClass = "", scoreHtml, count, countColor = "#666666", countIcon = "🗳️", borderColor = null, refreshKey = key }) => {
     const border = borderColor ? `border-color:${borderColor};` : "";
@@ -301,9 +303,10 @@ function renderFilmCard(m, filters = {}) {
       ? `<a class="score-card-meta-logo" href="${href}" target="_blank" rel="noopener"><img class="score-card-metacritic-brand" src="${logo}" alt="Metacritic" loading="lazy"><img class="score-card-meta-source" src="${secondaryLogo}" alt="${esc(logoText)}" loading="lazy"></a>`
       : `<a class="score-card-logo" href="${href}" target="_blank" rel="noopener"><img src="${logo}" alt="${esc(label)}" loading="lazy"></a>`;
     const countText = count == null ? "?" : String(count);
+    const countValue = count == null ? `<button type="button" class="rating-votes-missing field-refresh-empty" data-field-refresh="${esc(refreshKey)}" title="${esc(label)} oy/inceleme sayısını yenile">?</button>` : `<span class="score-card-count-number">${esc(countText)}</span>`;
     const countMarkup = countIcon
-      ? `<span class="score-card-count-wrap ${countText ? "" : "score-card-count-no-number"} ${countIcon === "✒️" ? "score-card-count-centered-icon" : ""}">${countText ? `<span class="score-card-count-number">${esc(countText)}</span>` : `<span class="score-card-count-spaces">&nbsp;&nbsp;&nbsp;</span>`}<span class="score-card-count-icon" aria-hidden="true">${countIcon}</span></span>`
-      : esc(countText);
+      ? `<span class="score-card-count-wrap ${countText ? "" : "score-card-count-no-number"} ${countIcon === "✒️" ? "score-card-count-centered-icon" : ""}">${count == null ? countValue : countValue}<span class="score-card-count-icon" aria-hidden="true">${countIcon}</span></span>`
+      : count == null ? countValue : esc(countText);
     return `<article class="score-card ${className} ${stateClass}" data-rating-source="${esc(key)}" style="${border}">
       ${logoMarkup}
       <div class="score-card-middle">${scoreHtml}</div>
@@ -315,23 +318,23 @@ function renderFilmCard(m, filters = {}) {
   const rtN = scoreNumber(rt.rating);
   const rtBorder = rtN == null ? "#E6E6E6" : rtN >= 75 ? "#F2C718" : rtN >= 60 ? "#FFE400" : "#0AC855";
   const rtIcon = rtN == null ? "" : rtN >= 60 ? "rt_kd.png" : "rt_yd.png";
-  const rtScore = `<div class="score-card-rt-row">${rtIcon ? `<img class="score-card-rt-icon" src="/assets/source-logos/${rtIcon}" alt="">` : ""}<strong class="score-card-rt-value">${esc(scoreText(rt.rating, "%"))}</strong></div><span class="score-card-label">Tomatometer</span>`;
+  const rtScore = `<div class="score-card-rt-row">${rtIcon ? `<img class="score-card-rt-icon" src="/assets/source-logos/${rtIcon}" alt="">` : ""}<strong class="score-card-rt-value">${scoreDisplay(rt.rating, scoreText(rt.rating, "%"), "rotten_tomatoes_tomatometer", "Tomatometer")}</strong></div><span class="score-card-label">Tomatometer</span>`;
 
   const popcorn = ratingState("rotten_tomatoes_popcornmeter");
   const popN = scoreNumber(popcorn.rating);
   const popBorder = popN == null ? "#E6E6E6" : popN >= 90 ? "#22A7A1" : popN >= 60 ? "#FFE400" : "#516464";
   const popIcon = popN == null ? "" : popN >= 60 ? "rt_kk.png" : "rt_yk.png";
-  const popScore = `<div class="score-card-rt-row">${popIcon ? `<img class="score-card-rt-icon" src="/assets/source-logos/${popIcon}" alt="">` : ""}<strong class="score-card-rt-value">${esc(scoreText(popcorn.rating, "%"))}</strong></div><span class="score-card-label">Popcornmeter</span>`;
+  const popScore = `<div class="score-card-rt-row">${popIcon ? `<img class="score-card-rt-icon" src="/assets/source-logos/${popIcon}" alt="">` : ""}<strong class="score-card-rt-value">${scoreDisplay(popcorn.rating, scoreText(popcorn.rating, "%"), "rotten_tomatoes_popcornmeter", "Popcornmeter")}</strong></div><span class="score-card-label">Popcornmeter</span>`;
 
   const meta = ratingState("metacritic_metascore");
   const metaN = scoreNumber(meta.rating);
   const metaTone = metaN == null ? "score-neutral" : metaN >= 61 ? "score-green" : metaN >= 40 ? "score-yellow" : "score-red";
-  const metaScore = `<strong class="score-card-metacritic ${metaTone}">${esc(scoreText(meta.rating))}</strong>`;
+  const metaScore = `<strong class="score-card-metacritic ${metaTone}">${scoreDisplay(meta.rating, scoreText(meta.rating), "metacritic_metascore", "Metascore")}</strong>`;
 
   const userScore = ratingState("metacritic_user_score");
   const userN = scoreNumber(userScore.rating);
   const userTone = userN == null ? "score-neutral" : userN >= 7.5 ? "score-green" : userN >= 5 ? "score-yellow" : "score-red";
-  const userScoreHtml = `<strong class="score-card-metacritic score-card-user ${userTone}">${esc(scoreTextOneDecimal(userScore.rating))}</strong>`;
+  const userScoreHtml = `<strong class="score-card-metacritic score-card-user ${userTone}">${scoreDisplay(userScore.rating, scoreTextOneDecimal(userScore.rating), "metacritic_user_score", "User Score")}</strong>`;
 
   const letterboxd = ratingState("letterboxd");
   const lbN = scoreNumber(letterboxd.rating);
@@ -339,7 +342,7 @@ function renderFilmCard(m, filters = {}) {
     const fill = lbN == null ? 0 : Math.max(0, Math.min(1, lbN - i));
     return `<span class="score-card-lb-star" style="--star-fill:${fill * 100}%">★</span>`;
   }).join("");
-  const lbScore = `<strong class="score-card-letterboxd">${esc(scoreTextOneDecimal(letterboxd.rating))}</strong><div class="score-card-lb-stars">${lbStars}</div>`;
+  const lbScore = `<strong class="score-card-letterboxd">${scoreDisplay(letterboxd.rating, scoreTextOneDecimal(letterboxd.rating), "letterboxd", "Letterboxd")}</strong><div class="score-card-lb-stars">${lbStars}</div>`;
 
   const tmdbRaw = m.vote_average == null ? (m.trakt_ratings?.tmdb?.value == null ? null : Number(m.trakt_ratings.tmdb.value)) : Number(m.vote_average);
   const tmdbPercent = tmdbRaw != null && Number.isFinite(tmdbRaw) && tmdbRaw > 0 && tmdbRaw <= 10 ? Math.round(tmdbRaw * 10) : null;
@@ -347,11 +350,11 @@ function renderFilmCard(m, filters = {}) {
   const tmdbTrack = tmdbPercent == null ? "#45515C" : tmdbPercent >= 70 ? "#204529" : tmdbPercent >= 40 ? "#423D0F" : "#571435";
   const tmdbCirc = 113.1;
   const tmdbOffset = tmdbPercent == null ? tmdbCirc : tmdbCirc - (tmdbCirc * tmdbPercent) / 100;
-  const tmdbScore = `<div class="score-card-tmdb-ring"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="18" fill="none" stroke="${tmdbTrack}" stroke-width="3.5"></circle><circle cx="21" cy="21" r="18" fill="none" stroke="${tmdbColor}" stroke-width="3.5" stroke-dasharray="${tmdbCirc}" stroke-dashoffset="${tmdbOffset}" stroke-linecap="round"></circle></svg><strong>${tmdbPercent == null ? "?" : `${tmdbPercent}<sup>%</sup>`}</strong></div>`;
+  const tmdbScore = `<div class="score-card-tmdb-ring"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="18" fill="none" stroke="${tmdbTrack}" stroke-width="3.5"></circle><circle cx="21" cy="21" r="18" fill="none" stroke="${tmdbColor}" stroke-width="3.5" stroke-dasharray="${tmdbCirc}" stroke-dashoffset="${tmdbOffset}" stroke-linecap="round"></circle></svg><strong>${tmdbPercent == null ? missingScoreButton("tmdb_rating_bundle", "TMDB") : `${tmdbPercent}<sup>%</sup>`}</strong></div>`;
   const tmdbStateClass = tmdbPercent == null ? (m.id != null ? "rating-no-score" : "rating-not-fetched") : "";
 
   const trakt = ratingState("trakt");
-  const traktScore = `<div class="score-card-trakt-row"><svg class="score-card-trakt-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><strong class="score-card-trakt-value">${esc(scoreText(trakt.rating, "%"))}</strong></div>`;
+  const traktScore = `<div class="score-card-trakt-row"><svg class="score-card-trakt-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><strong class="score-card-trakt-value">${scoreDisplay(trakt.rating, scoreText(trakt.rating, "%"), "trakt", "Trakt")}</strong></div>`;
 
   const rogerebert = ratingState("rogerebert");
   const reN = scoreNumber(rogerebert.rating);
@@ -360,20 +363,20 @@ function renderFilmCard(m, filters = {}) {
     const starId = `ebert-star-${esc(m.id)}-${i}`;
     return `<svg class="score-card-ebert-star" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="${starId}" x1="0" y1="0" x2="100%" y2="0"><stop offset="${fill * 100}%" stop-color="#C5A059"/><stop offset="${fill * 100}%" stop-color="transparent"/></linearGradient></defs><path d="M12 1.8 14.9 8.4 22.1 9.1 16.7 13.9 18.2 21 12 17.3 5.8 21 7.3 13.9 1.9 9.1 9.1 8.4Z" fill="url(#${starId})" stroke="#C5A059" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
   }).join("");
-  const reScore = `<div class="score-card-ebert-stars">${reStars}</div><strong class="score-card-ebert-value">${esc(scoreText(rogerebert.rating, " / 4"))}</strong>`;
+  const reScore = `<div class="score-card-ebert-stars">${reStars}</div><strong class="score-card-ebert-value">${scoreDisplay(rogerebert.rating, scoreText(rogerebert.rating, " / 4"), "rogerebert", "Roger Ebert")}</strong>`;
 
   const ratingStripHtml = [
     scoreCard({ key: "rotten_tomatoes_tomatometer", label: "Tomatometer", logo: "/assets/source-logos/rt_logo.png", href: "https://rottentomatoes.com", className: "score-card-rt", stateClass: rt.stateClass, scoreHtml: rtScore, count: voteCount(rt.rating), countColor: "#2B71C4", countIcon: "🔍" }),
     scoreCard({ key: "metacritic_metascore", label: "Metascore", logo: "/assets/source-logos/metacritic.png", secondaryLogo: "/assets/source-logos/metascore.svg", logoText: "Metascore", href: "https://metacritic.com", className: "score-card-meta", stateClass: meta.stateClass, scoreHtml: metaScore, count: voteCount(meta.rating), countColor: "#1B6EC2", countIcon: "🔍" }),
     scoreCard({ key: "letterboxd", label: "Letterboxd", logo: "/assets/source-logos/letterboxd_logo.png", href: "https://letterboxd.com", className: "score-card-lb", stateClass: letterboxd.stateClass, scoreHtml: lbScore, count: voteCount(letterboxd.rating), countColor: "#40BCF4", countIcon: "🗳️" }),
-    scoreCard({ key: "tmdb", label: "TMDB", logo: "/assets/source-logos/tmdb2.svg", href: "https://themoviedb.org", className: "score-card-tmdb", stateClass: tmdbStateClass, scoreHtml: tmdbScore, count: (m.vote_count ?? m.trakt_ratings?.tmdb?.votes) != null ? formatVotes(m.vote_count ?? m.trakt_ratings?.tmdb?.votes) : "?", countColor: "#01B4E4", countIcon: "🗳️", refreshKey: "tmdb_rating_bundle" }),
+    scoreCard({ key: "tmdb", label: "TMDB", logo: "/assets/source-logos/tmdb2.svg", href: "https://themoviedb.org", className: "score-card-tmdb", stateClass: tmdbStateClass, scoreHtml: tmdbScore, count: (m.vote_count ?? m.trakt_ratings?.tmdb?.votes) != null ? formatVotes(m.vote_count ?? m.trakt_ratings?.tmdb?.votes) : null, countColor: "#01B4E4", countIcon: "🗳️", refreshKey: "tmdb_rating_bundle" }),
     scoreCard({ key: "rotten_tomatoes_popcornmeter", label: "Popcornmeter", logo: "/assets/source-logos/rt_logo.png", href: "https://rottentomatoes.com", className: "score-card-rt", stateClass: popcorn.stateClass, scoreHtml: popScore, count: voteCount(popcorn.rating), countColor: "#2B71C4", countIcon: "🗳️" }),
     scoreCard({ key: "metacritic_user_score", label: "User Score", logo: "/assets/source-logos/metacritic.png", secondaryLogo: "/assets/source-logos/userscore.svg", logoText: "User Score", href: "https://metacritic.com", className: "score-card-meta", stateClass: userScore.stateClass, scoreHtml: userScoreHtml, count: voteCount(userScore.rating), countColor: "#1B6EC2" }),
     scoreCard({ key: "trakt", label: "Trakt", logo: "/assets/source-logos/trakt-logo.svg", href: "https://trakt.tv", className: "score-card-trakt", stateClass: trakt.stateClass, scoreHtml: traktScore, count: voteCount(trakt.rating), countColor: "#39264D", countIcon: "🗳️" }),
     scoreCard({ key: "rogerebert", label: "Roger Ebert", logo: "/assets/source-logos/refl.png", href: "https://rogerebert.com", className: "score-card-ebert", stateClass: rogerebert.stateClass, scoreHtml: reScore, count: "", countColor: "#666666", countIcon: "✒️" })
   ].join("");
-  if (genres) topRows.push(`<span class="film-genres">${esc(genres)} ${refreshIcon("genres", "Tür")}</span>`);
-  const countriesRow = countries ? `<div class="film-meta-line film-meta-line-countries"><span class="film-countries">${esc(countries)} ${refreshIcon("production_countries", "Yapım ülkesi")}</span></div>` : "";
+  topRows.push(genres ? `<span class="film-genres">${esc(genres)} ${refreshIcon("genres", "Tür")}</span>` : `<span class="film-genres"><button type="button" class="field-refresh-empty" data-field-refresh="genres" title="Film türlerini yenile">?</button>${sourceInfoButton("genres", "Film türleri")}</span>`);
+  const countriesRow = `<div class="film-meta-line film-meta-line-countries"><span class="film-countries">${countries ? `${esc(countries)} ${refreshIcon("production_countries", "Yapım ülkesi")}` : `<button type="button" class="field-refresh-empty" data-field-refresh="production_countries" title="Yapım ülkelerini yenile">?</button>${sourceInfoButton("production_countries", "Yapım ülkeleri")}`}</span></div>`;
   if (directors.length) topRows.push(`<span class="film-director">${window.disfilmTranslate ? window.disfilmTranslate("Yönetmen") : "Yönetmen"}: ${personList(directors, true, "Yönetmen")} ${refreshIcon("director", "Yönetmen")}</span>`);
   else topRows.push(`<span class="film-director">${window.disfilmTranslate ? window.disfilmTranslate("Yönetmen") : "Yönetmen"}: <button type="button" class="field-refresh-empty" data-field-refresh="director" title="Yönetmeni yenile">?</button>${sourceInfoButton("director", "Yönetmen")}</span>`);
   const listBadges = renderMovieLists(m) + (m._sortLabel ? `<span class="list-badge" style="background:rgba(96,165,250,0.15);color:#60a5fa;">${esc(m._sortLabel)}</span>` : "");
@@ -436,10 +439,11 @@ function renderFilmCard(m, filters = {}) {
     ["Özgün Eser", m.original_work == null ? null : (typeof m.original_work === "boolean" ? (m.original_work ? "Evet" : "Hayır") : m.original_work)],
   ];
   const EMPTY_DETAIL_FIELDS = {
-    "Filmin ana dili (original)":"original_language", "Filmde konuşulan diller (spoken)":"spoken_languages", "Site Puanı":"site_rating",
+    "Filmin ana dili (original)":"original_language", "Filmde konuşulan diller (spoken)":"spoken_languages", "IMDb ID":"imdbID", "Site Puanı":"site_rating",
     "Senarist":"writers", "Yönetmen":"director", "Oyuncular":"cast", "Yapımcı":"producers", "Yapım Şirketleri":"production_companies",
     "Yapım Ülkeleri":"production_countries", "Tür":"genres", "Alt Türler":"subgenres", "Klişeler / Anlatı Motifleri":"tropes",
-    "Temalar":"themes", "Anahtar Kelimeler":"keywords", "Yaş Sınırı":"rated", "Ödüller":"awards", "Metascore":"metascore",
+    "Temalar":"themes", "Anahtar Kelimeler":"keywords", "Yaş Sınırı":"rated", "Ödüller":"awards", "Metascore":"metascore", "Kinopoisk bilgileri":"kinopoisk_info",
+    "Jenerik sırasında ek sahne":"during_credits", "Jenerik sonrası ek sahne":"after_credits",
     
     "Süre":"runtime", "Oyuncu sayısı":"actor_count", 
     
@@ -469,10 +473,13 @@ function renderFilmCard(m, filters = {}) {
   const overview = localizedOverview || "";
   const overviewHtml = overview ? `<div class="film-overview" data-detail-field="overview"><strong class="film-overview-label">Özet ${refreshIcon("overview", "Özet")}</strong><p>${esc(overview)}</p></div>` : `<div class="film-overview" data-detail-field="overview"><strong class="film-overview-label">Özet</strong><div class="film-overview-empty"><button type="button" class="field-refresh-empty" data-field-refresh="overview" title="Özeti kaynaktan yenile" aria-label="Özeti yenile">?</button>${sourceInfoButton("overview", "Özet")}</div></div>`;
   const poster = posterUrl(m, "w185");
+  const backdropRaw = String(m.backdrop_path || "").trim();
+  const backdrop = backdropRaw ? (backdropRaw.startsWith("http") ? backdropRaw : `https://image.tmdb.org/t/p/w780${backdropRaw}`) : "";
+  const backdropHtml = backdrop ? `<div class="film-backdrop-wrap" data-detail-field="backdrop_path"><img class="film-backdrop" src="${esc(backdrop)}" alt="" loading="lazy"><div class="film-backdrop-tools">${refreshIcon("backdrop_path", "Arka plan görseli")}</div></div>` : `<div class="film-backdrop-wrap film-backdrop-empty" data-detail-field="backdrop_path"><div class="film-backdrop-tools">${refreshIcon("backdrop_path", "Arka plan görseli")}</div></div>`;
   const gUrl = googleUrl(original, year);
   const csvBadge = m._csv_cache ? `<span class="list-badge" style="background:rgba(192,132,252,0.15);color:#c084fc;">CSV önbellek</span>` : "";
   const posterOnError = `this.onerror=null;this.src='${POSTER_PLACEHOLDER_SVG}';`;
-  return `<article class="film-card" data-movie-id="${esc(m.id)}" data-imdb-id="${esc(imdbIdForLink)}"><button type="button" class="film-refresh" data-refresh-id="${esc(m.id)}" title="Yenile" aria-label="Yenile"><span class="icon">⟳</span></button><div class="film-title-block"><h3 class="film-title"><a href="${esc(gUrl)}" target="_blank" rel="noopener">${esc(original)}</a></h3>${trTitle ? `<div class="film-title-tr">${esc(trTitle)}</div>` : ""}</div><div class="film-body"><div class="film-poster-wrap">${poster ? `<img class="film-poster" src="${esc(poster)}" alt="" loading="lazy" data-full-src="${esc(posterUrl(m, "w342"))}" data-poster="1" onerror="${posterOnError}">` : `<div class="film-poster" aria-hidden="true"></div>`}</div><div class="film-info"><div class="film-meta-line">${topRows.join("")}</div>${countriesRow}${listBadges || csvBadge ? `<div class="film-badges-row">${listBadges}${csvBadge}</div>` : ""}</div></div><div class="mdblist-rating-row rating-strip">${ratingStripHtml}</div><div class="film-bottom"><div class="film-actions"><button type="button" data-toggle="details" data-target="det-${esc(m.id)}">Daha fazla</button><button type="button" data-images-id="${esc(m.id)}" data-images-title="${esc(original)}" data-images-original="${esc(m.original_title || original)}" data-images-imdb="${esc(imdbIdForLink || "")}" data-images-kp="${esc(m.kinopoisk_info?.kinopoiskId || "")}">Görseller</button></div><div class="film-gallery" id="gal-${esc(m.id)}"></div><div class="film-details" id="det-${esc(m.id)}">${detailHtml}${overviewHtml}</div></div></article>`;
+  return `<article class="film-card" data-movie-id="${esc(m.id)}" data-imdb-id="${esc(imdbIdForLink)}"><button type="button" class="film-refresh" data-refresh-id="${esc(m.id)}" title="Yenile" aria-label="Yenile"><span class="icon">⟳</span></button><div class="film-title-block"><h3 class="film-title"><a href="${esc(gUrl)}" target="_blank" rel="noopener">${esc(original)}</a> ${refreshIcon("original_title", "Özgün ad")}</h3>${trTitle ? `<div class="film-title-tr">${esc(trTitle)} ${refreshIcon("title", "Türkçe ad")}</div>` : `<div class="film-title-tr film-title-tr-empty">${refreshIcon("title", "Türkçe ad")}</div>`}</div><div class="film-body"><div class="film-poster-wrap">${poster ? `<img class="film-poster" src="${esc(poster)}" alt="" loading="lazy" data-full-src="${esc(posterUrl(m, "w342"))}" data-poster="1" onerror="${posterOnError}">` : `<div class="film-poster" aria-hidden="true"></div>`}${refreshIcon("poster_path", "Poster")}</div><div class="film-info">${topRows.map(row => `<div class="film-meta-line">${row}</div>`).join("")}${countriesRow}${listBadges || csvBadge ? `<div class="film-badges-row">${listBadges}${csvBadge}</div>` : ""}</div></div><div class="mdblist-rating-row rating-strip">${ratingStripHtml}</div><div class="film-bottom"><div class="film-actions"><button type="button" data-toggle="details" data-target="det-${esc(m.id)}">Daha fazla</button><button type="button" data-images-id="${esc(m.id)}" data-images-title="${esc(original)}" data-images-original="${esc(m.original_title || original)}" data-images-imdb="${esc(imdbIdForLink || "")}" data-images-kp="${esc(m.kinopoisk_info?.kinopoiskId || "")}">Görseller</button></div><div class="film-gallery" id="gal-${esc(m.id)}"></div><div class="film-details" id="det-${esc(m.id)}">${detailHtml}${overviewHtml}${backdropHtml}</div></div></article>`;
 }
 function renderFilmList(movies, container, filters = {}) {
   if (!movies.length) { container.innerHTML = `<p class="empty">Sonuç bulunamadı.</p>`; return; }

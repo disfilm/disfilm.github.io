@@ -559,7 +559,7 @@
     root.style.cssText = `position:fixed;inset:0;z-index:${Number(Z.cardModal || 99992)+1};background:rgba(0,0,0,.82);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;`;
     root.innerHTML = `<div style="width:min(980px,100%);margin:12px auto;background:var(--card-bg,#111827);color:var(--text-main);border:1px solid var(--card-border);border-radius:12px;padding:14px;box-sizing:border-box;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:-14px;z-index:5;background:var(--card-bg);padding:8px 0;border-bottom:1px solid var(--card-border);"><strong>Yönetici · Film kartı yönetimi</strong><button type="button" data-manager-close aria-label="Kapat">✕</button></div>
-      <div class="admin-manager-actions"><button type="button" data-manager-edit>✎ Düzenle</button><button type="button" data-manager-refresh>⟳ Kartı yenile</button><button type="button" data-manager-sources>ℹ️ Genel kaynak bilgileri</button><button type="button" data-manager-comments>Yorumları gör</button><button type="button" data-manager-suggestions>Önerileri gör</button><button type="button" data-manager-delete style="border-color:#ef4444;color:#ef4444;">Sil</button></div>
+      <div class="admin-manager-actions"><button type="button" data-manager-edit>✎ Düzenle</button><button type="button" data-manager-refresh>⟳ Yenile</button><button type="button" data-manager-sources>ⓘ Kaynak</button><button type="button" data-manager-comments>Yorumlar</button><button type="button" data-manager-suggestions>Öneriler</button><button type="button" data-manager-delete style="border-color:#ef4444;color:#ef4444;">Sil</button></div>
       <div class="admin-manager-dirty" data-manager-status>Değişiklik yok.</div><div data-manager-error style="color:#f87171;font-size:.8rem;"></div>
       <div data-manager-card></div>
       <div class="admin-manager-actions" style="border-top:1px solid var(--card-border);padding-top:10px;"><button type="button" data-manager-save style="border-color:#22c55e;color:#22c55e;font-weight:700;">Kaydet</button><button type="button" data-manager-close>Kapat</button></div>
@@ -569,11 +569,8 @@
     const clone = cardEl.cloneNode(true);
     clone.classList.add("disfilm-admin-manager-card");
     clone.querySelectorAll(".film-admin-manage").forEach(b => b.remove());
-    const actions = clone.querySelector(".film-actions");
-    if (actions && !actions.querySelector("[data-source-info]")) {
-      const sourceBtn = document.createElement("button"); sourceBtn.type = "button"; sourceBtn.className = "source-btn"; sourceBtn.dataset.sourceInfo = "1"; sourceBtn.textContent = "ℹ️"; sourceBtn.title = "Genel kaynak bilgileri"; actions.appendChild(sourceBtn);
-    }
     content.appendChild(clone);
+    clone.querySelector(".film-details")?.classList.add("open");
     ARTICLE_MOVIE.set(clone, movie);
     if (typeof bindFilmCardEvents === "function") bindFilmCardEvents(root);
     clone.querySelector(".uui-comment-btn")?.addEventListener("click", () => showCommentsModal(movieId, movie));
@@ -583,14 +580,14 @@
     let dirty = false;
     const payload = {};
     const editableMap = Object.fromEntries([
-      "release_date","runtime","imdbRating","imdbVotes","imdbID","rated","awards","metascore","boxOffice","overview","title","original_title","poster_path","backdrop_path",
+      "release_date","runtime","imdbRating","imdbVotes","imdbID","rated","awards","metascore","boxOffice","overview","title","original_title","poster_path","backdrop_path","during_credits","after_credits","vote_average","vote_count","mdblist","trakt_ratings","kinopoisk_info",
       "original_language","spoken_languages","director","writers","cast","producers","production_companies","production_countries","genres","subgenres","tropes","themes","keywords","actor_count","revenue","budget","watch_availability","streaming_custom_results","story_period","story_geography","story_locations","filming_locations","season","character_traits","narrative_style","narrative_pace","production_category","cinema_approach","technical_style","sound","reality","related_films","color_style","aspect_ratio","day_ratio","indoor_ratio","dialogue_density","dialogue_density_subtitle","location_count","family_content","europeana_info","original_work","adult"
     ].map(key => [key, key]));
     const markDirty = () => { dirty = true; status.textContent = "Kaydedilmemiş değişiklikler var."; };
-    const addEditor = (host, key, label, value) => {
-      if (!host || !editableMap[key] || host.querySelector(`[data-manager-edit="${key}"]`)) return;
+    const addEditor = (host, key, label, value, showToggle = true) => {
+      if (!host || !editableMap[key] || (key !== "mdblist" && key !== "trakt_ratings" && root.querySelector(`[data-manager-edit="${key}"]`)) || host.querySelector(`[data-manager-edit="${key}"]`)) return;
       const wrap = document.createElement("div"); wrap.className = "admin-field-tools";
-      const edit = document.createElement("button"); edit.type = "button"; edit.textContent = `✎ ${label} düzenle`; edit.dataset.managerToggle = key;
+      const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "✎"; edit.title = `${label} düzenle`; edit.setAttribute("aria-label", `${label} düzenle`); edit.dataset.managerToggle = key;
       const structured = value != null && typeof value === "object";
       const numeric = typeof value === "number" || ["runtime","imdbRating","imdbVotes","metascore","actor_count","revenue","budget","day_ratio","indoor_ratio","location_count"].includes(key);
       const input = document.createElement(key === "overview" || structured ? "textarea" : "input"); input.className = "admin-manager-edit"; input.value = value == null ? "" : (structured ? JSON.stringify(value, null, 2) : String(value)); input.dataset.managerEdit = key; input.hidden = true; if (input.tagName === "TEXTAREA") input.rows = structured ? 5 : 4; if (numeric && input.tagName === "INPUT") { input.type = "number"; input.step = "any"; input.min = "0"; }
@@ -605,61 +602,78 @@
         markDirty();
       });
       edit.addEventListener("click", () => { input.hidden = !input.hidden; if (!input.hidden) input.focus(); });
-      wrap.append(edit); host.append(wrap, input);
+      if (showToggle) wrap.append(edit); host.append(wrap, input);
     };
-    const addStandaloneSuggestions = (host, field) => {
-      if (!host) return;
-      const tools = document.createElement("div"); tools.className = "admin-field-tools";
-      const button = document.createElement("button"); button.type = "button"; button.textContent = "Önerileri gör";
-      button.addEventListener("click", async () => {
-        try {
-          const results = await Promise.all(["pending","approved","rejected"].map(status => ui.API(`/admin/suggestions?status=${status}`)));
-          const items = results.flatMap(result => result.suggestions || []).filter(item => String(item.movie_id) === movieId && String(item.field) === field);
-          alert(items.length ? items.map(item => `${item.status} · ${item.username || "Kullanıcı"}: ${JSON.stringify(item.value ?? null)}`).join("\n\n") : "Bu alan için öneri bulunamadı.");
-        } catch (err) { alert(`Öneriler alınamadı: ${err.message}`); }
-      });
-      tools.append(button); host.append(tools);
+    const fieldEditorKeys = field => {
+      if (field === "tmdb") return ["vote_average", "vote_count"];
+      if (field === "imdb_rating_bundle") return ["imdbRating", "imdbVotes"];
+      if (field === "tmdb_rating_bundle") return ["vote_average", "vote_count"];
+      if (["rotten_tomatoes_tomatometer","rotten_tomatoes_popcornmeter","metacritic_metascore","metacritic_user_score","letterboxd","rogerebert"].includes(field)) return ["mdblist"];
+      if (field === "trakt") return ["trakt_ratings"];
+      return editableMap[field] ? [field] : [];
     };
-    const metaLine = clone.querySelector(".film-meta-line");
-    if (metaLine) {
-      addEditor(metaLine, "release_date", "Film yılı / çıkış tarihi", movie.release_date || "");
-      addEditor(metaLine, "runtime", "Film süresi (dk)", movie.runtime ?? "");
-      addEditor(metaLine, "director", "Yönetmen", movie.director || movie.credits?.crew?.filter(person => person.job === "Director") || "");
-      addEditor(metaLine, "genres", "Türler", movie.genres || "");
-      addEditor(metaLine, "production_countries", "Yapım ülkeleri", movie.production_countries || "");
-      addStandaloneSuggestions(metaLine, "release_date");
-      addStandaloneSuggestions(metaLine, "runtime");
-      addStandaloneSuggestions(metaLine, "director");
-      addStandaloneSuggestions(metaLine, "genres");
-      addStandaloneSuggestions(metaLine, "production_countries");
-    }
+    // Başlık, Türkçe ad ve poster alanları da aynı üç sembollü yönetim araçlarını kullanır.
     const titleBlock = clone.querySelector(".film-title-block");
     if (titleBlock) {
-      addEditor(titleBlock, "original_title", "Özgün ad", movie.original_title || movie.title_original || "");
-      addEditor(titleBlock, "title", "Türkçe ad", movie.title || movie.title_tr || "");
-      addStandaloneSuggestions(titleBlock, "original_title");
-      addStandaloneSuggestions(titleBlock, "title");
+      const originalHost = titleBlock.querySelector(".film-title");
+      const trHost = titleBlock.querySelector(".film-title-tr");
+      addEditor(originalHost, "original_title", "Özgün ad", movie.original_title || movie.title_original || "");
+      addEditor(trHost, "title", "Türkçe ad", movie.title || movie.title_tr || "");
     }
     const posterWrap = clone.querySelector(".film-poster-wrap");
-    if (posterWrap) { addEditor(posterWrap, "poster_path", "Poster yolu", movie.poster_path || ""); addEditor(posterWrap, "backdrop_path", "Arka plan görseli yolu", movie.backdrop_path || ""); addStandaloneSuggestions(posterWrap, "poster_path"); }
+    if (posterWrap) {
+      addEditor(posterWrap, "poster_path", "Poster", movie.poster_path || "");
+    }
+    const backdropWrap = clone.querySelector(".film-backdrop-wrap");
+    if (backdropWrap) {
+      addEditor(backdropWrap, "backdrop_path", "Arka plan görseli", movie.backdrop_path || "");
+    }
+    // Üstteki beş temel bilgi satırı: yıl, süre, IMDb, tür, yönetmen, ülke.
+    clone.querySelectorAll(".film-meta-line [data-field-refresh]").forEach(control => {
+      const field = String(control.dataset.fieldRefresh || "");
+      const host = control.closest(".film-meta-line") || control.parentElement;
+      const keys = fieldEditorKeys(field);
+      for (const key of keys) addEditor(host, key, key, movie[key]);
+    });
+    // Ek detayların her birinde yenileme, kaynak ve düzenleme sembolleri bulunur.
     clone.querySelectorAll(".detail-row[data-detail-field]").forEach(row => {
       const field = row.dataset.detailField;
-      const key = editableMap[field] ? field : (field === "imdb_rating_bundle" ? "imdbRating" : field);
-      if (editableMap[key]) addEditor(row, key, row.querySelector(".label")?.textContent?.trim() || key, movie[key]);
-      const tools = document.createElement("div"); tools.className = "admin-field-tools";
-      const suggestionsBtn = document.createElement("button"); suggestionsBtn.type = "button"; suggestionsBtn.textContent = "Önerileri gör"; suggestionsBtn.dataset.managerSuggestionsField = field;
-      const panel = document.createElement("div"); panel.hidden = true; panel.className = "admin-manager-suggestion-list";
-      suggestionsBtn.addEventListener("click", async () => {
-        if (!panel.hidden) { panel.hidden = true; return; }
-        panel.hidden = false; panel.textContent = "Öneriler yükleniyor...";
-        try {
-          const results = await Promise.all(["pending","approved","rejected"].map(status => ui.API(`/admin/suggestions?status=${status}`)));
-          const items = results.flatMap(result => result.suggestions || []).filter(item => String(item.movie_id) === movieId && String(item.field) === String(field));
-          panel.textContent = items.length ? items.map(item => `${item.status} · ${item.username || "Kullanıcı"}: ${JSON.stringify(item.value ?? item.suggested_value_json ?? null)}`).join("\n") : "Bu alan için öneri bulunamadı.";
-          panel.style.whiteSpace = "pre-wrap"; panel.style.fontSize = ".76rem"; panel.style.margin = "5px 0";
-        } catch (err) { panel.textContent = `Öneriler alınamadı: ${err.message}`; }
-      });
-      tools.append(suggestionsBtn); row.append(tools, panel);
+      const label = row.querySelector(".label")?.textContent?.trim() || field;
+      let refresh = row.querySelector("[data-field-refresh]");
+      if (!refresh && fieldEditorKeys(field).length) {
+        refresh = document.createElement("button"); refresh.type = "button"; refresh.textContent = "↻"; refresh.dataset.fieldRefresh = field; refresh.title = `${label} yenile`;
+        const labelHost = row.querySelector(".label"); if (labelHost) labelHost.append(refresh);
+      }
+      if (refresh) {
+        const keys = fieldEditorKeys(field);
+        for (const key of keys) addEditor(row, key, label, movie[key]);
+      }
+    });
+    clone.querySelectorAll(".detail-row [data-field-refresh]").forEach(control => {
+      const field = String(control.dataset.fieldRefresh || "");
+      const host = control.parentElement || control.closest(".detail-row");
+      const label = control.getAttribute("aria-label") || control.title || field;
+      for (const key of fieldEditorKeys(field)) addEditor(host, key, label, movie[key]);
+    });
+    // Puan çerçevelerinde üç sembol çerçevenin altında yer alır.
+    clone.querySelectorAll(".rating-strip .score-card").forEach(scoreCard => {
+      const field = scoreCard.dataset.ratingSource || "";
+      const wrap = document.createElement("div"); wrap.className = "score-card-admin-wrap";
+      scoreCard.parentNode.insertBefore(wrap, scoreCard); wrap.append(scoreCard);
+      const tools = document.createElement("div"); tools.className = "score-card-admin-tools";
+      const addIcon = (symbol, title, action) => { const b = document.createElement("button"); b.type = "button"; b.textContent = symbol; b.title = title; b.setAttribute("aria-label", title); action(b); tools.append(b); };
+      const originalRefresh = scoreCard.querySelector("[data-field-refresh]");
+      addIcon("↻", `${field} yenile`, b => b.addEventListener("click", () => originalRefresh?.click()));
+      addIcon("i", `${field} kaynak bilgisi`, b => b.addEventListener("click", () => showSourceInfo(movie, field === "tmdb" ? "tmdb_rating_bundle" : field)));
+      const editKeys = fieldEditorKeys(field);
+      addIcon("✎", `${field} düzenle`, b => b.addEventListener("click", () => {
+        const editors = editKeys.map(key => wrap.querySelector(`[data-manager-edit="${key}"]`)).filter(Boolean);
+        const nextHidden = editors.some(editor => editor.hidden);
+        editors.forEach(editor => { editor.hidden = !nextHidden; });
+        if (nextHidden) editors[0]?.focus();
+      }));
+      wrap.append(tools);
+      for (const key of editKeys) addEditor(wrap, key, field, movie[key], false);
     });
     // Kartın başlığı ve görselleri dahil önerileri tek pencerede incele.
     root.querySelector("[data-manager-suggestions]").addEventListener("click", async () => {
@@ -681,12 +695,12 @@
       catch (err) { errorEl.textContent = `Kart silinemedi: ${err.message}`; button.disabled = false; }
     });
     root.querySelector("[data-manager-comments]").addEventListener("click", () => showCommentsModal(movieId, movie));
-    root.querySelector("[data-manager-sources]").addEventListener("click", () => clone.querySelector("[data-source-info]")?.click());
+    root.querySelector("[data-manager-sources]").addEventListener("click", () => showSourceInfo(movie));
     root.querySelector("[data-manager-refresh]").addEventListener("click", async () => {
       const btn = root.querySelector("[data-manager-refresh]"); btn.disabled = true; btn.textContent = "Yenileniyor...";
       try { await ui.API(`/user/refresh-card/${encodeURIComponent(movieId)}`, { method: "POST" }); await I.refreshSearchCardInPlace(movieId); status.textContent = "Kart yenilendi. Pencereyi kapatıp tekrar açarak güncel veriyi görebilirsiniz."; }
       catch (err) { errorEl.textContent = err.message; }
-      finally { btn.disabled = false; btn.textContent = "⟳ Kartı yenile"; }
+      finally { btn.disabled = false; btn.textContent = "⟳ Yenile"; }
     });
     const save = async () => {
       if (!dirty) return true;
@@ -735,13 +749,13 @@
     const effectiveMovieId = cleanImdb ? "imdb:" + cleanImdb : (movieId ? "tmdb:" + movieId : "");
     const baseBtn = "font-size:0.78rem;padding:4px 10px;border:1px solid var(--card-border);background:transparent;color:var(--text-main);border-radius:6px;cursor:pointer;";
     if (!actions.querySelector(".uui-suggestion-btn")) { const vb = document.createElement("button"); vb.type = "button"; vb.className = "uui-suggestion-btn"; vb.textContent = "Öneri"; vb.style.cssText = baseBtn; vb.addEventListener("click", () => showSuggestionModal(movieId, movie)); actions.appendChild(vb); }
-    if (!actions.querySelector(".uui-comment-btn")) { const cb = document.createElement("button"); cb.type = "button"; cb.className = "uui-comment-btn"; cb.textContent = "Yorum yap"; cb.style.cssText = baseBtn; cb.addEventListener("click", () => showCommentsModal(movieId, movie)); actions.appendChild(cb); }
+    if (!actions.querySelector(".uui-comment-btn")) { const cb = document.createElement("button"); cb.type = "button"; cb.className = "uui-comment-btn"; cb.textContent = "Yorum"; cb.style.cssText = baseBtn; cb.addEventListener("click", () => showCommentsModal(movieId, movie)); actions.appendChild(cb); }
     const me = ui.getCurrentUser();
     if (me && !actions.querySelector(".uui-mark-row")) {
       const mem = await getMembership(movieId, cleanImdb);
       if (mem.userRating != null) movie.user_rating = mem.userRating;
       const currentList = mem.listType;
-      const row = document.createElement("span"); row.className = "uui-mark-row"; row.style.cssText = "display:inline-flex;gap:6px;flex-wrap:wrap;margin-left:8px;";
+      const row = document.createElement("span"); row.className = "uui-mark-row"; row.style.cssText = "display:contents;gap:4px;margin:0;";
       ["watched", "want", "wont"].forEach(lt => { const c = MARK_COLORS[lt]; const b = document.createElement("button"); b.type = "button"; b.className = "uui-mark-btn"; b.dataset.list = lt; b.textContent = c.label; b.style.cssText = "font-size:0.82rem;padding:6px 14px;border-radius:20px;cursor:pointer;font-weight:700;transition:all 0.15s;border-width:2px;border-style:solid;background:transparent;"; applyMarkStyle(b, lt, currentList === lt); b.addEventListener("click", async () => { const isActive = b.dataset.active === "1"; try { if (isActive) { await ui.API(`/user/lists/remove/${lt}/${encodeURIComponent(effectiveMovieId)}`, { method: "DELETE" }); applyMarkStyle(b, lt, false); } else { await ui.API("/user/lists/add", { method: "POST", body: { listType: lt, movieId: effectiveMovieId, imdbId: cleanImdb, titleOriginal: movie.original_title || "", titleTr: movie.title || "", year: movie.release_date?.slice(0,4) || null, imdbRating: movie.imdbRating || null, userRating: mem.userRating || null } }); row.querySelectorAll(".uui-mark-btn").forEach(x => applyMarkStyle(x, x.dataset.list, x === b)); } } catch (e) { alert(e.message); } }); row.appendChild(b); });
       actions.appendChild(row);
       if (!actions.parentElement.querySelector(".uui-rating-widget")) {

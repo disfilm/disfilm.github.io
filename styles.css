@@ -1206,7 +1206,7 @@ body[data-language="ar"] .detail-row{direction:rtl}body[data-language="ar"] .det
 .search-diagnostics-details[open] > .search-diagnostics-summary{list-style:disclosure-open;}
 .search-diagnostics-content{padding-top:8px;}
 #resultsList{scroll-margin-top:12px;}
-body:not(.disfilm-admin-mode) .film-refresh,body:not(.disfilm-admin-mode) [data-field-refresh],body:not(.disfilm-admin-mode) [data-field-source],body:not(.disfilm-admin-mode) [data-source-info],body:not(.disfilm-admin-mode) .uui-admin-edit-btn,body:not(.disfilm-admin-mode) .uui-admin-del-btn{display:none!important;}
+body:not(.disfilm-admin-mode) .film-refresh,body:not(.disfilm-admin-mode) [data-field-refresh]:not(.field-refresh-empty),body:not(.disfilm-admin-mode) [data-field-source],body:not(.disfilm-admin-mode) [data-source-info],body:not(.disfilm-admin-mode) .uui-admin-edit-btn,body:not(.disfilm-admin-mode) .uui-admin-del-btn{display:none!important;}
 .disfilm-admin-manager-modal .film-card{margin:0;}
 .disfilm-admin-manager-modal .film-refresh{display:none!important;}
 .disfilm-admin-manager-modal .field-refresh-empty,.disfilm-admin-manager-modal .rating-refresh,.disfilm-admin-manager-modal .field-source-info,.disfilm-admin-manager-modal .source-btn{display:inline-flex!important;}
@@ -1219,7 +1219,7 @@ body:not(.disfilm-admin-mode) .film-refresh,body:not(.disfilm-admin-mode) [data-
 .film-actions button{font-size:clamp(.62rem,2.7vw,.78rem);padding:4px 7px;}
 @media(max-width:430px){.film-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.film-actions button{min-width:0;white-space:nowrap;padding:4px 3px;font-size:.68rem}.film-actions .source-btn{width:auto;height:auto;border-radius:6px;font-size:.68rem}}
 
-body .film-card:not(.disfilm-admin-manager-card) [data-field-refresh],body .film-card:not(.disfilm-admin-manager-card) [data-field-source],body .film-card:not(.disfilm-admin-manager-card) .field-source-info{display:none!important;}
+body .film-card:not(.disfilm-admin-manager-card) [data-field-refresh]:not(.field-refresh-empty),body .film-card:not(.disfilm-admin-manager-card) [data-field-source],body .film-card:not(.disfilm-admin-manager-card) .field-source-info{display:none!important;}
 .film-admin-manage{position:absolute;top:8px;right:8px;width:28px;height:28px;border:1px solid var(--card-border);border-radius:6px;background:var(--card-bg);color:var(--text-main);z-index:3;cursor:pointer;}
 
 /* Center the vote/review number and its icon as one visual unit. */
@@ -1227,3 +1227,31 @@ body .film-card:not(.disfilm-admin-manager-card) [data-field-refresh],body .film
 .score-card-count-icon{position:static!important;display:inline-block!important;margin:0!important;transform:none!important;transform-origin:center!important;font-size:.95em!important;line-height:1!important;}
 .score-card-count-centered-icon{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;height:100%!important;}
 .score-card-count-centered-icon .score-card-count-icon{position:static!important;margin:0!important;transform:none!important;font-size:1.12em!important;}
+
+/* 2026-12-17 card layout and admin field controls. */
+.film-info>.film-meta-line{display:flex;min-height:20px;margin-bottom:5px;}
+.film-info>.film-meta-line-countries{display:flex;min-height:20px;}
+.film-backdrop-wrap{width:100%;margin-top:10px;position:relative;}
+.film-backdrop{display:block;width:100%;height:auto;max-height:260px;object-fit:cover;border-radius:7px;}
+.film-backdrop-empty{min-height:0;}
+.film-backdrop-tools{display:flex;justify-content:flex-end;gap:3px;}
+.film-title-tr-empty{min-height:0;}
+.film-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;flex-wrap:nowrap;}
+.film-actions:has(.uui-mark-row){grid-template-columns:repeat(7,minmax(0,1fr));}
+.film-actions>button,.film-actions .uui-mark-row>.uui-mark-btn{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:clip;padding:4px 2px;font-size:clamp(.52rem,2.25vw,.72rem);text-align:center;}
+.film-actions .uui-mark-row{display:contents!important;margin:0!important;}
+.film-actions .uui-mark-row>.uui-mark-btn{padding:4px 1px;font-size:clamp(.49rem,2.1vw,.7rem)!important;}
+.film-actions .source-btn{min-width:0;}
+.disfilm-admin-manager-modal .admin-manager-actions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;flex-wrap:nowrap;}
+.disfilm-admin-manager-modal .admin-manager-actions button{min-width:0;white-space:nowrap;padding:5px 2px;font-size:clamp(.58rem,1.7vw,.76rem);}
+.disfilm-admin-manager-modal .admin-field-tools{display:inline-flex;align-items:center;gap:3px;margin:2px 0 4px;}
+.disfilm-admin-manager-modal .admin-field-tools button{width:22px;height:22px;min-width:22px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:.82rem;}
+.disfilm-admin-manager-modal .score-card-admin-wrap{display:flex;flex-direction:column;align-items:stretch;min-width:0;}
+.disfilm-admin-manager-modal .score-card-admin-wrap .score-card{width:100%;}
+.disfilm-admin-manager-modal .score-card-admin-tools{display:flex;justify-content:center;align-items:center;gap:4px;padding-top:4px;}
+.disfilm-admin-manager-modal .score-card-admin-tools button{width:22px;height:22px;min-width:22px;padding:0;border:1px solid var(--card-border);border-radius:4px;background:var(--card-bg);color:var(--text-main);font-size:.78rem;}
+.disfilm-admin-manager-modal .score-card-footer .score-card-refresh,.disfilm-admin-manager-modal .score-card-footer [data-field-source]{display:none!important;}
+.disfilm-admin-manager-modal .film-backdrop-tools .rating-refresh,.disfilm-admin-manager-modal .film-backdrop-tools .field-source-info{display:inline-flex!important;}
+@media(max-width:430px){.film-actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.film-actions:has(.uui-mark-row){grid-template-columns:repeat(7,minmax(0,1fr));}.film-actions>button,.film-actions .uui-mark-row>.uui-mark-btn{font-size:.5rem;padding:4px 1px;}}
+
+.rating-score-missing{border:0;background:transparent;color:inherit;font:inherit;font-weight:700;min-width:14px;padding:0 2px;cursor:pointer;}

@@ -399,8 +399,8 @@ function collectFilters() {
   // Yalnızca açıkça "true" veya "false" seçildiğinde filtre uygula.
   // Boş seçim "filtre yok" sayılır, yanlışlıkla tüm sonuçları filtrelemez.
   const adultChoice = document.querySelector('input[name="adult_filter"]:checked')?.value;
-  if (adultChoice === "true" || adultChoice === "false") filters.adult = adultChoice === "true";
-  if (adultChoice != null) filters.adult = adultChoice === "true";
+  if (adultChoice === "true") filters.adult = true;
+  else if (adultChoice === "false") filters.adult = false;
   filters.freeStreamingOnly = document.getElementById("freeStreamingOnly")?.checked === true;
   const selectedOther = [...(filters.watch_providers?.include || []), ...(filters.watch_providers?.exclude || [])].some(item => String(item.id) === "other");
   if (selectedOther) filters.watchProviderCatalog = (STATIC_OPTIONS.watch_providers || []).filter(item => String(item.id) !== "other").map(item => item.label || item.name).filter(Boolean);
