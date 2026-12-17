@@ -1,1 +1,23 @@
-<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" width="32" height="32"><style>circle{fill:#000}path{stroke:#fff}@media(prefers-color-scheme:dark){circle{fill:#fff}path{stroke:#000}}</style><circle cx="50" cy="50" r="50"/><path stroke-width="10" fill="none" d="M25 75V30h5L48 65h4L70 30h5V75"/></svg> 
+<svg viewBox="0 0 240 145" xmlns="http://www.w3.org/2000/svg" width="240" height="145">
+  <style>
+    circle { fill: #000; }
+    path { stroke: #fff; }
+    text { 
+      fill: #000; 
+      font-family: sans-serif; 
+      font-size: 20px; 
+      font-weight: bold; 
+      text-anchor: middle; 
+    }
+    @media (prefers-color-scheme: dark) {
+      circle { fill: #fff; }
+      path { stroke: #000; }
+      text { fill: #fff; }
+    }
+  </style>
+  <g transform="translate(70, 5)">
+    <circle cx="50" cy="50" r="50"/>
+    <path stroke-width="10" fill="none" d="M25 75V30h5L48 65h4L70 30h5V75"/>
+  </g>
+  <text x="120" y="132">Movie of the Night</text>
+</svg>
