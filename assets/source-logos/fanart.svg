@@ -1,4 +1,4 @@
-<svg id="Layer_5" data-name="Layer 5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 479.14 585">
+<svg id="Layer_5" data-name="Layer 5" xmlns="http://w3.org/2000/svg" viewBox="0 0 479.14 585">
   <defs>
     <style>
       @import url('https://googleapis.com');
@@ -8,12 +8,11 @@
       .cls-3, .cls-4 { fill: #228aaa; }
       .logo-text {
         fill: #22b6e0;
-        font-family: 'Open Sans', sans-serif;
+        font-family: 'Open Sans';
+        font-weight: 600;
         font-size: 98px;
         text-anchor: middle;
       }
-      .bold { font-weight: 700; }
-      .light { font-weight: 400; }
     </style>
   </defs>
   <path class="cls-1" d="M248.47,13.82C380.78,13.82,488,121.07,488,253.39S380.78,493,248.47,493,8.9,385.7,8.9,253.39,116.16,13.82,248.47,13.82Z" transform="translate(-8.9 -13.82)"/>
@@ -22,7 +21,5 @@
   <path class="cls-4" d="M47.48,224a198.2,198.2,0,0,0-2.27,29.43,202.94,202.94,0,0,0,11.24,66.67l65.29-52.37Z" transform="translate(-8.9 -13.82)"/>
   <path class="cls-4" d="M451.57,246.2c-3.62-103.72-85-187.28-187.67-195l33.61,110.39Z" transform="translate(-8.9 -13.82)"/>
   
-  <text x="239.57" y="562" class="logo-text" textLength="450" lengthAdjust="spacingAndGlyphs">
-    <tspan class="bold">fanart</tspan><tspan class="light">.tv</tspan>
-  </text>
+  <text x="239.57" y="562" class="logo-text" textLength="450" lengthAdjust="spacingAndGlyphs">fanart.tv</text>
 </svg>
