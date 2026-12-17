@@ -442,7 +442,7 @@ function renderFilmCard(m, filters = {}) {
     ["İç/Dış Mekân", m.indoor_ratio != null ? `${m.indoor_ratio}% ${window.disfilmTranslate ? window.disfilmTranslate("İç mekân") : "iç"} / ${100 - m.indoor_ratio}% ${window.disfilmTranslate ? window.disfilmTranslate("Dış mekân") : "dış"}` : null],
     ["Diyalog Yoğunluğu", (() => { const tr = key => window.disfilmTranslate ? window.disfilmTranslate(key) : key; const ai = m.dialogue_density != null ? `${tr("YZ analizi")}: ${m.dialogue_density}%` : `<button type="button" class="field-refresh-empty" data-field-refresh="dialogue_density" title="YZ diyalog yoğunluğunu yenile">YZ ?</button>${sourceInfoButton("dialogue_density", "Diyalog Yoğunluğu")}`; const sub = m.dialogue_density_subtitle != null ? `${tr("Altyazı analizi")}: ${m.dialogue_density_subtitle}%` : `<button type="button" class="field-refresh-empty" data-field-refresh="dialogue_density_subtitle" title="Altyazı diyalog yoğunluğunu yenile">Altyazı ?</button>${sourceInfoButton("dialogue_density_subtitle", "Altyazı Diyalog Yoğunluğu")}`; return `${ai} · ${sub}`; })(), true],
     ["Mekân Sayısı", m.location_count != null ? `${m.location_count}${m.location_count_source === "ai" || m.location_count_source === "ai-mode" ? " (YZ)" : m.location_count_source ? " (tahmini)" : ""}` : null],
-    ["Aile Rehberi", (() => { const tr = key => window.disfilmTranslate ? window.disfilmTranslate(key) : key; const guide = formatFamilyContent(m.family_content, m.adult); return `<details class="family-guide-accordion"><summary>${tr("Aile Rehberi")}</summary><div class="family-guide-accordion-content">${guide}</div></details>`; })(), true],
+    ["Aile Rehberi", (() => { const tr = key => window.disfilmTranslate ? window.disfilmTranslate(key) : key; const guide = formatFamilyContent(m.family_content, m.adult); const guideMissing = !m.family_content || !Object.values(m.family_content || {}).some(value => value && typeof value === "object" && Object.keys(value).length); const guideRetry = guideMissing ? `<button type="button" class="field-refresh-empty" data-field-refresh="family_content" title="Aile Rehberini yenile" aria-label="Aile Rehberini yenile">?</button>${sourceInfoButton("family_content", "Aile Rehberi")}` : ""; return `<details class="family-guide-accordion"><summary>${tr("Aile Rehberi")}</summary><div class="family-guide-accordion-content">${guideRetry}${guide}</div></details>`; })(), true],
     ["Arşiv ve tarihsel materyaller", formatEuropeanaInfo(m.europeana_info), true],
     ["Özgün Eser", m.original_work == null ? null : (typeof m.original_work === "boolean" ? (m.original_work ? "Evet" : "Hayır") : m.original_work)],
   ];
@@ -462,9 +462,9 @@ function renderFilmCard(m, filters = {}) {
     "Sinemasal Yaklaşım":"cinema_approach", "Teknik Stil":"technical_style", "Ses":"sound", "Gerçeklik":"reality",
     "Filmin diğer filmlerle ilgisi":"related_films", "Renk Stili":"color_style", "En-Boy Oranı":"aspect_ratio",
     "Gece/Gündüz":"day_ratio", "İç/Dış Mekân":"indoor_ratio", "Diyalog Yoğunluğu":"dialogue_density",
-    "Mekân Sayısı":"location_count", "Aile Rehberi":"family_content", "Arşiv ve tarihsel materyaller":"europeana_info", "Özgün Eser":"original_work"
+    "Mekân Sayısı":"location_count", "Aile Rehberi":"family_content", "DoesTheDogDie ayrıntıları":"doesthedogdie_info", "Arşiv ve tarihsel materyaller":"europeana_info", "Özgün Eser":"original_work"
   };
-  const dtddHtml = formatDoesTheDogDie(m.doesthedogdie_info);
+  const dtddHtml = formatDoesTheDogDie(m.doesthedogdie_info) || `<div class="dtdd-empty-refresh"><button type="button" class="field-refresh-empty" data-field-refresh="doesthedogdie_info" title="DoesTheDogDie ayrıntılarını yenile" aria-label="DoesTheDogDie ayrıntılarını yenile">?</button>${sourceInfoButton("doesthedogdie_info", "DoesTheDogDie ayrıntıları")}</div>`;
   const detailHtml = detailRows.filter(([label, value]) => label !== "Kinopoisk bilgileri" || value != null).map(([label, value, isHtml]) => {
     const field = EMPTY_DETAIL_FIELDS[label];
     const missing = value == null || value === "";
@@ -996,7 +996,7 @@ function buildSourceHtml(movie, selectedField = "") {
     else display = String(val).slice(0, 120);
     grouped[src].push(`    ${field}: ${display}`);
   }
-  const SOURCE_LABEL = { site: "Disfilm kullanıcı puanları", csv: "CSV", tmdb: "TMDB", mdblist: "MDBList", omdb: "OMDb", wikidata: "Wikidata", llm: "Yapay Zekâ", subtitles: "Altyazı", filmmap: "FilmMap", metatake: "Metatake", commons: "Wikimedia Commons", tavily: "Tavily", user: "Kullanıcı", unknown: "Diğer" };
+  const SOURCE_LABEL = { site: "Disfilm kullanıcı puanları", csv: "CSV", tmdb: "TMDB", mdblist: "MDBList", omdb: "OMDb", wikidata: "Wikidata", llm: "Yapay Zekâ", subtitles: "Altyazı", filmmap: "FilmMap", metatake: "Metatake", commons: "Wikimedia Commons", tavily: "Tavily", tastedive: "TasteDive", user: "Kullanıcı", unknown: "Diğer" };
   const tr = value => window.disfilmTranslate ? window.disfilmTranslate(value) : value;
   lines.push("", `▸ ${tr("Alan → Kaynak Dökümü")}`);
   for (const [src, fields] of Object.entries(grouped)) { lines.push(`  [${tr(SOURCE_LABEL[src] || src)}]`); lines.push(...fields); }
@@ -1035,7 +1035,8 @@ async function showSourceInfo(movie, selectedField = "") {
       row.className = "source-info-error";
       const source = document.createElement("strong");
       source.className = "source-info-error-source";
-      source.textContent = String(item?.source || "Bilinmeyen kaynak");
+      const errorFields = [...new Set([...(Array.isArray(item?.fields) ? item.fields : []), ...(item?.field ? [item.field] : [])])];
+      source.textContent = `${String(item?.source || "Bilinmeyen kaynak")}${errorFields.length ? ` · Alan: ${errorFields.join(", ")}` : " · Alan: belirtilmemiş"}`;
       const message = document.createElement("span");
       message.className = "source-info-error-message";
       message.textContent = String(item?.error || "Ayrıntı verilmedi");

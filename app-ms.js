@@ -141,6 +141,7 @@ function msInit(root) {
   const state = {
     selected: new Map(),
     optionLabels: new Map(),
+    resolvedIds: new Map(),
     freeText: []
   };
 
@@ -435,19 +436,12 @@ function msInit(root) {
           optionsEl.innerHTML = `<div class="ms-empty">“${esc(label)}” için TMDB kişi kaydı doğrulanamadı. İsmi arama kutusuna yazarak deneyebilirsin.</div>`;
           return;
         }
-        const previousSelection = state.selected.get(id) || "";
-        const previousLabel = state.optionLabels.get(id) || label;
         const previousId = id;
-        id = String(exact.id);
+        // Görsel durum geçici satır kimliğinde tutulur; gerçek TMDB ID'si ayrı
+        // eşlemede saklanır. Böylece sonraki tıklamalar da aynı satırda include →
+        // exclude → boş döngüsünü sürdürür ve kutucuk/çarpı anında güncellenir.
+        state.resolvedIds.set(previousId, String(exact.id));
         opt = exact;
-        // Tümünü seç ile seçilmiş geçici name:* satırının durumunu gerçek TMDB ID'sine taşı.
-        // Böylece ilk bireysel tıklama include durumunu exclude'a çevirebilir.
-        if (previousSelection) {
-          state.selected.delete(previousId);
-          state.optionLabels.delete(previousId);
-          state.selected.set(id, previousSelection);
-          state.optionLabels.set(id, opt.label || previousLabel);
-        }
       } catch (err) {
         console.warn("Kişi ID çözümleme:", err);
         return;
@@ -482,6 +476,7 @@ function msInit(root) {
 
       state.selected.delete(id);
       state.optionLabels.delete(id);
+      state.resolvedIds.delete(id);
     }
 
     renderOptions();
@@ -505,6 +500,7 @@ function msInit(root) {
     if (!next) {
       state.selected.clear();
       state.optionLabels.clear();
+      state.resolvedIds.clear();
 
     } else {
       for (const o of options) {
@@ -688,8 +684,9 @@ function msGetValues(root) {
   const exclude = [];
 
   for (const [id, s] of st.selected) {
+    const resolvedId = st.resolvedIds?.get(id) || id;
     const opt = options.find(
-      o => String(o.id) === id
+      o => String(o.id) === resolvedId
     );
 
     const label =
@@ -698,9 +695,9 @@ function msGetValues(root) {
       id;
 
     if (s === "include") {
-      include.push({ id, label });
+      include.push({ id: resolvedId, label });
     } else if (s === "exclude") {
-      exclude.push({ id, label });
+      exclude.push({ id: resolvedId, label });
     }
   }
 

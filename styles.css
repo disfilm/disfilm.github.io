@@ -1310,3 +1310,20 @@ body .film-card:not(.disfilm-admin-manager-card) [data-field-refresh]:not(.field
 @media(max-width:430px){.film-actions-primary>button{font-size:clamp(.62rem,2.8vw,.78rem)!important;padding:6px 1px!important;}.film-actions-secondary>.uui-mark-row>.uui-mark-btn{font-size:clamp(.69rem,3vw,.84rem)!important;}}
 
 .family-guide-value{display:block;min-width:0;}
+
+/* Package 8: compact Trakt comment filters and requested score/card spacing. */
+.uui-trakt-controls{display:flex;flex-wrap:nowrap;align-items:flex-end;gap:6px;width:100%;min-width:0;}
+.uui-trakt-controls>label{display:flex;flex:1 1 0;flex-direction:column;gap:3px;min-width:0;white-space:nowrap;}
+.uui-trakt-controls select,.uui-trakt-controls input{width:100%!important;max-width:100%;min-width:0;box-sizing:border-box;font-size:.68rem!important;padding:4px 3px!important;}
+.uui-trakt-controls label:last-child{flex:0 0 66px;}
+.film-rating-vote-row{margin-bottom:5px!important;}
+.film-actions-secondary>.uui-mark-row>.uui-mark-btn{border-radius:15px!important;}
+.score-card-rt .score-card-middle .score-card-label{transform:translateY(1.5px)!important;}
+.score-card-ebert-star{border-radius:2px!important;}
+.brand-name{letter-spacing:.30em!important;}
+.dtdd-empty-refresh{display:flex;align-items:center;gap:5px;padding:4px 0;}
+
+.score-card-meta-logo .score-card-metacritic-brand{transform:translate(-1px,.5px)!important;}
+
+.source-logo-list img[src*="omdb.svg"]{padding:3px!important;box-sizing:border-box!important;}
+.include-unknown-note{margin-bottom:2px!important;}
