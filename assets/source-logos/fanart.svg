@@ -9,7 +9,7 @@
       .logo-text {
         fill: #22b6e0;
         font-family: 'Open Sans';
-        font-weight: 600;
+        font-weight: 500;
         font-size: 98px;
         text-anchor: middle;
       }
