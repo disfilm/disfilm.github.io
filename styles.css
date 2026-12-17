@@ -436,6 +436,10 @@ section h2 {
 .top-search button { flex:0 0 auto; padding:9px 16px; border:1px solid var(--year-color); border-radius:8px; background:var(--year-color); color:#fff; font-weight:600; cursor:pointer; }
 .search-mode-layout { display:grid; grid-template-columns:minmax(0,1fr) 86px; column-gap:8px; row-gap:6px; align-items:stretch; min-width:0; }
 .search-mode-options { display:flex; flex-direction:column; justify-content:space-between; gap:4px; min-width:0; }
+.search-mode-ai-pair{display:flex;align-items:center;gap:12px;flex-wrap:nowrap;min-width:0}
+.search-mode-ai-pair label{white-space:nowrap;flex:0 0 auto}
+.search-mode-ai-pair input:disabled{opacity:.45}
+@media(max-width:380px){.search-mode-ai-pair{gap:7px}.search-mode-ai-pair label{font-size:.88em}}
 .search-mode-options label { display:flex; align-items:center; min-width:0; margin:0; }
 .search-mode-options input[type="checkbox"] { flex:0 0 auto; }
 .search-page-size-box { display:grid; grid-template-rows:repeat(3,minmax(24px,auto)); align-items:center; gap:2px; min-width:0; padding:5px 7px; border:1px solid var(--card-border); border-radius:7px; background:var(--card-bg); color:var(--text-muted); font-size:.78rem; line-height:1.15; }
@@ -1326,4 +1330,16 @@ body .film-card:not(.disfilm-admin-manager-card) [data-field-refresh]:not(.field
 .score-card-meta-logo .score-card-metacritic-brand{transform:translate(-1px,.5px)!important;}
 
 .source-logo-list img[src*="omdb.svg"]{padding:3px!important;box-sizing:border-box!important;}
-.include-unknown-note{margin-bottom:2px!important;}
+.include-unknown-note{margin-bottom:4px!important;}
+
+/* Paket 9: kaynak logolarında dengeli görünürlük ve OMDb için 1px iç boşluk. */
+.source-logo-list img[alt="OMDb"]{padding:1px!important;box-sizing:border-box}
+.source-logo-list img[alt="Watchmode"],.source-logo-list img[alt="Movie of the Night"],.source-logo-list img[alt="Trakt"],.source-logo-list img[alt="Fanart"],.source-logo-list img[alt="Kinopoisk"],.source-logo-list img[alt="Europeana"]{max-width:76px;max-height:32px;object-fit:contain}
+
+.source-info-streaming{display:flex;flex-direction:column;gap:6px;flex:0 0 auto;border:1px solid var(--card-border);border-radius:8px;padding:8px 10px}
+.source-info-streaming[hidden]{display:none}
+.source-info-streaming summary{cursor:pointer;font-size:.82rem;font-weight:600}
+.source-info-streaming-result{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--text-main);padding-top:7px}
+
+.streaming-not-loaded{font-size:.75rem;color:var(--text-muted);font-style:italic}
+.source-logo-list img[alt="Watchmode"],.source-logo-list img[alt="Movie of the Night"],.source-logo-list img[alt="Trakt"],.source-logo-list img[alt="Fanart"],.source-logo-list img[alt="Kinopoisk"],.source-logo-list img[alt="Europeana"]{width:auto!important;height:32px!important;min-height:0!important;max-height:32px!important;max-width:76px!important;object-fit:contain!important}

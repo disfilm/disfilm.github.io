@@ -265,7 +265,7 @@
       // Kullanıcının katalogda bulunmayan özel yayın platformunu yazdığı alanın karakter ve satır ayarlarıdır.
       streamingCustom: { maxLength: 500, rows: 2 },
       // Kullanıcının yapay zekâya verdiği ek arama talimatının karakter ve satır sınırlarıdır.
-      aiInstruction: { maxLength: 300, rows: 3 },
+      aiInstruction: { maxLength: 500, rows: 3 },
       // Bilinmeyen/verisi olmayan değerlerin filtre sonuçlarına dahil edilip edilmeyeceğinin varsayılanıdır.
       includeUnknown: { checked: false },
       // İzlenmiş filmleri sonuçlardan varsayılan olarak çıkarır.
@@ -297,7 +297,7 @@
     // Bu ayar, ai değerini belirler. Değeri değiştirirken ilgili frontend/backend kodunun aynı anahtarı nasıl kullandığını ve kabul ettiği biçimi kontrol edin.
     ai: {
       // Yapay zekâ talimatı metni için ortak karakter üst sınırıdır; controls.aiInstruction ile tutarlı tutulmalıdır.
-      instructionMaxChars: 300,
+      instructionMaxChars: 500,
       // Yapay zekâ destekli eşleştirmenin varsayılan etkinlik değeridir.
       useAIDefault: true,
       // Web araştırmasının varsayılan etkinlik değeridir.

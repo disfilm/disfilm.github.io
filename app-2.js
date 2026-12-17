@@ -27,7 +27,7 @@ function bindMoreBtn() {
   });
   const bulk = document.getElementById("bulkRefreshBtn"); if (bulk) bulk.addEventListener("click", bulkRefresh);
 }
-const searchState = { searchId: "", query: "", aiInstruction: "", page: 1, totalPages: 1, sortIndex: 0, cycles: 0, expandLevel: 0, filters: null, lastMovies: [], processedIds: new Set(), queue: [], poolStats: null, globalOffset: 0, globalExhausted: false, globalContainsMode: false, useGlobalArchive: true, searchDiagnostics: null };
+const searchState = { searchId: "", query: "", aiInstruction: "", useAIPriority: false, prioritySeenIds: new Set(), prioritySeenTitles: new Set(), page: 1, totalPages: 1, sortIndex: 0, cycles: 0, expandLevel: 0, filters: null, lastMovies: [], processedIds: new Set(), queue: [], poolStats: null, globalOffset: 0, globalExhausted: false, globalContainsMode: false, useGlobalArchive: true, searchDiagnostics: null };
 function currentSearchHeaders(extra = {}) {
   return {
     ...extra,
@@ -534,10 +534,12 @@ async function performSearch() {
     : `search-${Date.now()}-${Math.floor(Math.random() * 1e9)}`;
   window.__DISFILM_SEARCH_ID = searchState.searchId;
   const aiInstructionEl = document.getElementById("aiInstruction");
-  const aiInstruction = String(aiInstructionEl?.value || "").trim().slice(0, 300);
+  const aiInstruction = String(aiInstructionEl?.value || "").trim().slice(0, 500);
   if (aiInstructionEl && aiInstructionEl.value !== aiInstruction) aiInstructionEl.value = aiInstruction;
   searchState.aiInstruction = aiInstruction;
   const aiEnabled = document.getElementById("useAI")?.checked === true;
+  const priorityEnabled = document.getElementById("useAIPriority")?.checked === true;
+  if (priorityEnabled && !aiEnabled) { alert("Öncelikli arama için Yapay zeka seçeneğini etkinleştirin."); return; }
   if (aiInstruction && !aiEnabled) {
     alert("Yapay zekaya özel talimatın uygulanması için 'Yapay zekayı kullan' seçeneğini etkinleştirin.");
     return;
@@ -567,6 +569,7 @@ async function performSearch() {
   searchAbort?.abort(); searchAbort = new AbortController(); const signal = searchAbort.signal;
   searchState.query = query; searchState.page = 1; searchState.totalPages = 1; searchState.sortIndex = 0; searchState.cycles = 0; searchState.expandLevel = 0;
   searchState.useGlobalArchive = document.getElementById("useGlobalArchive")?.checked !== false;
+  searchState.useAIPriority = priorityEnabled; searchState.prioritySeenIds = new Set(); searchState.prioritySeenTitles = new Set();
   searchState.filters = filters; searchState.lastMovies = []; searchState.processedIds = new Set(); searchState.queue = []; searchState.poolStats = null; searchState.globalOffset = 0; searchState.globalExhausted = false; searchState.globalContainsMode = false;
   initSearchDiagnostics(filters, query);
   window.__sourceErrors = [];
@@ -617,7 +620,7 @@ function sortSearchResultsFinal(movies, strategy) {
 async function loadNextPage(signal) {
   const listEl = document.getElementById("resultsList"); const moreWrap = document.getElementById("moreWrap"); if (!listEl) return;
   listEl.querySelectorAll(".list-note").forEach(note => note.remove());
-  const batchStartedAt = Date.now(); const initialResultsCount = searchState.lastMovies.length; const targetNewFilms = Math.min(100, Math.max(10, parseInt(document.getElementById("pageSize")?.value || "10")));
+  const batchStartedAt = Date.now(); const initialResultsCount = searchState.lastMovies.length; const targetNewFilms = searchState.useAIPriority ? 10 : Math.min(100, Math.max(10, parseInt(document.getElementById("pageSize")?.value || "10")));
   if (searchState.searchDiagnostics) {
     const d = searchState.searchDiagnostics;
     d.loadCalls = (d.loadCalls || 0) + 1;
@@ -669,9 +672,38 @@ async function loadNextPage(signal) {
     while ((searchState.lastMovies.length - initialResultsCount) < targetNewFilms && (Date.now() - batchStartedAt) < BATCH_TIMEOUT_MS) {
       if (signal?.aborted) return;
       let batch = searchState.queue.slice(0, TARGET_COUNT); searchState.queue = searchState.queue.slice(TARGET_COUNT);
+      if (searchState.useAIPriority) { batch = []; searchState.queue = []; }
       let globalCatalogProvidedCandidates = false;
+      let priorityCandidatesProvided = false;
+      if (searchState.useAIPriority) {
+        researchText = "Yapay zekâ filtrelere göre yeni 10 film belirliyor..."; updateProgress();
+        const priorityResponse = await fetch(`${API_BASE}/ai-priority-candidates`, {
+          method: "POST", credentials: "include", headers: currentSearchHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ filters: searchState.filters, query: searchState.query || "", aiInstruction: searchState.aiInstruction, excludeIds: [...searchState.prioritySeenIds], excludeTitles: [...searchState.prioritySeenTitles], limit: 10 }), signal
+        });
+        if (!priorityResponse.ok) { const detail = await priorityResponse.json().catch(() => ({})); throw new Error(detail.error || `Öncelikli AI aday isteği başarısız: HTTP ${priorityResponse.status}`); }
+        const priorityData = await priorityResponse.json();
+        const aiCandidates = Array.isArray(priorityData.movies) ? priorityData.movies : [];
+        const previouslySeenTitles = new Set(searchState.prioritySeenTitles);
+        for (const suggestedTitle of Array.isArray(priorityData.suggestedTitles) ? priorityData.suggestedTitles : []) {
+          const key = String(suggestedTitle || "").trim().toLowerCase(); if (key) searchState.prioritySeenTitles.add(key);
+        }
+        for (const candidate of aiCandidates) {
+          const id = String(candidate.id || ""); const titleKey = String(candidate._ai_priority_title || candidate.original_title || candidate.title || "").trim().toLowerCase();
+          if (!id || searchState.processedIds.has(id) || searchState.prioritySeenIds.has(id) || (titleKey && previouslySeenTitles.has(titleKey))) continue;
+          searchState.processedIds.add(id); searchState.prioritySeenIds.add(id); if (titleKey) searchState.prioritySeenTitles.add(titleKey);
+          candidate._ai_priority_candidate = true;
+          if (searchState.searchDiagnostics) trackSearchCandidate(candidate, "Yapay zekâ öncelikli aday", "queued", { reason: "Sabit kaynak taramasından önce yapay zekâ tarafından önerildi; sabit filtrelerde doğrulanacak." });
+          batch.push(candidate);
+        }
+        priorityCandidatesProvided = true;
+        if (searchState.searchDiagnostics) recordSearchDiagnostic(`Öncelikli AI: ${aiCandidates.length} aday kimliğe çözüldü, ${batch.length} yeni aday araştırmaya alındı`);
+        if (!batch.length) { researchText = "Yapay zekâ yeni ve doğrulanabilir aday bulamadı."; updateProgress(); break; }
+        globalCatalogProvidedCandidates = true;
+        researchText = `${batch.length} yapay zekâ adayı sabit filtrelerde doğrulanıyor...`; updateProgress();
+      }
       if (!searchState.useGlobalArchive) searchState.globalExhausted = true;
-      if (searchState.useGlobalArchive && batch.length < TARGET_COUNT && !searchState.globalExhausted) {
+      if (!searchState.useAIPriority && searchState.useGlobalArchive && batch.length < TARGET_COUNT && !searchState.globalExhausted) {
         if (searchState.searchDiagnostics) {
           searchState.searchDiagnostics.globalRequests += 1;
           recordSearchDiagnostic(`Küresel arşiv isteği: offset ${searchState.globalOffset}`);
@@ -960,6 +992,7 @@ async function loadNextPage(signal) {
       searchState.lastMovies = [...searchState.lastMovies, ...passing]; window.__lastMovies = searchState.lastMovies; window.__lastFilters = searchState.filters;
       if (passing.length > 0) renderCurrent();
       updateProgress();
+      if (priorityCandidatesProvided) break;
     }
     document.getElementById("progressBox")?.remove();
     // Varsayılan sıralama keşfedilme sırasıdır. Arama devam ederken veya
@@ -1018,13 +1051,13 @@ function clearAllFilters() {
   });
   try { syncSexDetails(); } catch {} try { syncRatioLabels(); } catch {}
   const aiBox = document.getElementById("aiInstruction"); if (aiBox) aiBox.value = "";
-  const aiCount = document.getElementById("aiInstructionCount"); if (aiCount) aiCount.textContent = "0/300";
+  const aiCount = document.getElementById("aiInstructionCount"); if (aiCount) aiCount.textContent = "0/500";
   searchState.aiInstruction = "";
   for (const id of ["dtddTopicFilter", "dtddSeverityFilter"]) { const el = document.getElementById(id); if (el) el.value = ""; } const dtddPresence = document.getElementById("dtddPresenceFilter"); if (dtddPresence) dtddPresence.value = "yes"; const dtddCriteria = window.__DISFILM_DTDD_CRITERIA__; if (Array.isArray(dtddCriteria)) dtddCriteria.splice(0); const dtddSelected = document.getElementById("dtddSelectedCriteria"); if (dtddSelected) dtddSelected.innerHTML = '<span class="dtdd-empty-selection">—</span>'; const dtddConflict = document.getElementById("dtddConflictFilter"); if (dtddConflict) dtddConflict.checked = false;
   const customPlatformEl = document.getElementById("streamingCustom"); if (customPlatformEl) customPlatformEl.value = ""; const freeStreamingEl = document.getElementById("freeStreamingOnly"); if (freeStreamingEl) freeStreamingEl.checked = false;
   document.querySelectorAll('input[name="adult_filter"]').forEach(r => { r.checked = false; r.dataset.wasChecked = ""; });
   const q = document.getElementById("searchQuery"); if (q) q.value = "";
-  const r = document.getElementById("results"); if (r) r.innerHTML = ""; const archiveToggle = document.getElementById("useGlobalArchive"); if (archiveToggle) archiveToggle.checked = true;
+  const r = document.getElementById("results"); if (r) r.innerHTML = ""; const priorityToggle = document.getElementById("useAIPriority"); if (priorityToggle) priorityToggle.checked = false; searchState.useAIPriority = false; searchState.prioritySeenIds = new Set(); searchState.prioritySeenTitles = new Set(); const archiveToggle = document.getElementById("useGlobalArchive"); if (archiveToggle) archiveToggle.checked = true;
   searchState.lastMovies = []; searchState.page = 1; searchState.totalPages = 1; searchState.sortIndex = 0; searchState.cycles = 0; searchState.expandLevel = 0; searchState.processedIds = new Set(); searchState.queue = []; searchState.poolStats = null; searchState.globalOffset = 0; searchState.globalExhausted = false; searchState.globalContainsMode = false; searchState.useGlobalArchive = true; searchState.searchDiagnostics = null;
 }
 function buildFilterSentenceClient(filters) { return describeActiveFilters(filters || {}); }
@@ -1052,7 +1085,8 @@ async function boot() {
     if (typeof bindRatioToggles === "function") bindRatioToggles();
     document.getElementById("useWebResearch")?.addEventListener("change", updateModeHint);
     document.getElementById("useGlobalArchive")?.addEventListener("change", updateModeHint);
-    document.getElementById("useAI")?.addEventListener("change", updateModeHint);
+    document.getElementById("useAI")?.addEventListener("change", () => { const ai = document.getElementById("useAI"); const priority = document.getElementById("useAIPriority"); if (priority) { priority.disabled = !ai?.checked; if (!ai?.checked) priority.checked = false; } updateModeHint(); });
+    const aiToggle = document.getElementById("useAI"); const priorityToggle = document.getElementById("useAIPriority"); if (priorityToggle) { priorityToggle.disabled = !aiToggle?.checked; priorityToggle.addEventListener("change", () => { if (!aiToggle?.checked) priorityToggle.checked = false; }); }
     updateModeHint();
     const unknownBox = document.getElementById("includeUnknown");
     const unknownNote = document.getElementById("includeUnknownNote");
@@ -1071,7 +1105,7 @@ async function boot() {
     if (csvClear) csvClear.addEventListener("click", () => { watchedList = []; csvFiles.fill(null); csvInputs.forEach(i => i.value = ""); reloadCsvStatus(); });
   } catch (e) { console.error("[boot-11]", e); }
   try { const resultsContainer = document.getElementById("results"); if (resultsContainer) bindFilmCardEvents(resultsContainer); } catch (e) { console.error("[boot-12]", e); }
-  try { const aiBox = document.getElementById("aiInstruction"); const aiCount = document.getElementById("aiInstructionCount"); const updateAiCount = () => { if (aiBox) { if (aiBox.value.length > 300) aiBox.value = aiBox.value.slice(0, 300); if (aiCount) aiCount.textContent = `${aiBox.value.length}/300`; } }; aiBox?.addEventListener("input", updateAiCount); updateAiCount(); } catch (e) { console.warn("[ai-instruction-counter]", e); }
+  try { const aiBox = document.getElementById("aiInstruction"); const aiCount = document.getElementById("aiInstructionCount"); const updateAiCount = () => { if (aiBox) { if (aiBox.value.length > 500) aiBox.value = aiBox.value.slice(0, 500); if (aiCount) aiCount.textContent = `${aiBox.value.length}/500`; } }; aiBox?.addEventListener("input", updateAiCount); updateAiCount(); } catch (e) { console.warn("[ai-instruction-counter]", e); }
   try {
     document.getElementById("searchBtn")?.addEventListener("click", performSearch);
     document.getElementById("topSearchForm")?.addEventListener("submit", event => { event.preventDefault(); performSearch(); });
