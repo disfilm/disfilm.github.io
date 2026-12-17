@@ -669,6 +669,7 @@ async function loadNextPage(signal) {
     while ((searchState.lastMovies.length - initialResultsCount) < targetNewFilms && (Date.now() - batchStartedAt) < BATCH_TIMEOUT_MS) {
       if (signal?.aborted) return;
       let batch = searchState.queue.slice(0, TARGET_COUNT); searchState.queue = searchState.queue.slice(TARGET_COUNT);
+      let globalCatalogProvidedCandidates = false;
       if (batch.length < TARGET_COUNT && !searchState.globalExhausted) {
         if (searchState.searchDiagnostics) {
           searchState.searchDiagnostics.globalRequests += 1;
@@ -757,6 +758,7 @@ async function loadNextPage(signal) {
           }
           // Global arşiv adayları önceliklidir; mevcut TMDB adayları kaybolmadan kuyruğa alınır.
           if (globalBatch.length) {
+            globalCatalogProvidedCandidates = true;
             batch = globalBatch.concat(batch);
             if (batch.length > TARGET_COUNT) {
               searchState.queue = batch.slice(TARGET_COUNT).concat(searchState.queue);
@@ -771,7 +773,7 @@ async function loadNextPage(signal) {
       }
       let exhaustedAllSorts = false;
       // Araştırma servisine tek istekte en fazla 10 aday göndermek için grup doldurulur.
-      while (batch.length < TARGET_COUNT && (Date.now() - batchStartedAt) < BATCH_TIMEOUT_MS) {
+      while (!globalCatalogProvidedCandidates && batch.length < TARGET_COUNT && (Date.now() - batchStartedAt) < BATCH_TIMEOUT_MS) {
         if ((searchState.sortIndex || 0) >= totalSorts) { exhaustedAllSorts = true; break; }
         const maxPages = Math.min(searchState.totalPages || 1, MAX_PAGE);
         if (searchState.page > maxPages) { if (isQuery) { exhaustedAllSorts = true; break; } searchState.sortIndex = (searchState.sortIndex || 0) + 1; searchState.page = 1; searchState.totalPages = 1; continue; }
