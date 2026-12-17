@@ -221,7 +221,7 @@ function msInit(root) {
       }
 
       return `
-        <div class="ms-option"
+        <div class="ms-option${st === "include" ? " ms-option-included" : st === "exclude" ? " ms-option-excluded" : ""}"
              data-id="${esc(o.id)}"
              role="option"
              aria-selected="${st ? "true" : "false"}">

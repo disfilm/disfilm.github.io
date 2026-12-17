@@ -671,6 +671,11 @@
       const label = control.getAttribute("aria-label") || control.title || field;
       for (const key of fieldEditorKeys(field)) addEditor(host, key, label, movie[key]);
     });
+    clone.querySelectorAll(".family-adult-summary [data-field-refresh]").forEach(control => {
+      const field = String(control.dataset.fieldRefresh || "adult");
+      const host = control.closest(".family-adult-summary") || control.parentElement;
+      for (const key of fieldEditorKeys(field)) addEditor(host, key, "Yetişkin içerik", movie[key]);
+    });
     // Puan çerçevelerinde üç sembol çerçevenin altında yer alır.
     clone.querySelectorAll(".rating-strip .score-card").forEach(scoreCard => {
       const field = scoreCard.dataset.ratingSource || "";
@@ -752,6 +757,7 @@
     const actions = cardEl.querySelector(".film-actions");
     const primaryActions = actions?.querySelector(".film-actions-primary") || actions;
     const secondaryActions = actions?.querySelector(".film-actions-secondary") || actions;
+    const voteRow = cardEl.querySelector(".film-rating-vote-row");
     if (!actions) { enqueueAnalysis(movie); return; }
     const movieId = String(movie.id || "");
     const isAdmin = canAdmin(ui.getCurrentUser());
@@ -782,7 +788,7 @@
         let currentRating = mem.userRating;
         const renderButtons = () => { [...widget.querySelectorAll(".rating-btn")].forEach(b => b.remove()); for (let n = 1; n <= 10; n++) { const b = document.createElement("button"); b.type = "button"; b.className = "rating-btn"; b.textContent = String(n); const isCurr = currentRating === n; b.style.cssText = `flex:1 1 0;min-width:0;height:20px;border-radius:3px;border:1px solid ${isCurr ? "#4b5563" : "#374151"};background:${isCurr ? "#4b5563" : "transparent"};color:${isCurr ? "#fff" : "#9ca3af"};font-size:0.65rem;cursor:pointer;padding:0;text-align:center;line-height:1;`; b.addEventListener("click", async () => { const isActive = currentRating === n; try { await ui.API("/user/rating", { method: "PUT", body: { movieId: effectiveMovieId, imdbId: cleanImdb, tmdbId: movieId, userRating: isActive ? null : n, titleOriginal: movie.original_title || "", titleTr: movie.title || "", year: movie.release_date?.slice(0,4) || null, imdbRating: movie.imdbRating || null } }); currentRating = isActive ? null : n; movie.user_rating = currentRating; renderButtons(); updateDetailUserRating(cardEl, currentRating); showRatingFeedback(cardEl, isActive ? "removed" : "success", currentRating); if (!isActive) { const pulseBtn = [...widget.querySelectorAll(".rating-btn")].find(x => x.textContent === String(n)); if (pulseBtn) { pulseBtn.classList.add("pulse"); setTimeout(() => pulseBtn.classList.remove("pulse"), 700); } } } catch (e) { showRatingFeedback(cardEl, "error", e.message); } }); widget.appendChild(b); } };
         renderButtons(); updateDetailUserRating(cardEl, currentRating);
-        const gallery = actions.parentElement.querySelector(".film-gallery"); if (gallery) actions.parentElement.insertBefore(widget, gallery); else actions.parentElement.appendChild(widget);
+        if (voteRow) voteRow.appendChild(widget); else actions.parentElement.insertBefore(widget, actions);
       }
     }
     enqueueAnalysis(movie);

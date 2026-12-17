@@ -1,7 +1,14 @@
 // app-2.js — Faz E: iki havuz + şeffaflık raporu
 // ✅ FAZ H: describeActiveFilters — propaganda details + freeText chip'e eklendi.
+function canUseBulkRefresh() {
+  const me = window.UserUI?.getCurrentUser?.();
+  if (!me) return false;
+  if (me.isAdmin) return true;
+  const permissions = Array.isArray(me.permissions) ? me.permissions : [];
+  return permissions.includes("refresh_movie") || permissions.includes("db_cards_bulk_refresh");
+}
 async function bulkRefresh() {
-  if (!searchState.lastMovies.length) return;
+  if (!canUseBulkRefresh() || !searchState.lastMovies.length) return;
   const btn = document.getElementById("bulkRefreshBtn"); if (!btn || btn.classList.contains("spinning")) return;
   const listEl = document.getElementById("resultsList"); if (!listEl) return;
   const cards = Array.from(listEl.querySelectorAll(".film-card")); if (!cards.length) return;
@@ -983,7 +990,7 @@ async function loadNextPage(signal) {
       updateTransparencyStats({ noMatch: true });
       listEl.innerHTML = `<p class="empty">Sonuç bulunamadı.<br><small style="color:var(--text-muted);">Aktif filtreler: <strong>${esc(describeActiveFilters(searchState.filters))}</strong><br>Filtreleri gevşetmeyi deneyin veya <em>Aramayı sürdür</em> ile daha fazla film tarayın.</small></p>`;
     }
-    if (moreWrap) { const hasMovies = searchState.lastMovies.length > 0; moreWrap.innerHTML = `<button type="button" id="moreBtn" class="more-btn">Aramayı sürdür</button>${hasMovies ? '<button type="button" id="bulkRefreshBtn" class="more-btn" style="margin-left:8px;"><span class="icon">⟳</span><span class="count"></span> <span class="label">Tümünü Yenile</span></button>' : ''}`; bindMoreBtn(); }
+    if (moreWrap) { const hasMovies = searchState.lastMovies.length > 0; const canRefresh = hasMovies && canUseBulkRefresh(); moreWrap.innerHTML = `<button type="button" id="moreBtn" class="more-btn">Aramayı sürdür</button>${canRefresh ? '<button type="button" id="bulkRefreshBtn" class="more-btn" style="margin-left:8px;"><span class="icon">⟳</span><span class="count"></span> <span class="label">Tümünü Yenile</span></button>' : ''}`; bindMoreBtn(); }
   } catch (e) {
     if (e.name === "AbortError") throw e;
     console.error(e); document.getElementById("progressBox")?.remove();
@@ -999,7 +1006,7 @@ function clearAllFilters() {
   for (const id of ["yearMin","yearMax","runtimeMin","runtimeMax","locationMin","locationMax","charMainMin","charMainMax","charSuppMin","charSuppMax","charExtraMin","charExtraMax","metascoreMin","metascoreMax","metascoreReviewsMin","tomatometerMin","tomatometerMax","tomatometerVotesMin","popcornmeterMin","popcornmeterMax","popcornmeterVotesMin","user_scoreMin","user_scoreMax","user_scoreVotesMin","letterboxdMin","letterboxdMax","letterboxdVotesMin","traktMin","traktMax","traktVotesMin","rogerebertMin","rogerebertMax","actorCountMin","actorCountMax","revenueMin","revenueMax","budgetMin","budgetMax"]) { const el = document.getElementById(id); if (el) el.value = ""; }
   for (const id of ["dayRatio","outdoorRatio","dialogueDensity"]) { const el = document.getElementById(id); if (el) { el.value = "50"; el.disabled = true; } }
   for (const id of ["enableLight","enablePlace","enableDialogue"]) { const el = document.getElementById(id); if (el) el.checked = false; }
-  const includeUnknownEl = document.getElementById("includeUnknown"); if (includeUnknownEl) includeUnknownEl.checked = false;
+  const includeUnknownEl = document.getElementById("includeUnknown"); if (includeUnknownEl) includeUnknownEl.checked = false; const includeUnknownNote = document.getElementById("includeUnknownNote"); if (includeUnknownNote) includeUnknownNote.textContent = "Bilinmeyen veri durumunda tercih edilen filtrenin aranan filmle eşleşmediği varsayılır.";
   document.querySelectorAll("[data-family-key]").forEach(el => {
     el.querySelectorAll('input[type="radio"]').forEach(r => { r.checked = false; r.dataset.wasChecked = ""; });
     const inv = el.querySelector(".family-invisible-check"); if (inv) inv.checked = false;
@@ -1044,6 +1051,10 @@ async function boot() {
     document.getElementById("useWebResearch")?.addEventListener("change", updateModeHint);
     document.getElementById("useAI")?.addEventListener("change", updateModeHint);
     updateModeHint();
+    const unknownBox = document.getElementById("includeUnknown");
+    const unknownNote = document.getElementById("includeUnknownNote");
+    const updateUnknownNote = () => { if (unknownNote) unknownNote.textContent = unknownBox?.checked ? "Bilinmeyen veri durumunda tercih edilen filtrenin aranan filmle eşleşebileceği varsayılır." : "Bilinmeyen veri durumunda tercih edilen filtrenin aranan filmle eşleşmediği varsayılır."; };
+    unknownBox?.addEventListener("change", updateUnknownNote); updateUnknownNote();
   } catch (e) { console.error("[boot-8]", e); }
   try { if (typeof initLanguageOnlyCheckbox === "function") initLanguageOnlyCheckbox(); } catch (e) { console.error("[boot-8b]", e); }
   try { if (window.UserUI?.refreshMe) { await window.UserUI.refreshMe(); window.UserUI.updateHeader(); } } catch (e) { console.error("[boot-9]", e); }
