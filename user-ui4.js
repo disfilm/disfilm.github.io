@@ -425,6 +425,19 @@
     return String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").toLowerCase().replace(/[^a-z0-9]+/g, "+").replace(/^\+|\+$/g, "");
   }
 
+  async function translateReviewText(text, button, target) {
+    const language = String(window.DISFILM_LANGUAGE || "tr").toLowerCase().split(/[-_]/)[0];
+    if (!text || !target) return;
+    const original = button.textContent; button.disabled = true; button.textContent = "Çevriliyor…";
+    try {
+      const result = await ui.API("/translate/review", { method:"POST", body:{ text, targetLanguage:language } });
+      if (!result?.translation) throw new Error("Çeviri boş döndü.");
+      target.textContent = result.translation; target.dataset.translated = "1"; button.textContent = "Orijinal";
+      button.onclick = () => { target.textContent = text; delete target.dataset.translated; button.textContent = "Çevir"; button.onclick = () => translateReviewText(text, button, target); };
+    } catch (error) { button.textContent = "Tekrar dene"; button.title = error.message || "Çeviri başarısız"; }
+    finally { button.disabled = false; }
+  }
+
   async function showCommentsModal(movieId, movieData) {
     await ensureUI2Ready();
     const me = ui.getCurrentUser();
@@ -457,8 +470,11 @@
           const kind = comment.review === true ? "Uzun eleştiri" : "Kısa yorum";
           const rating = comment.user_rating != null ? `<span style="color:#fbbf24;">${ui.esc(comment.user_rating)}/10</span>` : "";
           const body = ui.esc(comment.comment || "").replace(/\n/g, "<br>").replace(/\[spoiler\]([\s\S]*?)\[\/spoiler\]/gi, '<details style="display:inline;"><summary style="display:inline;cursor:pointer;color:#fbbf24;">spoiler</summary><span>$1</span></details>');
-          return `<article style="padding:9px 0;border-bottom:1px solid #263244;"><div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;color:#94a3b8;font-size:.74rem;"><strong style="color:#e2e8f0;">${ui.esc(user)}</strong><span>${kind}</span>${rating}<span>${Number(comment.likes || 0)} ♥</span><span>${ui.esc(date)}</span></div>${isSpoiler ? `<details style="margin-top:7px;"><summary style="cursor:pointer;color:#fbbf24;">Spoiler içeriyor — görüntülemek için açın</summary><div style="margin-top:6px;color:#e2e8f0;white-space:normal;">${body}</div></details>` : `<div style="margin-top:7px;color:#e2e8f0;white-space:normal;line-height:1.5;">${body}</div>`}</article>`;
+          const safeId = `trakt-review-${index}`;
+          const translateButton = `<button type="button" class="uui-review-translate" data-review-translate="${safeId}" style="margin:7px 0 3px;padding:3px 8px;font-size:.7rem;">Çevir</button>`;
+          return `<article style="padding:9px 0;border-bottom:1px solid #263244;"><div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;color:#94a3b8;font-size:.74rem;"><strong style="color:#e2e8f0;">${ui.esc(user)}</strong><span>${kind}</span>${rating}<span>${Number(comment.likes || 0)} ♥</span><span>${ui.esc(date)}</span></div>${translateButton}${isSpoiler ? `<details style="margin-top:7px;"><summary style="cursor:pointer;color:#fbbf24;">Spoiler içeriyor — görüntülemek için açın</summary><div id="${safeId}" style="margin-top:6px;color:#e2e8f0;white-space:normal;">${body}</div></details>` : `<div id="${safeId}" style="margin-top:3px;color:#e2e8f0;white-space:normal;line-height:1.5;">${body}</div>`}</article>`;
         }).join("") + `<p style="margin:8px 0 0;color:#64748b;font-size:.68rem;">DISFILM uses Trakt but is not endorsed or certified by Trakt.</p>`;
+        target.querySelectorAll("[data-review-translate]").forEach(button => { const review = comments[Number(button.dataset.reviewTranslate?.replace("trakt-review-", ""))]; const text = String(review?.comment || ""); const output = target.querySelector(`#${CSS.escape(button.dataset.reviewTranslate)}`); button.addEventListener("click", () => translateReviewText(text, button, output)); });
       } catch (error) {
         target.textContent = error?.message || "Trakt yorumları yüklenemedi.";
       }
@@ -734,6 +750,8 @@
     }
     cardEl.dataset.uuiDecorated = "1";
     const actions = cardEl.querySelector(".film-actions");
+    const primaryActions = actions?.querySelector(".film-actions-primary") || actions;
+    const secondaryActions = actions?.querySelector(".film-actions-secondary") || actions;
     if (!actions) { enqueueAnalysis(movie); return; }
     const movieId = String(movie.id || "");
     const isAdmin = canAdmin(ui.getCurrentUser());
@@ -748,8 +766,8 @@
     const cleanImdb = String(movie.imdb_id || movie.imdbID || "").replace(/^tt/, "");
     const effectiveMovieId = cleanImdb ? "imdb:" + cleanImdb : (movieId ? "tmdb:" + movieId : "");
     const baseBtn = "font-size:0.78rem;padding:4px 10px;border:1px solid var(--card-border);background:transparent;color:var(--text-main);border-radius:6px;cursor:pointer;";
-    if (!actions.querySelector(".uui-suggestion-btn")) { const vb = document.createElement("button"); vb.type = "button"; vb.className = "uui-suggestion-btn"; vb.textContent = "Öneri"; vb.style.cssText = baseBtn; vb.addEventListener("click", () => showSuggestionModal(movieId, movie)); actions.appendChild(vb); }
-    if (!actions.querySelector(".uui-comment-btn")) { const cb = document.createElement("button"); cb.type = "button"; cb.className = "uui-comment-btn"; cb.textContent = "Yorum"; cb.style.cssText = baseBtn; cb.addEventListener("click", () => showCommentsModal(movieId, movie)); actions.appendChild(cb); }
+    if (!actions.querySelector(".uui-suggestion-btn")) { const vb = document.createElement("button"); vb.type = "button"; vb.className = "uui-suggestion-btn"; vb.textContent = "Öneri"; vb.style.cssText = baseBtn; vb.addEventListener("click", () => showSuggestionModal(movieId, movie)); primaryActions.appendChild(vb); }
+    if (!actions.querySelector(".uui-comment-btn")) { const cb = document.createElement("button"); cb.type = "button"; cb.className = "uui-comment-btn"; cb.textContent = "Yorum"; cb.style.cssText = baseBtn; cb.addEventListener("click", () => showCommentsModal(movieId, movie)); primaryActions.appendChild(cb); }
     const me = ui.getCurrentUser();
     if (me && !actions.querySelector(".uui-mark-row")) {
       const mem = await getMembership(movieId, cleanImdb);
@@ -757,7 +775,7 @@
       const currentList = mem.listType;
       const row = document.createElement("span"); row.className = "uui-mark-row"; row.style.cssText = "display:contents;gap:4px;margin:0;";
       ["watched", "want", "wont"].forEach(lt => { const c = MARK_COLORS[lt]; const b = document.createElement("button"); b.type = "button"; b.className = "uui-mark-btn"; b.dataset.list = lt; b.textContent = c.label; b.style.cssText = "font-size:0.82rem;padding:6px 14px;border-radius:20px;cursor:pointer;font-weight:700;transition:all 0.15s;border-width:2px;border-style:solid;background:transparent;"; applyMarkStyle(b, lt, currentList === lt); b.addEventListener("click", async () => { const isActive = b.dataset.active === "1"; try { if (isActive) { await ui.API(`/user/lists/remove/${lt}/${encodeURIComponent(effectiveMovieId)}`, { method: "DELETE" }); applyMarkStyle(b, lt, false); } else { await ui.API("/user/lists/add", { method: "POST", body: { listType: lt, movieId: effectiveMovieId, imdbId: cleanImdb, titleOriginal: movie.original_title || "", titleTr: movie.title || "", year: movie.release_date?.slice(0,4) || null, imdbRating: movie.imdbRating || null, userRating: mem.userRating || null } }); row.querySelectorAll(".uui-mark-btn").forEach(x => applyMarkStyle(x, x.dataset.list, x === b)); } } catch (e) { alert(e.message); } }); row.appendChild(b); });
-      actions.appendChild(row);
+      secondaryActions.appendChild(row);
       if (!actions.parentElement.querySelector(".uui-rating-widget")) {
         const widget = document.createElement("div"); widget.className = "uui-rating-widget"; widget.style.cssText = "display:flex;gap:2px;flex-wrap:nowrap;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed #374151;";
         const label = document.createElement("span"); label.textContent = "Oyla"; label.style.cssText = "font-size:0.72rem;color:#9ca3af;margin-right:4px;white-space:nowrap;flex:0 0 auto;"; widget.appendChild(label);

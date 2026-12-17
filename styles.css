@@ -1255,3 +1255,26 @@ body .film-card:not(.disfilm-admin-manager-card) [data-field-refresh]:not(.field
 @media(max-width:430px){.film-actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.film-actions:has(.uui-mark-row){grid-template-columns:repeat(7,minmax(0,1fr));}.film-actions>button,.film-actions .uui-mark-row>.uui-mark-btn{font-size:.5rem;padding:4px 1px;}}
 
 .rating-score-missing{border:0;background:transparent;color:inherit;font:inherit;font-weight:700;min-width:14px;padding:0 2px;cursor:pointer;}
+
+/* Package 6: film-card actions use two explicit rows. */
+.film-actions{display:flex!important;flex-direction:column!important;gap:4px!important;}
+.film-actions-primary,.film-actions-secondary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;min-width:0;}
+.film-actions-secondary{grid-template-columns:repeat(3,minmax(0,1fr));}
+.film-actions .uui-mark-row{display:contents!important;}
+.film-actions-secondary:empty{display:none;}
+.film-actions:has(.uui-mark-row) .film-actions-secondary:not(:empty){display:grid;}
+.film-actions:has(.uui-mark-row) .uui-mark-row>.uui-mark-btn{min-width:0;white-space:nowrap;}
+/* Missing score is already a clickable refresh control; suppress duplicate refresh icon. */
+.rating-strip .score-card:is(.rating-no-score,.rating-not-fetched) .score-card-refresh{display:none!important;}
+/* 100% is the only value that needs a narrower numeral in these four cards. */
+.score-card-perfect-100{font-size:.88em!important;letter-spacing:-.045em!important;}
+.score-card-ebert.rating-no-score .score-card-middle,.score-card-ebert.rating-not-fetched .score-card-middle{transform:none!important;justify-content:center!important;}
+.family-guide-accordion{margin:2px 0 5px;border:1px solid var(--card-border);border-radius:7px;padding:6px 8px;}
+.family-guide-accordion>summary{cursor:pointer;font-weight:700;font-size:.82rem;}
+.family-guide-accordion-content{padding-top:6px;}
+.dtdd-details-accordion{margin:7px 0;border:1px solid var(--card-border);border-radius:7px;padding:6px 8px;}
+.dtdd-details-accordion>summary{cursor:pointer;font-size:.76rem;font-weight:600;}
+
+.dtdd-review-translate,.uui-review-translate{display:inline-block;margin:4px 0;padding:3px 8px;border:1px solid var(--card-border);border-radius:5px;background:var(--card-bg);color:var(--text-main);font-size:.68rem;cursor:pointer;}
+
+.film-actions-primary>button,.film-actions-secondary>.uui-mark-row>.uui-mark-btn{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:clip;padding:5px 2px;font-size:clamp(.55rem,2.1vw,.72rem);text-align:center;}
