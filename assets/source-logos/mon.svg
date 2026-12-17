@@ -3,7 +3,10 @@
     circle { fill: #000; }
     path { stroke: #fff; }
     text { 
-      fill: #fff; 
+      fill: #fff;
+  		stroke: #000;
+      stroke-width: 0.5px;
+      paint-order: stroke fill;
       font-family: sans-serif; 
       font-size: 10.5px; 
       font-weight: bold; 
