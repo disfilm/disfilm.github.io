@@ -125,7 +125,7 @@ async function resumeSavedSearch(id) {
   searchState.prioritySeenIds = new Set(record.prioritySeenIds || []); searchState.prioritySeenTitles = new Set(record.prioritySeenTitles || []);
   searchState.processedIds = new Set(record.processedIds || []); searchState.queue = Array.isArray(record.queue) ? record.queue : [];
   searchState.filters = record.filters || {};
-  if (typeof fetchAccountExcludedImdbs === "function") { try { const lists = await fetchAccountExcludedImdbs(); if (!lists?.__error) { searchState.filters.__accountExcludedImdbs = lists?.imdbs || []; searchState.filters.__accountExcludedTmdbIds = lists?.tmdbIds || []; } } catch {} }
+  if (typeof fetchAccountExcludedImdbs === "function") { try { const lists = await fetchAccountExcludedImdbs(); if (!lists?.__error) { searchState.filters.__accountExcludedImdbs = lists?.imdbs || []; searchState.filters.__accountExcludedTmdbIds = lists?.tmdbIds || []; searchState.filters.__accountExcludedMovies = lists?.movies || []; } } catch {} }
   const pageSize = document.getElementById("pageSize"); if (pageSize && record.pageSize) pageSize.value = String(record.pageSize);
   const archive = document.getElementById("useGlobalArchive"); if (archive) archive.checked = record.useGlobalArchive !== false;
   searchState.page = Number(record.page || 1); searchState.totalPages = Number(record.totalPages || 1);
@@ -672,6 +672,7 @@ async function performSearch() {
   }
   filters.__accountExcludedImdbs = accountExcluded.imdbs || [];
   filters.__accountExcludedTmdbIds = accountExcluded.tmdbIds || [];
+  filters.__accountExcludedMovies = accountExcluded.movies || [];
   const hasQuery = query.length > 0;
   const hasFilters = Object.keys(filters).some(k => {
     if (k.startsWith("__")) return false;

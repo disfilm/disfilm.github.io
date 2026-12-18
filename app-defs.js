@@ -439,16 +439,16 @@ async function fetchAccountExcludedImdbs() {
   if (document.getElementById("excludeWatched")?.checked) wants.push("watched");
   if (document.getElementById("excludeWant")?.checked) wants.push("want");
   if (document.getElementById("excludeWont")?.checked) wants.push("wont");
-  if (!wants.length) return { imdbs: [], tmdbIds: [] };
+  if (!wants.length) return { imdbs: [], tmdbIds: [], movies: [] };
   try {
     const res = await fetch(`${API_BASE}/user/excluded-imdbs?listType=${encodeURIComponent(wants.join(","))}`, {
       credentials: "include",
       headers: window.__DISFILM_SEARCH_ID ? { "X-Search-Id": window.__DISFILM_SEARCH_ID } : {}
     });
-    if (!res.ok) return { imdbs: [], tmdbIds: [], __error: `HTTP ${res.status}` };
+    if (!res.ok) return { imdbs: [], tmdbIds: [], movies: [], __error: `HTTP ${res.status}` };
     const data = await res.json();
-    return { imdbs: Array.isArray(data.imdbs) ? data.imdbs : [], tmdbIds: Array.isArray(data.tmdbIds) ? data.tmdbIds : [] };
-  } catch (e) { return { imdbs: [], tmdbIds: [], __error: String(e.message || e) }; }
+    return { imdbs: Array.isArray(data.imdbs) ? data.imdbs : [], tmdbIds: Array.isArray(data.tmdbIds) ? data.tmdbIds : [], movies: Array.isArray(data.movies) ? data.movies : [] };
+  } catch (e) { return { imdbs: [], tmdbIds: [], movies: [], __error: String(e.message || e) }; }
 }
 
 // ✅ FAZ E: Taxonomy filtrelerinden keyword ID'lerini topla
