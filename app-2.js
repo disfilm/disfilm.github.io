@@ -27,7 +27,7 @@ function bindMoreBtn() {
   });
   const bulk = document.getElementById("bulkRefreshBtn"); if (bulk) bulk.addEventListener("click", bulkRefresh);
 }
-const searchState = { searchId: "", query: "", aiInstruction: "", useAIPriority: false, excludedImdbIds: new Set(), prioritySeenIds: new Set(), prioritySeenTitles: new Set(), page: 1, totalPages: 1, sortIndex: 0, cycles: 0, expandLevel: 0, filters: null, lastMovies: [], processedIds: new Set(), queue: [], poolStats: null, globalOffset: 0, globalExhausted: false, globalContainsMode: false, useGlobalArchive: true, searchDiagnostics: null };
+const searchState = { searchId: "", query: "", aiInstruction: "", useAIPriority: false, excludedImdbIds: new Set(), prioritySeenIds: new Set(), prioritySeenTitles: new Set(), manualIncludedIds: new Set(), candidateView: "all", priorityFeedback: [], page: 1, totalPages: 1, sortIndex: 0, cycles: 0, expandLevel: 0, filters: null, lastMovies: [], processedIds: new Set(), queue: [], poolStats: null, globalOffset: 0, globalExhausted: false, globalContainsMode: false, useGlobalArchive: true, searchDiagnostics: null };
 function currentSearchHeaders(extra = {}) {
   return {
     ...extra,
@@ -65,6 +65,8 @@ function buildSearchRecord() {
     useGlobalArchive: searchState.useGlobalArchive,
     prioritySeenIds: [...(searchState.prioritySeenIds || [])].slice(-5000),
     prioritySeenTitles: [...(searchState.prioritySeenTitles || [])].slice(-5000),
+    manualIncludedIds: [...(searchState.manualIncludedIds || [])].slice(-5000),
+    priorityFeedback: (searchState.priorityFeedback || []).slice(-100),
     processedIds: [...(searchState.processedIds || [])].slice(-10000),
     queue: (searchState.queue || []).slice(0, 100),
     page: searchState.page, totalPages: searchState.totalPages, sortIndex: searchState.sortIndex,
@@ -123,6 +125,7 @@ async function resumeSavedSearch(id) {
   searchState.query = record.query || ""; searchState.aiInstruction = record.aiInstruction || "";
   searchState.useAIPriority = record.useAIPriority === true; searchState.excludedImdbIds = new Set(record.excludedImdbIds || []); searchState.useGlobalArchive = record.useGlobalArchive !== false;
   searchState.prioritySeenIds = new Set(record.prioritySeenIds || []); searchState.prioritySeenTitles = new Set(record.prioritySeenTitles || []);
+  searchState.manualIncludedIds = new Set(record.manualIncludedIds || []); searchState.candidateView = "all"; searchState.priorityFeedback = Array.isArray(record.priorityFeedback) ? record.priorityFeedback.slice(-100) : [];
   searchState.processedIds = new Set(record.processedIds || []); searchState.queue = Array.isArray(record.queue) ? record.queue : [];
   searchState.filters = record.filters || {};
   if (typeof fetchAccountExcludedImdbs === "function") { try { const lists = await fetchAccountExcludedImdbs(); if (!lists?.__error) { searchState.filters.__accountExcludedImdbs = lists?.imdbs || []; searchState.filters.__accountExcludedTmdbIds = lists?.tmdbIds || []; searchState.filters.__accountExcludedMovies = lists?.movies || []; } } catch {} }
@@ -137,10 +140,11 @@ async function resumeSavedSearch(id) {
   const useAI = document.getElementById("useAI"); if (useAI) useAI.checked = record.useAI === true;
   const priority = document.getElementById("useAIPriority"); if (priority) { priority.disabled = !searchState.useAIPriority && !record.useAI; priority.checked = searchState.useAIPriority; }
   const container = document.getElementById("results"); if (!container) return;
-  container.innerHTML = `<div class="list-note">Kayıtlı arama açıldı. Kimlik: ${esc(record.id)} · Filtreler ve devam konumu geri yüklendi.<br><small>Aktif filtreler: ${esc(record.filterSummary || describeActiveFilters(record.filters || {}))}</small></div><div id="transparencyBox" class="list-note" style="background:rgba(96,165,250,.08);"></div><div id="resultsList"></div><div class="progress" id="progressBox"><div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div><div class="progress-text" id="progressText">Kaldığı yerden devam ediliyor...</div></div><div id="searchDiagnosticsPanel" class="list-note"></div><div id="excludedImdbCopy"></div><div id="moreWrap" style="text-align:center;margin-top:12px;"></div>`;
+  container.innerHTML = `<div class="list-note">Kayıtlı arama açıldı. Kimlik: ${esc(record.id)} · Filtreler ve devam konumu geri yüklendi.<br><small>Aktif filtreler: ${esc(record.filterSummary || describeActiveFilters(record.filters || {}))}</small></div><div id="transparencyBox" class="list-note" style="background:rgba(96,165,250,.08);"></div><div id="candidateViewControls" class="list-note" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><strong>Aday görünümü:</strong><button type="button" data-candidate-view="all" aria-pressed="true">Tüm adaylar</button><button type="button" data-candidate-view="rejected" aria-pressed="false">Reddedilenler</button></div><div id="resultsList"></div><div class="progress" id="progressBox"><div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div><div class="progress-text" id="progressText">Kaldığı yerden devam ediliyor...</div></div><div id="searchDiagnosticsPanel" class="list-note"></div><div id="excludedImdbCopy"></div><div id="moreWrap" style="text-align:center;margin-top:12px;"></div>`;
   window.__lastMovies = searchState.lastMovies; window.__lastFilters = searchState.filters;
   if (searchState.lastMovies.length) { const list = document.getElementById("resultsList"); for (const movie of searchState.lastMovies) { const holder = document.createElement("div"); holder.innerHTML = renderFilmCard(movie, searchState.filters); if (holder.firstElementChild) { list.appendChild(holder.firstElementChild); ARTICLE_MOVIE.set(holder.firstElementChild, movie); } } }
   renderSearchDiagnosticsPanel(); updateTransparencyStats({ ...(searchState.poolStats || {}), matched: searchState.lastMovies.length });
+  renderPriorityRejectedCandidates((searchState.searchDiagnostics?.candidates || []).filter(item => ["filter_rejected", "local_prefilter_rejected", "locally_excluded", "research_no_result", "research_error"].includes(item.status)).map(item => ({ title: item.title, year: item.year, reason: item.reason || (item.filterReasons || []).join("; ") || item.status })));
   renderExcludedImdbCopy(record.excludedImdbIds || []);
   await loadNextPage(signal);
 }
@@ -687,14 +691,14 @@ async function performSearch() {
   searchAbort?.abort(); searchAbort = new AbortController(); const signal = searchAbort.signal;
   searchState.query = query; searchState.page = 1; searchState.totalPages = 1; searchState.sortIndex = 0; searchState.cycles = 0; searchState.expandLevel = 0;
   searchState.useGlobalArchive = document.getElementById("useGlobalArchive")?.checked !== false;
-  searchState.useAIPriority = priorityEnabled; searchState.excludedImdbIds = new Set(); searchState.prioritySeenIds = new Set(); searchState.prioritySeenTitles = new Set();
+  searchState.useAIPriority = priorityEnabled; searchState.excludedImdbIds = new Set(); searchState.prioritySeenIds = new Set(); searchState.prioritySeenTitles = new Set(); searchState.manualIncludedIds = new Set(); searchState.candidateView = "all"; searchState.priorityFeedback = [];
   searchState.filters = filters; searchState.lastMovies = []; searchState.processedIds = new Set(); searchState.queue = []; searchState.poolStats = null; searchState.globalOffset = 0; searchState.globalExhausted = false; searchState.globalContainsMode = false;
   initSearchDiagnostics(filters, query);
   window.__sourceErrors = [];
   const warnHtml = accountExcludedError
     ? `<div class="list-note" style="background:rgba(248,113,113,0.15);color:#f87171;margin-bottom:8px;">Hesap listeleri (izlenmiş/izlenecek/izlenmeyecek) alınamadı; bu filtreler uygulanmadı. Hata: ${esc(accountExcludedError)}</div>`
     : "";
-  container.innerHTML = warnHtml + `<div class="list-note" style="background:rgba(96,165,250,0.1);color:#60a5fa;">Aktif filtreler: ${esc(describeActiveFilters(filters))}</div><div id="transparencyBox" class="list-note" style="background:rgba(96,165,250,0.08);"></div><div id="resultsList"></div><div class="progress" id="progressBox"><div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div><div class="progress-text" id="progressText" aria-live="polite">Hazırlanıyor...</div></div><div id="searchDiagnosticsPanel" class="list-note" style="background:rgba(96,165,250,0.06);border:1px solid rgba(96,165,250,.25);margin-top:8px;"></div><div id="excludedImdbCopy"></div><div id="moreWrap" style="text-align:center;margin-top:12px;"></div>`;
+  container.innerHTML = warnHtml + `<div class="list-note" style="background:rgba(96,165,250,0.1);color:#60a5fa;">Aktif filtreler: ${esc(describeActiveFilters(filters))}</div><div id="transparencyBox" class="list-note" style="background:rgba(96,165,250,0.08);"></div><div id="candidateViewControls" class="list-note" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><strong>Aday görünümü:</strong><button type="button" data-candidate-view="all" aria-pressed="true">Tüm adaylar</button><button type="button" data-candidate-view="rejected" aria-pressed="false">Reddedilenler</button></div><div id="resultsList"></div><div class="progress" id="progressBox"><div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div><div class="progress-text" id="progressText" aria-live="polite">Hazırlanıyor...</div></div><div id="searchDiagnosticsPanel" class="list-note" style="background:rgba(96,165,250,0.06);border:1px solid rgba(96,165,250,.25);margin-top:8px;"></div><div id="excludedImdbCopy"></div><div id="moreWrap" style="text-align:center;margin-top:12px;"></div>`;
   // Teşhis panelini rapor sayaçlarından bağımsız olarak hemen oluştur.
   renderSearchDiagnosticsPanel();
   // Sonuç alanı DOM'a eklendikten sonra sayfanın gerçek en altına kaydır.
@@ -735,10 +739,102 @@ function sortSearchResultsFinal(movies, strategy) {
   });
 }
 
+function bindCandidateViewControls() {
+  const controls = document.getElementById("candidateViewControls");
+  const list = document.getElementById("resultsList");
+  if (!controls || controls.dataset.bound === "1") return;
+  controls.dataset.bound = "1";
+  controls.addEventListener("click", event => {
+    const view = event.target?.closest?.("[data-candidate-view]")?.dataset?.candidateView;
+    if (!view) return;
+    searchState.candidateView = view;
+    controls.querySelectorAll("[data-candidate-view]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.candidateView === view)));
+    applyCandidateView();
+  });
+  list?.addEventListener("click", event => {
+    const button = event.target?.closest?.("[data-manual-include]");
+    if (!button) return;
+    const id = String(button.dataset.manualInclude || "");
+    const movie = ARTICLE_MOVIE.get(button.closest(".film-card"));
+    if (!id || !movie) return;
+    searchState.manualIncludedIds.add(id);
+    searchState.candidateView = "all";
+    document.querySelectorAll("[data-candidate-view]").forEach(control => control.setAttribute("aria-pressed", String(control.dataset.candidateView === "all")));
+    if (!searchState.lastMovies.some(item => String(item.id) === id)) {
+      movie._manual_candidate_include = true;
+      movie.filter_match = true;
+      searchState.lastMovies.push(movie);
+      window.__lastMovies = searchState.lastMovies;
+    }
+    setCandidateCardStatus(button.closest(".film-card"), "included", "Kullanıcı tarafından elle dahil edildi; sonraki filtre aşamaları bu seçimi geri alamaz.");
+    button.remove();
+    persistCurrentSearch();
+  });
+}
+function setCandidateCardStatus(card, status, reason = "") {
+  if (!card) return;
+  card.dataset.candidateStatus = status;
+  let meta = card.querySelector(".candidate-live-meta");
+  if (!meta) { meta = document.createElement("div"); meta.className = "candidate-live-meta"; meta.style.cssText = "display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:7px 9px;margin-bottom:7px;border:1px solid var(--card-border);border-radius:6px;font-size:.76rem;"; card.insertBefore(meta, card.firstChild); }
+  const labels = { pending: "İnceleme bekliyor", passed: "Filtreleri geçti", rejected: "Reddedildi", included: "Elle dahil edildi", error: "İşleme hatası" };
+  meta.innerHTML = `<strong>${labels[status] || status}</strong>${reason ? `<span style="color:var(--text-muted);">${esc(reason)}</span>` : ""}${status === "rejected" || status === "pending" ? `<button type="button" data-manual-include="${esc(card.dataset.movieId || "")}" style="margin-left:auto;">Bu filmi sonuçlara dahil et</button>` : ""}`;
+  applyCandidateView();
+}
+function applyCandidateView() {
+  const list = document.getElementById("resultsList");
+  if (!list) return;
+  for (const card of list.querySelectorAll(".film-card[data-candidate-status]")) {
+    const status = card.dataset.candidateStatus;
+    card.hidden = searchState.candidateView === "rejected" ? status !== "rejected" : false;
+  }
+  for (const row of list.querySelectorAll(".priority-rejected-candidate")) row.hidden = searchState.candidateView !== "rejected" && searchState.candidateView !== "all";
+}
+function renderPriorityRejectedCandidates(items = []) {
+  const list = document.getElementById("resultsList");
+  if (!list || !Array.isArray(items)) return;
+  const existing = new Set([...list.querySelectorAll(".priority-rejected-candidate")].map(row => row.dataset.rejectionKey));
+  for (const item of items) {
+    const title = String(item?.title || "").trim();
+    if (!title) continue;
+    const year = item?.year == null ? "" : String(item.year);
+    const key = `${title.toLocaleLowerCase("en-US")}|${year}`;
+    if (existing.has(key)) continue;
+    const row = document.createElement("div");
+    row.className = "priority-rejected-candidate";
+    row.dataset.rejectionKey = key;
+    row.style.cssText = "border:1px solid var(--card-border);border-radius:8px;padding:10px;margin:8px 0;background:var(--card-bg);";
+    row.innerHTML = `<div style="font-weight:700;">${esc(title)}${year ? ` (${esc(year)})` : ""}</div><div style="font-size:.78rem;color:var(--text-muted);margin-top:4px;">Reddedildi: ${esc(item.reason || "Aday uygun bulunmadı.")}</div>`;
+    list.appendChild(row);
+    existing.add(key);
+  }
+  applyCandidateView();
+}
+function addLiveCandidate(movie) {
+  if (!movie || movie.id == null) return;
+  const list = document.getElementById("resultsList");
+  if (!list) return;
+  const id = String(movie.id);
+  let card = [...list.querySelectorAll(".film-card")].find(item => String(item.dataset.movieId) === id);
+  if (!card) {
+    const holder = document.createElement("div");
+    holder.innerHTML = renderFilmCard(movie, searchState.filters);
+    card = holder.firstElementChild;
+    if (!card) return;
+    list.appendChild(card);
+    if (window.UserUI?.decorateCard) { try { window.UserUI.decorateCard(card, movie); } catch {} }
+  }
+  ARTICLE_MOVIE.set(card, movie);
+  const status = movie.filter_match === false ? "rejected" : "pending";
+  const reason = status === "rejected" ? (Array.isArray(movie.filter_reasons) ? movie.filter_reasons.join("; ") : "Filtre eşleşmedi.") : "Araştırma sonucu geldi; son yerel kontroller sürüyor.";
+  setCandidateCardStatus(card, status, reason);
+}
+
 async function loadNextPage(signal) {
   const listEl = document.getElementById("resultsList"); const moreWrap = document.getElementById("moreWrap"); if (!listEl) return;
+  bindCandidateViewControls();
   listEl.querySelectorAll(".list-note").forEach(note => note.remove());
   const batchStartedAt = Date.now(); const initialResultsCount = searchState.lastMovies.length; const targetNewFilms = searchState.useAIPriority ? 10 : Math.min(100, Math.max(10, parseInt(document.getElementById("pageSize")?.value || "10")));
+  const batchDeadlineMs = searchState.useAIPriority ? Math.max(BATCH_TIMEOUT_MS, 180000) : BATCH_TIMEOUT_MS;
   if (searchState.searchDiagnostics) {
     const d = searchState.searchDiagnostics;
     d.loadCalls = (d.loadCalls || 0) + 1;
@@ -787,21 +883,28 @@ async function loadNextPage(signal) {
   const accTmdbSet = new Set((searchState.filters.__accountExcludedTmdbIds || []).map(x => String(x)));
   const isAccountExcluded = (m) => { const imdb = String(m.imdb_id || m.imdbID || "").replace(/^tt/, ""); if (imdb && accImdbSet.has(imdb)) return true; if (m.id != null && accTmdbSet.has(String(m.id))) return true; return false; };
   try {
-    while ((searchState.lastMovies.length - initialResultsCount) < targetNewFilms && (Date.now() - batchStartedAt) < BATCH_TIMEOUT_MS) {
+    while ((searchState.lastMovies.length - initialResultsCount) < targetNewFilms && (Date.now() - batchStartedAt) < batchDeadlineMs) {
       if (signal?.aborted) return;
       let batch = searchState.queue.slice(0, TARGET_COUNT); searchState.queue = searchState.queue.slice(TARGET_COUNT);
       if (searchState.useAIPriority) { batch = []; searchState.queue = []; }
       let globalCatalogProvidedCandidates = false;
-      let priorityCandidatesProvided = false;
       if (searchState.useAIPriority) {
         researchText = "Yapay zekâ filtrelere göre yeni 10 film belirliyor..."; updateProgress();
         const priorityResponse = await fetch(`${API_BASE}/ai-priority-candidates`, {
           method: "POST", credentials: "include", headers: currentSearchHeaders({ "Content-Type": "application/json" }),
-          body: JSON.stringify({ filters: searchState.filters, query: searchState.query || "", aiInstruction: searchState.aiInstruction, excludeIds: [...searchState.prioritySeenIds], excludeTitles: [...searchState.prioritySeenTitles], limit: 10 }), signal
+          body: JSON.stringify({ filters: searchState.filters, query: searchState.query || "", aiInstruction: searchState.aiInstruction, excludeIds: [...searchState.prioritySeenIds], excludeTitles: [...searchState.prioritySeenTitles], candidateFeedback: (searchState.priorityFeedback || []).slice(-40), limit: Math.max(1, Math.min(10, targetNewFilms - (searchState.lastMovies.length - initialResultsCount))) }), signal
         });
         if (!priorityResponse.ok) { const detail = await priorityResponse.json().catch(() => ({})); throw new Error(detail.error || `Öncelikli AI aday isteği başarısız: HTTP ${priorityResponse.status}`); }
         const priorityData = await priorityResponse.json();
         const aiCandidates = Array.isArray(priorityData.movies) ? priorityData.movies : [];
+        renderPriorityRejectedCandidates(priorityData.rejectedCandidates || []);
+        for (const rejected of Array.isArray(priorityData.rejectedCandidates) ? priorityData.rejectedCandidates : []) searchState.priorityFeedback.push({ title: rejected.title || "", year: rejected.year ?? null, reason: rejected.reason || "Önceki aday reddedildi." });
+        searchState.priorityFeedback = searchState.priorityFeedback.slice(-100);
+        for (const unresolved of Array.isArray(priorityData.unresolved) ? priorityData.unresolved : []) {
+          const duplicate = (priorityData.rejectedCandidates || []).some(rejected => String(rejected.title || "").toLowerCase() === String(unresolved.title || "").toLowerCase() && String(rejected.year || "") === String(unresolved.year || "") && String(rejected.reason || "") === String(unresolved.reason || ""));
+          if (!duplicate) searchState.priorityFeedback.push({ title: unresolved.title || "", year: unresolved.year ?? null, reason: unresolved.reason || "TMDB kimliği çözülemedi." });
+        }
+        searchState.priorityFeedback = searchState.priorityFeedback.slice(-100);
         const previouslySeenTitles = new Set(searchState.prioritySeenTitles);
         for (const suggestedTitle of Array.isArray(priorityData.suggestedTitles) ? priorityData.suggestedTitles : []) {
           const key = String(suggestedTitle || "").trim().toLowerCase(); if (key) searchState.prioritySeenTitles.add(key);
@@ -814,7 +917,6 @@ async function loadNextPage(signal) {
           if (searchState.searchDiagnostics) trackSearchCandidate(candidate, "Yapay zekâ öncelikli aday", "queued", { reason: "Sabit kaynak taramasından önce yapay zekâ tarafından önerildi; sabit filtrelerde doğrulanacak." });
           batch.push(candidate);
         }
-        priorityCandidatesProvided = true;
         if (searchState.searchDiagnostics) recordSearchDiagnostic(`Öncelikli AI: ${aiCandidates.length} aday kimliğe çözüldü, ${batch.length} yeni aday araştırmaya alındı`);
         if (!batch.length) { researchText = "Yapay zekâ yeni ve doğrulanabilir aday bulamadı."; updateProgress(); break; }
         globalCatalogProvidedCandidates = true;
@@ -924,7 +1026,7 @@ async function loadNextPage(signal) {
       }
       let exhaustedAllSorts = false;
       // Araştırma servisine tek istekte en fazla 10 aday göndermek için grup doldurulur.
-      while (!globalCatalogProvidedCandidates && batch.length < TARGET_COUNT && (Date.now() - batchStartedAt) < BATCH_TIMEOUT_MS) {
+      while (!globalCatalogProvidedCandidates && batch.length < TARGET_COUNT && (Date.now() - batchStartedAt) < batchDeadlineMs) {
         if ((searchState.sortIndex || 0) >= totalSorts) { exhaustedAllSorts = true; break; }
         const maxPages = Math.min(searchState.totalPages || 1, MAX_PAGE);
         if (searchState.page > maxPages) { if (isQuery) { exhaustedAllSorts = true; break; } searchState.sortIndex = (searchState.sortIndex || 0) + 1; searchState.page = 1; searchState.totalPages = 1; continue; }
@@ -1001,7 +1103,7 @@ async function loadNextPage(signal) {
         recordSearchDiagnostic(`${toResearch.length} aday araştırma servisine gönderildi`);
       }
       let researched;
-      try { researched = await runResearch(toResearch, searchState.filters, { refresh: false, signal, aiInstruction: searchState.aiInstruction, onProgress: ({ percent, text }) => { researchText = text; updateProgress(); } }); }
+      try { researched = await runResearch(toResearch, searchState.filters, { refresh: false, signal, aiInstruction: searchState.aiInstruction, onProgress: ({ percent, text }) => { researchText = text; updateProgress(); }, onMovie: movie => { addLiveCandidate(movie); updateProgress(); } }); }
       catch (e) {
         if (e.name === "AbortError" || signal?.aborted) throw e;
         // Araştırma başarısız olduğunda bu adaylar daha önce processedIds'e
@@ -1010,6 +1112,12 @@ async function loadNextPage(signal) {
         searchState.queue = toResearch.concat(searchState.queue);
         for (const item of submittedDiagnosticItems) if (item) { item.status = "research_error"; item.researchError = String(e?.message || e).slice(0, 300); item.reason = "Araştırma isteği hata verdi; aday yeniden kuyruğa alındı."; }
         recordSearchDiagnostic(`Araştırma isteği hata verdi: ${String(e?.message || e).slice(0, 160)}`);
+        for (const movie of toResearch) {
+          const card = [...listEl.querySelectorAll(".film-card")].find(item => String(item.dataset.movieId) === String(movie.id));
+          setCandidateCardStatus(card, "error", `Araştırma başarısız: ${String(e?.message || e).slice(0, 180)}`);
+          if (searchState.useAIPriority) { searchState.priorityFeedback.push({ title: movie.original_title || movie.title || "", year: String(movie.release_date || "").slice(0, 4) || null, reason: "Araştırma isteği hata verdi; başka aday önerilmeli." }); }
+        }
+        searchState.priorityFeedback = searchState.priorityFeedback.slice(-100);
         console.warn("[research]", e.message);
         researchText = "";
         updateProgress();
@@ -1035,6 +1143,8 @@ async function loadNextPage(signal) {
           if (item && item.status === "research_submitted") {
             item.status = "research_no_result";
             item.reason = "Araştırmaya gönderildi ancak bu yanıtta eşleşen film kaydı dönmedi.";
+            if (searchState.useAIPriority) { searchState.priorityFeedback.push({ title: item.title || "", year: item.year || null, reason: item.reason }); searchState.priorityFeedback = searchState.priorityFeedback.slice(-100); }
+            renderPriorityRejectedCandidates([{ title: item.title, year: item.year, reason: item.reason }]);
           }
         }
       }
@@ -1055,7 +1165,18 @@ async function loadNextPage(signal) {
         }
       }
       const passing = researched.filter(m => {
+        const manuallyIncluded = searchState.manualIncludedIds.has(String(m.id));
+        if (manuallyIncluded) {
+          m._manual_candidate_include = true;
+          const liveCard = [...listEl.querySelectorAll(".film-card")].find(card => String(card.dataset.movieId) === String(m.id));
+          setCandidateCardStatus(liveCard, "included", "Kullanıcı tarafından elle dahil edildi.");
+          return true;
+        }
         if (m.filter_match === false) {
+          if (searchState.useAIPriority) {
+            searchState.priorityFeedback.push({ title: m.original_title || m.title || "", year: String(m.release_date || "").slice(0, 4) || null, reason: (Array.isArray(m.filter_reasons) ? m.filter_reasons : ["Yerel filtre kontrolünden geçemedi."]).join("; ").slice(0, 240) });
+            searchState.priorityFeedback = searchState.priorityFeedback.slice(-100);
+          }
           console.warn("[filter] " + (m.original_title || m.title || m.id) + " — " + (m.filter_reasons || []).join("; "));
           if (searchState.searchDiagnostics) {
             const d = searchState.searchDiagnostics;
@@ -1076,28 +1197,38 @@ async function loadNextPage(signal) {
             d.filterReasons.sort((a,b) => b[1] - a[1]);
             d.filterReasons = d.filterReasons.slice(0, 12);
           }
+          const rejectedCard = [...listEl.querySelectorAll(".film-card")].find(card => String(card.dataset.movieId) === String(m.id));
+          setCandidateCardStatus(rejectedCard, "rejected", (m.filter_reasons || ["Filtre eşleşmedi"]).join("; "));
           return false;
         }
         if (verifyWatched(m).verified) {
+          if (searchState.useAIPriority) { searchState.priorityFeedback.push({ title: m.original_title || m.title || "", year: String(m.release_date || "").slice(0, 4) || null, reason: "Yerel izlenmiş listesinde bulundu." }); searchState.priorityFeedback = searchState.priorityFeedback.slice(-100); }
           if (searchState.searchDiagnostics) {
             searchState.searchDiagnostics.postResearchOtherRejected += 1;
             const diag = findSubmittedDiagnosticCandidate(m, submittedDiagnosticItems);
             if (diag) { diag.status = "locally_excluded"; diag.reason = "Araştırma sonrası izlenmiş olduğu doğrulandı."; }
           }
+          const rejectedCard = [...listEl.querySelectorAll(".film-card")].find(card => String(card.dataset.movieId) === String(m.id));
+          setCandidateCardStatus(rejectedCard, "rejected", "Yerel izlenmiş listesinde bulundu.");
           return false;
         }
         if (isAccountExcluded(m)) {
+          if (searchState.useAIPriority) { searchState.priorityFeedback.push({ title: m.original_title || m.title || "", year: String(m.release_date || "").slice(0, 4) || null, reason: "Kullanıcının hesap listesinde bulundu." }); searchState.priorityFeedback = searchState.priorityFeedback.slice(-100); }
           if (searchState.searchDiagnostics) {
             searchState.searchDiagnostics.postResearchOtherRejected += 1;
             const diag = findSubmittedDiagnosticCandidate(m, submittedDiagnosticItems);
             if (diag) { diag.status = "locally_excluded"; diag.reason = "Araştırma sonrası hesap listesi nedeniyle elendi."; }
           }
+          const rejectedCard = [...listEl.querySelectorAll(".film-card")].find(card => String(card.dataset.movieId) === String(m.id));
+          setCandidateCardStatus(rejectedCard, "rejected", "Hesap listesinde bulundu.");
           return false;
         }
         if (searchState.searchDiagnostics) {
           const diag = findSubmittedDiagnosticCandidate(m, submittedDiagnosticItems);
           if (diag) { diag.status = "matched"; diag.reason = "Bütün filtre kontrollerini geçti ve sonuçlara eklendi."; diag.filterReasons = []; Object.assign(diag, diagnosticMovieInfo(m)); }
         }
+        const passedCard = [...listEl.querySelectorAll(".film-card")].find(card => String(card.dataset.movieId) === String(m.id));
+        setCandidateCardStatus(passedCard, "passed", "Bütün filtre ve yerel kontrolleri geçti.");
         return true;
       });
       stats.researchRejected += Math.max(0, researched.length - passing.length);
@@ -1105,14 +1236,19 @@ async function loadNextPage(signal) {
         searchState.searchDiagnostics.matched += passing.length;
         recordSearchDiagnostic(`Araştırma sonrası ${passing.length}/${researched.length} aday eşleşti`);
       }
+      const existingResultIds = new Set(searchState.lastMovies.map(movie => String(movie.id)));
+      const additions = passing.filter(movie => !existingResultIds.has(String(movie.id)));
       let discoveryIndex = searchState.lastMovies.length;
-      for (const movie of passing) if (movie.__discoveryIndex == null) movie.__discoveryIndex = discoveryIndex++;
-      searchState.lastMovies = [...searchState.lastMovies, ...passing]; window.__lastMovies = searchState.lastMovies; window.__lastFilters = searchState.filters;
+      for (const movie of additions) if (movie.__discoveryIndex == null) movie.__discoveryIndex = discoveryIndex++;
+      searchState.lastMovies = [...searchState.lastMovies, ...additions]; window.__lastMovies = searchState.lastMovies; window.__lastFilters = searchState.filters;
       if (passing.length > 0) renderCurrent();
       updateProgress();
-      if (priorityCandidatesProvided) break;
     }
-    document.getElementById("progressBox")?.remove();
+    const finalProgress = document.getElementById("progressText");
+    const finalFill = document.getElementById("progressFill");
+    if (finalFill) finalFill.style.width = "100%";
+    if (finalProgress) finalProgress.textContent = `Bu tur tamamlandı · ${searchState.lastMovies.length - initialResultsCount} yeni sonuç · ${document.querySelectorAll(".priority-rejected-candidate").length + (searchState.searchDiagnostics?.candidates?.filter(item => ["filter_rejected", "local_prefilter_rejected", "locally_excluded", "research_no_result"].includes(item.status)).length || 0)} reddedilen aday`;
+    applyCandidateView();
     // Varsayılan sıralama keşfedilme sırasıdır. Arama devam ederken veya
     // yeni sonuçlar geldikçe mevcut kartların konumu değiştirilmez.
     // Sayısal sıralama yalnızca kullanıcı açıkça bir sıralama seçerse uygulanır.
@@ -1141,14 +1277,16 @@ async function loadNextPage(signal) {
       else { const note = document.createElement("div"); note.className = "list-note"; note.style.background = "rgba(52,211,153,0.12)"; note.style.color = "#34d399"; note.textContent = `+${newlyFound} yeni film eklendi.`; listEl.appendChild(note); setTimeout(() => note.remove(), 4000); }
     } else {
       updateTransparencyStats({ noMatch: true });
-      listEl.innerHTML = `<p class="empty">Sonuç bulunamadı.<br><small style="color:var(--text-muted);">Aktif filtreler: <strong>${esc(describeActiveFilters(searchState.filters))}</strong><br>Filtreleri gevşetmeyi deneyin veya <em>Aramayı sürdür</em> ile daha fazla film tarayın.</small></p>`;
+      if (!listEl.querySelector(".film-card, .priority-rejected-candidate")) listEl.innerHTML = `<p class="empty">Sonuç bulunamadı.<br><small style="color:var(--text-muted);">Aktif filtreler: <strong>${esc(describeActiveFilters(searchState.filters))}</strong><br>Filtreleri gevşetmeyi deneyin veya <em>Aramayı sürdür</em> ile daha fazla film tarayın.</small></p>`;
     }
     if (moreWrap) { const hasMovies = searchState.lastMovies.length > 0; const canRefresh = hasMovies && canUseBulkRefresh(); moreWrap.innerHTML = `<button type="button" id="moreBtn" class="more-btn">Aramayı sürdür</button>${canRefresh ? '<button type="button" id="bulkRefreshBtn" class="more-btn" style="margin-left:8px;"><span class="icon">⟳</span><span class="count"></span> <span class="label">Tümünü Yenile</span></button>' : ''}`; bindMoreBtn(); }
     renderExcludedImdbCopy();
     await persistCurrentSearch();
   } catch (e) {
     if (e.name === "AbortError") throw e;
-    console.error(e); document.getElementById("progressBox")?.remove();
+    console.error(e);
+    const progressText = document.getElementById("progressText");
+    if (progressText) progressText.textContent = `Arama durdu: ${String(e.message || e).slice(0, 220)}`;
     if (listEl) listEl.insertAdjacentHTML("beforeend", `<p class="error">${esc(e.message)}</p>`);
     if (moreWrap) { moreWrap.innerHTML = `<button type="button" id="moreBtn" class="more-btn">Aramayı sürdür</button>`; bindMoreBtn(); }
   }
@@ -1178,7 +1316,7 @@ function clearAllFilters() {
   document.querySelectorAll('input[name="adult_filter"]').forEach(r => { r.checked = false; r.dataset.wasChecked = ""; });
   const q = document.getElementById("searchQuery"); if (q) q.value = "";
   const r = document.getElementById("results"); if (r) r.innerHTML = ""; const priorityToggle = document.getElementById("useAIPriority"); if (priorityToggle) priorityToggle.checked = false; searchState.useAIPriority = false; searchState.prioritySeenIds = new Set(); searchState.prioritySeenTitles = new Set(); const archiveToggle = document.getElementById("useGlobalArchive"); if (archiveToggle) archiveToggle.checked = true;
-  searchState.lastMovies = []; searchState.page = 1; searchState.totalPages = 1; searchState.sortIndex = 0; searchState.cycles = 0; searchState.expandLevel = 0; searchState.processedIds = new Set(); searchState.queue = []; searchState.poolStats = null; searchState.globalOffset = 0; searchState.globalExhausted = false; searchState.globalContainsMode = false; searchState.useGlobalArchive = true; searchState.searchDiagnostics = null;
+  searchState.lastMovies = []; searchState.manualIncludedIds = new Set(); searchState.priorityFeedback = []; searchState.page = 1; searchState.totalPages = 1; searchState.sortIndex = 0; searchState.cycles = 0; searchState.expandLevel = 0; searchState.processedIds = new Set(); searchState.queue = []; searchState.poolStats = null; searchState.globalOffset = 0; searchState.globalExhausted = false; searchState.globalContainsMode = false; searchState.useGlobalArchive = true; searchState.searchDiagnostics = null;
 }
 function buildFilterSentenceClient(filters) { return describeActiveFilters(filters || {}); }
 function buildFilterContextClient(filters) { return describeActiveFilters(filters || {}); }

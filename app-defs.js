@@ -588,7 +588,7 @@ async function runResearch(movies, filters, options = {}) {
   return combined;
 }
 
-async function runResearchSingle(movies, filters, { refresh = false, forceAll = false, onProgress, signal, poolInfo = null, aiInstruction = "" } = {}) {
+async function runResearchSingle(movies, filters, { refresh = false, forceAll = false, onProgress, onMovie, signal, poolInfo = null, aiInstruction = "" } = {}) {
   const { useWebResearch, useAI } = currentMode();
   const payload = { movies: movies.slice(0, TARGET_COUNT), filters, useWebResearch, useAI, refresh, forceAll, language: window.DISFILM_LANGUAGE || "tr", aiInstruction: String(aiInstruction || "").slice(0, FILM_OPTIONS.ai.instructionMaxChars) };
   if (poolInfo) payload.poolInfo = poolInfo;
@@ -621,6 +621,9 @@ async function runResearchSingle(movies, filters, { refresh = false, forceAll = 
   let sawDone = false;
   let finalMovies = null;
   const collected = [];
+  const emittedMovieKeys = new Set();
+  const optionsOnMovie = typeof onMovie === "function" ? onMovie : null;
+  const movieEventKey = movie => `${String(movie?.id || "")}|${movie?._diagnostic_only === true ? "diagnostic" : "result"}`;
 
   function handleEvent(block) {
     const dataLines = block
@@ -644,7 +647,11 @@ async function runResearchSingle(movies, filters, { refresh = false, forceAll = 
         : `${msg.title} — okunuyor`;
       onProgress?.({ percent: pct, text: stageText });
     } else if (msg.type === "movie") {
-      if (msg.movie) collected.push(msg.movie);
+      if (msg.movie) {
+        collected.push(msg.movie);
+        emittedMovieKeys.add(movieEventKey(msg.movie));
+        optionsOnMovie?.(msg.movie, { index: Number(msg.index || 0), total: Number(msg.total || 0), final: false });
+      }
       const pct = Math.round(((Number(msg.index || 0) + 1) / Math.max(1, Number(msg.total || 0))) * 100);
       const movie = msg.movie || {};
       onProgress?.({ percent: pct, text: `${movie.original_title || movie.title || "Film"} tamamlandı` });
@@ -653,6 +660,13 @@ async function runResearchSingle(movies, filters, { refresh = false, forceAll = 
     } else if (msg.type === "done") {
       sawDone = true;
       finalMovies = Array.isArray(msg.movies) ? msg.movies : collected;
+      if (optionsOnMovie) for (const movie of finalMovies) {
+        const key = movieEventKey(movie);
+        if (!emittedMovieKeys.has(key)) {
+          emittedMovieKeys.add(key);
+          optionsOnMovie(movie, { index: finalMovies.indexOf(movie), total: finalMovies.length, final: true });
+        }
+      }
     } else if (msg.type === "error") {
       throw new Error(msg.message || "Bilinmeyen araştırma hatası");
     }
