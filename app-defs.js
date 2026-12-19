@@ -63,7 +63,30 @@ function shortCountry(name) {
   return name;
 }
 
+const IMDB_GENRE_OPTIONS = [
+  ["action", "Aksiyon", "Action"], ["adventure", "Macera", "Adventure"], ["animation", "Animasyon", "Animation"], ["biography", "Biyografi", "Biography"],
+  ["comedy", "Komedi", "Comedy"], ["crime", "Suç", "Crime"], ["documentary", "Belgesel", "Documentary"], ["drama", "Dram", "Drama"],
+  ["family", "Aile", "Family"], ["fantasy", "Fantastik", "Fantasy"], ["film-noir", "Kara Film", "Film-Noir"], ["game-show", "Yarışma Programı", "Game-Show"],
+  ["history", "Tarih", "History"], ["horror", "Korku", "Horror"], ["music", "Müzik", "Music"], ["musical", "Müzikal", "Musical"],
+  ["mystery", "Gizem", "Mystery"], ["news", "Haber", "News"], ["reality-tv", "Reality TV", "Reality-TV"], ["romance", "Romantik", "Romance"],
+  ["sci-fi", "Bilim Kurgu", "Sci-Fi"], ["short", "Kısa Film", "Short"], ["sport", "Spor", "Sport"], ["talk-show", "Talk Show", "Talk-Show"],
+  ["thriller", "Gerilim", "Thriller"], ["war", "Savaş", "War"], ["western", "Western", "Western"], ["adult", "Yetişkin", "Adult"]
+].map(([id, label, alias]) => ({ id: `imdb:${id}`, label, extra: { aliases: [alias] } }));
+
+const IMDB_AWARD_OPTIONS = [
+  ["oscar_winner", "Oscar kazananı", ["Academy Award", "Academy Awards", "Oscar"]], ["oscar_nominee", "Oscar adayı", ["Academy Award nominee", "Academy Awards"]],
+  ["emmy_winner", "Emmy kazananı", ["Primetime Emmy Award", "Emmy Awards"]], ["emmy_nominee", "Emmy adayı", ["Emmy Award nominee", "Emmy Awards"]],
+  ["golden_globe_winner", "Altın Küre kazananı", ["Golden Globe Award", "Golden Globes"]], ["golden_globe_nominee", "Altın Küre adayı", ["Golden Globe nominee", "Golden Globes"]],
+  ["best_picture_winner", "En İyi Film ödülü kazananı", ["Best Picture", "Best Film"]], ["best_director_winner", "En İyi Yönetmen ödülü kazananı", ["Best Director"]],
+  ["razzie_winner", "Razzie kazananı", ["Golden Raspberry Award", "Razzie"]], ["razzie_nominee", "Razzie adayı", ["Golden Raspberry nominee", "Razzie"]]
+].map(([id, label, aliases]) => ({ id: `imdb:${id}`, label, extra: { aliases } }));
+const IMDB_AWARD_WIN_OPTIONS = IMDB_AWARD_OPTIONS.filter(item => /_winner$/.test(item.id));
+const IMDB_AWARD_NOM_OPTIONS = IMDB_AWARD_OPTIONS.filter(item => /_nominee$/.test(item.id));
+
 const STATIC_OPTIONS = {
+  genres: IMDB_GENRE_OPTIONS,
+  award: IMDB_AWARD_WIN_OPTIONS,
+  award_nom: IMDB_AWARD_NOM_OPTIONS,
   story_period: [{ id: "bc", label: "Milattan önce" }, ...Array.from({ length: 19 }, (_, i) => ({ id: `c${i + 1}`, label: `${i + 1}. yüzyıl` })), { id: "d1900", label: "1900'ler" }, { id: "d1910", label: "1910'lar" }, { id: "d1920", label: "1920'ler" }, { id: "d1930", label: "1930'lar" }, { id: "d1940", label: "1940'lar" }, { id: "d1950", label: "1950'ler" }, { id: "d1960", label: "1960'lar" }, { id: "d1970", label: "1970'ler" }, { id: "d1980", label: "1980'ler" }, { id: "d1990", label: "1990'lar" }, { id: "d2000", label: "2000'ler" }, { id: "d2010", label: "2010'lar" }, { id: "d2020", label: "2020'ler" }, { id: "future", label: "Gelecek" }],
   story_geography: [{ id: "city", label: "Şehir" }, { id: "town", label: "Kasaba" }, { id: "village", label: "Köy" }, { id: "mountain", label: "Dağlık ve yüksek kesimler" }, { id: "desert", label: "Çöl" }, { id: "steppe", label: "Bozkır" }, { id: "forest", label: "Orman" }, { id: "seaside", label: "Deniz kenarı" }, { id: "riverside", label: "Nehir kenarı" }, { id: "opensea", label: "Açık deniz" }, { id: "air", label: "Hava" }, { id: "space", label: "Uzay" }, { id: "fictional_universe", label: "Hikâyeye özel oluşturulmuş evren" }],
   season: [{ id: "spring", label: "İlkbahar" }, { id: "summer", label: "Yaz" }, { id: "autumn", label: "Sonbahar" }, { id: "winter", label: "Kış" }],
@@ -156,7 +179,7 @@ const STATIC_OPTIONS = {
   tropes: [],
   themes: [],
   company: (typeof COMPANY_DEFS !== "undefined" ? COMPANY_DEFS : []),
-  director: [], writers: [], cast: [], award: [], award_nom: [], keywords: []
+  director: [], writers: [], cast: [], award: IMDB_AWARD_OPTIONS, award_nom: IMDB_AWARD_OPTIONS.map(item => ({ ...item })), keywords: []
 };
 // Sabit kişi listelerini app-ms.js yüklenmeden önce hazırla.
 // Böylece çoklu seçim bileşenleri ilk oluşturulduklarında boş liste kopyalamaz.
@@ -197,43 +220,53 @@ const FILTER_INFO = {
 };
 const DYNAMIC_FIELDS = new Set(["director", "writers", "cast", "company", "keywords"]);
 
-// ✅ FAZ H: 15. trait olarak propaganda eklendi.
+// IMDb Parents Guide ile doğrudan eşleşen beş ana kategori.
+const IMDB_FAMILY_KEYS = new Set(["sex_nudity", "violence", "profanity", "alcohol_tobacco_drugs", "disturbing"]);
+const IMDB_INTENSITY = [["none", "Yok"], ["mild", "Hafif"], ["moderate", "Orta"], ["severe", "Şiddetli"]];
 const FAMILY_TRAITS = [
-  { key: "tobacco", label: "Tütün ürünleri kullanımı" }, { key: "alcohol", label: "Alkol kullanımı" }, { key: "drugs", label: "Uyuşturucu kullanımı" }, { key: "sex_nudity", label: "Cinsel sahneler ve çıplaklık" }, { key: "violence", label: "Şiddet ve kan" }, { key: "crimes_against_humanity", label: "İnsanlığa karşı suçlar" }, { key: "terror", label: "Terör" }, { key: "illegal", label: "Yasadışı eylemler" }, { key: "lgbt", label: "LGBT+ içeriği" }, { key: "pedophilia", label: "Pedofili, ensest ve diğer cinsel sapkınlıklar" }, { key: "unmarried", label: "Nikahsız ilişkiler" }, { key: "profanity", label: "Argo ve küfür kullanımı" }, { key: "disturbing", label: "Ürpertici veya ürkütücü sahneler" }, { key: "racism", label: "Irkçılık, ayrımcılık, dini değerlere hakaret ve nefret suçu" },
+  { key: "alcohol_tobacco_drugs", label: "Alkol, tütün ve uyuşturucu" },
+  { key: "sex_nudity", label: "Cinsel sahneler ve çıplaklık" }, { key: "violence", label: "Şiddet ve kan" },
+  { key: "profanity", label: "Argo ve küfür kullanımı" }, { key: "disturbing", label: "Ürpertici veya ürkütücü sahneler" },
+  { key: "crimes_against_humanity", label: "İnsanlığa karşı suçlar" }, { key: "terror", label: "Terör" }, { key: "illegal", label: "Yasadışı eylemler" },
+  { key: "lgbt", label: "LGBT+ içeriği" }, { key: "pedophilia", label: "Pedofili, ensest ve diğer cinsel sapkınlıklar" },
+  { key: "unmarried", label: "Nikahsız ilişkiler" }, { key: "racism", label: "Irkçılık, ayrımcılık, dini değerlere hakaret ve nefret suçu" },
   { key: "propaganda", label: "Propaganda ve Reklam" }
 ];
-// ✅ FAZ H: Propaganda türleri (çoklu seçim)
+// IMDb'nin tek Alkol/uyuşturucu/tütün kategorisi bu üç eski Disfilm filtresini
+// birleştirmez; eski kaynaklarla çalışan ayrıntılı değerlendirme altında korunur.
+const FAMILY_DETAILED_TRAITS = [
+  { key: "alcohol", label: "Alkol kullanımı" }, { key: "tobacco", label: "Tütün ürünleri kullanımı" }, { key: "drugs", label: "Uyuşturucu kullanımı" }
+];
 const PROPAGANDA_TYPES = [
-  { id: "lifestyle", label: "Yaşam tarzı propagandası" },
-  { id: "religious", label: "Dini propaganda" },
-  { id: "political", label: "Siyasi propaganda" },
-  { id: "ideological", label: "İdeolojik propaganda" },
-  { id: "advertising", label: "Reklam" }
+  { id: "lifestyle", label: "Yaşam tarzı propagandası" }, { id: "religious", label: "Dini propaganda" },
+  { id: "political", label: "Siyasi propaganda" }, { id: "ideological", label: "İdeolojik propaganda" }, { id: "advertising", label: "Reklam" }
 ];
 const INTENSITY = [["none", "Hiç yok"], ["few", "Bir veya birkaç sahnede var"], ["side", "Yan konu (yoğun)"], ["main", "Ana konu (çok yoğun)"]];
 const APPROACH = [["bad", "Kötü gösteriyor"], ["neutral", "Tarafsız kalıyor"], ["legit", "Meşrulaştırıyor"]];
-const INTENSITY_TR = { none: "hiç yok", few: "bir veya birkaç sahnede var", side: "yan konu (yoğun)", main: "ana konu (çok yoğun)" };
+const INTENSITY_TR = { none: "yok", mild: "hafif", moderate: "orta", severe: "şiddetli", few: "bir veya birkaç sahnede var", side: "yan konu (yoğun)", main: "ana konu (çok yoğun)" };
 const APPROACH_TR = { bad: "kötü gösteriyor", neutral: "tarafsız kalıyor", legit: "meşrulaştırıyor" };
-const TRAIT_TR = { tobacco: "tütün ve nikotin ürünleri kullanımı", alcohol: "alkol kullanımı", drugs: "uyuşturucu ve yasadışı madde kullanımı", sex_nudity: "cinsellik, çıplaklık ve cinsel sahneler", violence: "şiddet, kan, dövüş, yaralanma, işkence ve ölüm sahneleri", crimes_against_humanity: "insanlığa karşı suçlar, soykırım ve toplu katliam", terror: "terör, terörizm ve terör örgütleri", illegal: "yasadışı eylemler, suç, kaçakçılık ve kanun dışı faaliyetler", lgbt: "LGBT+ içeriği, eşcinsel ilişki ve cinsiyet kimliği", pedophilia: "pedofili, çocuk istismarı, ensest, reşit olmayanlarla cinsellik ve diğer cinsel sapkınlıklar", unmarried: "nikahsız ilişkiler, evlilik dışı birliktelik", profanity: "argo, küfür, hakaret ve kaba dil", disturbing: "ürkütücü, rahatsız edici, mide bulandırıcı veya travmatik sahneler", racism: "ırkçılık, ayrımcılık, dini değerlere hakaret, nefret söylemi ve nefret suçu", propaganda: "propaganda ve reklam içeriği" };
+const TRAIT_TR = { alcohol_tobacco_drugs: "alkol, tütün ve uyuşturucu kullanımı", tobacco: "tütün ve nikotin ürünleri kullanımı", alcohol: "alkol kullanımı", drugs: "uyuşturucu ve yasadışı madde kullanımı", sex_nudity: "cinsellik, çıplaklık ve cinsel sahneler", violence: "şiddet, kan, dövüş, yaralanma, işkence ve ölüm sahneleri", crimes_against_humanity: "insanlığa karşı suçlar, soykırım ve toplu katliam", terror: "terör, terörizm ve terör örgütleri", illegal: "yasadışı eylemler, suç, kaçakçılık ve kanun dışı faaliyetler", lgbt: "LGBT+ içeriği, eşcinsel ilişki ve cinsiyet kimliği", pedophilia: "pedofili, çocuk istismarı, ensest, reşit olmayanlarla cinsellik ve diğer cinsel sapkınlıklar", unmarried: "nikahsız ilişkiler, evlilik dışı birliktelik", profanity: "argo, küfür, hakaret ve kaba dil", disturbing: "ürkütücü, rahatsız edici, mide bulandırıcı veya travmatik sahneler", racism: "ırkçılık, ayrımcılık, dini değerlere hakaret, nefret söylemi ve nefret suçu", propaganda: "propaganda ve reklam içeriği" };
 
-// ✅ FAZ H: Aile rehberi — propaganda için özel render (details + freeText)
 function renderFamilyGuide() {
   const list = document.getElementById("familyList"); if (!list) return;
-  list.innerHTML = FAMILY_TRAITS.map(t => {
+  const renderTrait = t => {
     const isPropaganda = t.key === "propaganda";
     const isSex = t.key === "sex_nudity";
-    const baseFields = `<fieldset class="family-levels-group"><legend class="family-subtitle">İçerik</legend><div class="family-levels">${INTENSITY.map(([v, l]) => `<label><input type="radio" name="int_${esc(t.key)}" value="${v}" data-radio="1"> ${esc(l)}</label>`).join("")}</div></fieldset><fieldset class="family-levels-group"><legend class="family-subtitle">Yaklaşım</legend><div class="family-levels">${APPROACH.map(([v, l]) => `<label><input type="radio" name="app_${esc(t.key)}" value="${v}" data-radio="1"> ${esc(l)}</label>`).join("")}</div></fieldset>`;
-    // Yetişkin içerik seçenekleri de diğer aile rehberi radyo grupları gibi
-    // ikinci tıklamada temizlenebilir; aynı grupta yalnızca bir seçim kalır.
+    const levels = IMDB_FAMILY_KEYS.has(t.key) ? IMDB_INTENSITY : INTENSITY;
+    const baseFields = `<fieldset class="family-levels-group"><legend class="family-subtitle">İçerik</legend><div class="family-levels">${levels.map(([v, l]) => `<label><input type="radio" name="int_${esc(t.key)}" value="${v}" data-radio="1"> ${esc(l)}</label>`).join("")}</div></fieldset><fieldset class="family-levels-group"><legend class="family-subtitle">Yaklaşım</legend><div class="family-levels">${APPROACH.map(([v, l]) => `<label><input type="radio" name="app_${esc(t.key)}" value="${v}" data-radio="1"> ${esc(l)}</label>`).join("")}</div></fieldset>`;
     const adultExtras = isSex ? `<fieldset class="family-levels-group"><legend class="family-subtitle">Yetişkin içerik</legend><div class="family-levels"><label><input type="radio" name="adult_filter" value="true" data-radio="1"> Var</label><label><input type="radio" name="adult_filter" value="false" data-radio="1"> Yok</label></div></fieldset>` : "";
     const sexDetails = isSex ? `<div class="ms" data-ms data-name="sex_details"><span class="ms-label">Cinsellik ve çıplaklık düzeyi</span><div class="ms-box"><div class="ms-chips"></div><input class="ms-input" type="text" placeholder="Ayrıntı ara veya yaz..." aria-label="Cinsel içerik ayrıntısı"><button type="button" class="ms-arrow" aria-label="Seçenekleri aç/kapat" aria-expanded="false">▼</button></div><div class="ms-panel"><div class="ms-panel-head"><button type="button" class="ms-select-all" data-state="">Tümünü seç</button></div><div class="ms-options"></div><div class="ms-suggestions"></div></div><div class="ms-extra"><label><input type="checkbox" class="ms-conflict"> Çakışan filmleri dahil et</label></div></div>` : "";
     const propagandaExtras = isPropaganda ? `<fieldset class="family-levels-group"><legend class="family-subtitle">Propaganda Türü (çok seçim)</legend><div class="family-levels">${PROPAGANDA_TYPES.map(o => `<label><input type="checkbox" data-propaganda-type="${esc(o.id)}" value="${esc(o.id)}"> ${esc(o.label)}</label>`).join("")}</div></fieldset><div class="family-propaganda-freetext" style="margin-top:8px;"><label style="display:block;font-size:0.75rem;color:var(--text-muted);margin-bottom:4px;">Ek açıklama (isteğe bağlı)</label><textarea data-propaganda-freetext maxlength="100" placeholder="Propaganda türü veya açıklama (isteğe bağlı)" rows="2" style="width:100%;padding:6px 8px;border:1px solid var(--card-border);border-radius:6px;background:var(--card-bg);color:var(--text-main);font-size:0.8rem;resize:vertical;"></textarea></div>` : "";
     return `<div class="family-item" data-family-key="${esc(t.key)}"><p class="family-title">${esc(t.label)}<button type="button" class="info-btn" data-info="filter_info.family_${esc(t.key)}" aria-label="Bilgi">ℹ️</button></p>${adultExtras}${baseFields}${sexDetails}${propagandaExtras}<label class="family-invisible"><input type="checkbox" class="family-invisible-check"> Gösterilmeyen içeriği değerlendirme</label></div>`;
-  }).join("");
+  };
+  const mainHtml = FAMILY_TRAITS.map(renderTrait).join("");
+  const detailedHtml = `<details class="family-detailed-assessment"><summary>Detaylı değerlendirme</summary><p class="family-detail-note">Alkol, tütün ve uyuşturucu için eski ayrı filtreler korunur; bu alt filtreler mevcut kaynak değerlendirmesini kullanır.</p>${FAMILY_DETAILED_TRAITS.map(renderTrait).join("")}</details>`;
+  list.innerHTML = mainHtml + detailedHtml;
   list.querySelectorAll("[data-ms]").forEach(root => { if (typeof msInit === "function" && !MS_STATE.get(root)) msInit(root); });
   list.querySelectorAll('input[type="radio"][data-radio="1"]').forEach(r => { r.addEventListener("click", () => { if (r.dataset.wasChecked === "1") { r.checked = false; r.dataset.wasChecked = ""; } else r.dataset.wasChecked = "1"; const name = r.name; list.querySelectorAll(`input[name="${name}"]`).forEach(o => { if (o !== r) o.dataset.wasChecked = ""; }); syncSexDetails(); }); });
   syncSexDetails();
 }
+
 function syncSexDetails() { document.querySelectorAll('[data-family-key="sex_nudity"]').forEach(el => { const noneRadio = el.querySelector('input[name="int_sex_nudity"][value="none"]'); const ms = el.querySelector('[data-ms][data-name="sex_details"]'); const disabled = !!noneRadio?.checked; if (ms) { ms.style.pointerEvents = disabled ? "none" : ""; ms.style.opacity = disabled ? "0.45" : ""; if (disabled) { const panel = ms.querySelector(".ms-panel"); if (panel) panel.classList.remove("open"); } } }); }
 
 // Aile Rehberi DOM'u HTML ayrıştırması tamamlandığında hazırdır. İçeriği boot'a
@@ -721,6 +754,17 @@ async function fetchStaticOptions() {
     const opts = data.options || {};
     for (const [field, list] of Object.entries(opts)) {
       if (!Array.isArray(list) || !list.length) continue;
+      if (field === "genres" || field === "award" || field === "award_nom") {
+        const source = field === "genres" ? IMDB_GENRE_OPTIONS : field === "award" ? IMDB_AWARD_WIN_OPTIONS : IMDB_AWARD_NOM_OPTIONS;
+        const merged = [...list];
+        for (const imdbOption of source) {
+          const existing = merged.find(item => norm(item.label) === norm(imdbOption.label));
+          if (existing) existing.extra = { ...(existing.extra || {}), aliases: [...new Set([...(existing.extra?.aliases || []), ...(imdbOption.extra?.aliases || [])])] };
+          else merged.push(imdbOption);
+        }
+        STATIC_OPTIONS[field] = merged;
+        continue;
+      }
       if (field === "company" && Array.isArray(STATIC_OPTIONS.company) && STATIC_OPTIONS.company.length > 0) continue;
       if (field === "subgenres" || field === "tropes" || field === "themes") {
         if (!Array.isArray(STATIC_OPTIONS[field]) || STATIC_OPTIONS[field].length === 0) {
@@ -742,9 +786,6 @@ async function fetchStaticOptions() {
     }
     if (!(STATIC_OPTIONS.watch_providers || []).some(item => String(item.id) === "internet_archive")) STATIC_OPTIONS.watch_providers = [...(STATIC_OPTIONS.watch_providers || []), { id: "internet_archive", label: "Internet Archive", source: "internet_archive" }];
     if (!(STATIC_OPTIONS.watch_providers || []).some(item => String(item.id) === "other")) STATIC_OPTIONS.watch_providers = [...(STATIC_OPTIONS.watch_providers || []), { id: "other", label: "Diğer", source: "other" }];
-    if (Array.isArray(STATIC_OPTIONS.award) && STATIC_OPTIONS.award.length) {
-      STATIC_OPTIONS.award_nom = STATIC_OPTIONS.award.map(o => ({ ...o }));
-    }
   } catch (e) { console.warn("static options:", e.message); }
 }
 function looksLikeId(s) { if (s == null) return true; const t = String(s).trim(); if (!t) return true; if (/^(nm|tt)\d+$/i.test(t) || /^\d+$/.test(t) || /^[QP]\d+$/i.test(t) || /^person[\/_-]\d+$/i.test(t) || /^id[\/_-]?\d+$/i.test(t) || /^@\d+$/.test(t) || /^<\s*\w+\s+\d+\s*>$/.test(t) || /^\[object /i.test(t) || /^\{/.test(t) || /^\[/.test(t) || /":\s*"/.test(t)) return true; if (t === "undefined" || t === "null" || t === "NaN") return true; if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t) || /^[0-9a-f]{24}$/i.test(t)) return true; return false; }

@@ -519,24 +519,98 @@ function describeActiveFilters(filters) {
   return parts.length ? parts.join(" · ") : "(filtre yok)";
 }
 
-async function resolveImdbSearchSupplement(response, signal) {
-  if (!response?.ok) return [];
-  const payload = await response.json();
-  const rows = Array.isArray(payload.data?.results) ? payload.data.results : (Array.isArray(payload.data) ? payload.data : []);
-  const ids = [...new Set(rows.map(row => String(row.id || row.imdb_id || "").match(/tt\d{5,12}/i)?.[0]).filter(Boolean))].slice(0, 8);
+async function resolveImdbSearchSupplement(imdbResponse, omdbResponse, tmdbResults, signal) {
+  const readRows = async (response, kind) => {
+    if (!response?.ok) return [];
+    const payload = await response.json();
+    const raw = kind === "omdb" ? payload.Search : (payload.data?.results || payload.data?.items || payload.data || []);
+    return (Array.isArray(raw) ? raw : []).map(row => ({
+      ...row,
+      imdb_id: String(row.id || row.imdb_id || row.imdbID || "").match(/tt\d{5,12}/i)?.[0] || "",
+      title: String(row.title || row.name || "").trim(),
+      year: Number(String(row.year || row.release_date || "").slice(0,4)) || null,
+      imdbRating: row.rating_value != null ? String(row.rating_value) : null,
+      imdbVotes: row.rating_count != null ? String(row.rating_count) : null,
+      metascore: row.metascore ?? null,
+      runtime: row.runtime_minutes ?? null,
+      imdb_poster_url: row.image_url || row.Poster || null,
+      _imdb_search_source: kind === "imdb"
+    })).filter(row => row.imdb_id || row.title);
+  };
+  const [imdbRows, omdbRows] = await Promise.all([readRows(imdbResponse, "imdb"), readRows(omdbResponse, "omdb")]);
+  const rows = [...imdbRows, ...omdbRows];
+  const normTitle = value => String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("en").replace(/[^a-z0-9]+/g, " ").trim();
+  const matchedIds = new Set();
+  const enriched = (Array.isArray(tmdbResults) ? tmdbResults : []).map(movie => {
+    const movieImdbId = String(movie.imdb_id || movie.imdbID || "").match(/tt\d{5,12}/i)?.[0] || "";
+    const title = normTitle(movie.original_title || movie.title);
+    const year = Number(String(movie.release_date || "").slice(0,4)) || null;
+    const row = rows.find(item => (movieImdbId && item.imdb_id === movieImdbId) || (title && normTitle(item.title) === title && (!year || !item.year || year === item.year)));
+    if (!row) return movie;
+    if (row.imdb_id) matchedIds.add(row.imdb_id);
+    return {
+      ...movie,
+      imdb_id: movie.imdb_id || row.imdb_id || undefined,
+      imdbID: movie.imdbID || row.imdb_id || undefined,
+      imdbRating: movie.imdbRating ?? row.imdbRating ?? undefined,
+      imdbVotes: movie.imdbVotes ?? row.imdbVotes ?? undefined,
+      metascore: movie.metascore ?? row.metascore ?? undefined,
+      runtime: movie.runtime ?? row.runtime ?? undefined,
+      imdb_poster_url: movie.imdb_poster_url || row.imdb_poster_url || undefined,
+      _imdb_search_source: row._imdb_search_source || movie._imdb_search_source
+    };
+  });
+  const unresolvedRows = rows.filter(row => row.imdb_id && !matchedIds.has(row.imdb_id));
+  const ids = [...new Set(unresolvedRows.map(row => row.imdb_id))].slice(0, 8);
   const resolved = await Promise.all(ids.map(async imdbId => {
     try {
       const foundResponse = await fetch(`${API_BASE}/tmdb/find/${encodeURIComponent(imdbId)}?external_source=imdb_id&language=${encodeURIComponent(window.DISFILM_TMDB_LOCALE || "tr-TR")}`, { signal, credentials: "include" });
       if (!foundResponse.ok) return null;
       const found = await foundResponse.json(); const movie = (found.movie_results || [])[0];
-      return movie ? { ...movie, imdb_id: imdbId, imdbID: imdbId, _imdb_search_source: true } : null;
+      const row = rows.find(item => item.imdb_id === imdbId);
+      return movie ? { ...movie, imdb_id: imdbId, imdbID: imdbId, imdbRating: row?.imdbRating ?? undefined, imdbVotes: row?.imdbVotes ?? undefined, metascore: row?.metascore ?? undefined, runtime: row?.runtime ?? undefined, imdb_poster_url: row?.imdb_poster_url ?? undefined, _imdb_search_source: true } : null;
     } catch (error) { if (signal?.aborted) throw error; return null; }
   }));
-  return resolved.filter(Boolean);
+  const seen = new Set(enriched.map(item => String(item.id)));
+  for (const item of resolved.filter(Boolean)) if (!seen.has(String(item.id))) { enriched.push(item); seen.add(String(item.id)); }
+  return enriched;
+}
+
+function buildImdbSearchParams(query, filters = {}) {
+  const params = new URLSearchParams();
+  const setList = (key, rows, transform = item => item?.label || item?.name || item?.id || item) => {
+    const values = (Array.isArray(rows) ? rows : []).map(transform).map(value => String(value || "").trim()).filter(Boolean);
+    if (values.length) params.set(key, [...new Set(values)].join(","));
+  };
+  const text = String(query || "").trim(); if (text) params.set("title", text);
+  params.set("limit", "50"); params.set("title_type", "feature");
+  setList("genres", filters.genres?.include || [], item => item?.extra?.aliases?.[0] || item?.aliases?.[0] || item?.label || item?.name || item?.id);
+  if (filters.yearMin != null) params.set("release_date_from", String(filters.yearMin));
+  if (filters.yearMax != null) params.set("release_date_to", String(filters.yearMax));
+  if (Number(filters.imdbMin) > 0) params.set("min_user_rating", String(filters.imdbMin));
+  if (Number(filters.imdbMax) < 10) params.set("max_user_rating", String(filters.imdbMax));
+  if (filters.imdbVotesMin != null && Number(filters.imdbVotesMin) > 0) params.set("min_votes", String(Math.floor(Number(filters.imdbVotesMin))));
+  if (filters.runtimeMin != null) params.set("min_runtime", String(Math.floor(Number(filters.runtimeMin))));
+  if (filters.runtimeMax != null) params.set("max_runtime", String(Math.floor(Number(filters.runtimeMax))));
+  setList("keywords", filters.keywords?.include || [], item => item?.label || item?.name || item?.id || item);
+  setList("countries", filters.production_countries?.include || [], item => /^[A-Za-z]{2,3}$/.test(String(item?.id || "")) ? item.id : item?.iso_3166_1 || item?.code || "");
+  setList("languages", filters.original_language?.include || [], item => /^[A-Za-z]{2,3}$/.test(String(item?.id || "")) ? item.id : item?.iso_639_1 || item?.code || "");
+  setList("sound_mixes", filters.sound?.include || [], item => item?.label || item?.name || item?.id || item);
+  setList("companies", (filters.company?.include || []).filter(item => /^co\d{5,}$/i.test(String(item?.id || ""))), item => item.id);
+  setList("role", [...(filters.director?.include || []), ...(filters.writers?.include || []), ...(filters.cast?.include || [])].filter(item => /^nm\d{5,}$/i.test(String(item?.id || ""))), item => item.id);
+  setList("certificates", (filters.rated?.include || []).filter(item => /^[A-Z]{2,3}:.+/.test(String(item?.id || item?.label || ""))), item => item?.id || item?.label);
+  const colors = (filters.color_style?.include || []).map(item => { const v = String(item?.id || item?.label || "").toLowerCase(); return /black.?white|monochrome|siyah.?beyaz/.test(v) ? "black_and_white" : /colorized|renklendiril/.test(v) ? "colorized" : /aces/.test(v) ? "aces" : /color|renkli/.test(v) ? "color" : ""; }).filter(Boolean);
+  setList("colors", colors);
+  const allowedGroups = new Set(["oscar_winner","oscar_nominee","emmy_winner","emmy_nominee","golden_globe_winner","golden_globe_nominee","best_picture_winner","best_director_winner","razzie_winner","razzie_nominee","top_100","top_250","top_1000","bottom_100","bottom_250","bottom_1000"]);
+  setList("groups", [...(filters.award?.include || []), ...(filters.award_nom?.include || [])].map(item => String(item?.id || item?.label || "").toLowerCase().replace(/^imdb:/, "").replace(/[ -]+/g, "_")).filter(value => allowedGroups.has(value)));
+  if (filters.adult === true || filters.include_adult === true) params.set("include_adult", "true");
+  if (Number(filters.imdbMin) > 0 || Number(filters.imdbMax) < 10) { params.set("sort", "user_rating"); params.set("sort_order", "desc"); }
+  else if (Number(filters.imdbVotesMin) > 0) { params.set("sort", "num_votes"); params.set("sort_order", "desc"); }
+  const hasFilter = [...params.keys()].some(key => !["limit", "sort", "sort_order", "title_type"].includes(key));
+  return hasFilter ? params : null;
 }
 
 async function fetchMoviesPage({ query, filters, page, signal, poolMode = "auto" }) {
-  const keywordValues = (filters?.keywords?.include || []).map(item => String(item.label || item.id || "").trim()).filter(Boolean);
   if (query) {
     const params = new URLSearchParams();
     params.set("query", query);
@@ -544,11 +618,12 @@ async function fetchMoviesPage({ query, filters, page, signal, poolMode = "auto"
     params.set("page", String(page));
     // Arama havuzunda iki tür de bulunmalı; kesin filtre backend'de uygulanır.
     params.set("include_adult", "true");
-    const imdbParams = new URLSearchParams({ q: query, limit: "50" });
-    if (keywordValues.length) imdbParams.set("keywords", keywordValues.join(","));
-    const [res, imdbResponse] = await Promise.all([
+    const imdbParams = buildImdbSearchParams(query, filters) || new URLSearchParams({ title: query, limit: "50" });
+    const omdbParams = new URLSearchParams({ s: query, type: "movie", page: String(page) });
+    const [res, imdbResponse, omdbResponse] = await Promise.all([
       fetch(`${API_BASE}/tmdb/search/movie?${params.toString()}`, { signal, credentials: "include", headers: currentSearchHeaders() }),
-      fetch(`${API_BASE}/imdb/search/title?${imdbParams}`, { signal, credentials: "include", headers: currentSearchHeaders() }).catch(error => { if (signal?.aborted) throw error; console.warn("IMDb title search supplement:", error.message); return null; })
+      fetch(`${API_BASE}/imdb/search/title?${imdbParams}`, { signal, credentials: "include", headers: currentSearchHeaders() }).catch(error => { if (signal?.aborted) throw error; console.warn("IMDb title search supplement:", error.message); return null; }),
+      fetch(`${API_BASE}/omdb?${omdbParams}`, { signal, credentials: "include", headers: currentSearchHeaders() }).catch(error => { if (signal?.aborted) throw error; console.warn("OMDb title search supplement:", error.message); return null; })
     ]);
     if (!res.ok) {
       const responseText = await res.text().catch(() => "");
@@ -562,30 +637,26 @@ async function fetchMoviesPage({ query, filters, page, signal, poolMode = "auto"
       throw new Error(`TMDB arama hatası: ${res.status}${detail ? ` — ${detail}` : ""}`);
     }
     const data = await res.json();
-    let imdbSupplement = [];
-    try { imdbSupplement = await resolveImdbSearchSupplement(imdbResponse, signal); }
-    catch (error) { if (signal?.aborted) throw error; console.warn("IMDb title search supplement:", error.message); }
-    const merged = [...(data.results || [])]; const seen = new Set(merged.map(item => String(item.id)));
-    for (const item of imdbSupplement) if (!seen.has(String(item.id))) { merged.push(item); seen.add(String(item.id)); }
-    return { results: merged, totalPages: data.total_pages || 1, imdbSupplementCount: imdbSupplement.length };
+    let merged = [...(data.results || [])];
+    try { merged = await resolveImdbSearchSupplement(imdbResponse, omdbResponse, merged, signal); }
+    catch (error) { if (signal?.aborted) throw error; console.warn("IMDb/OMDb title search supplement:", error.message); }
+    return { results: merged, totalPages: data.total_pages || 1, imdbSupplementCount: merged.filter(item => item._imdb_search_source).length };
   }
   const params = buildDiscoverParams(filters, page, poolMode);
   const expandLevel = searchState.expandLevel || 0;
   if (expandLevel > 0 && Number(filters.tmdbVotesMin) > 0) { const baseVc = Number(filters.tmdbVotesMin); const newVc = expandLevel >= 2 ? 0 : Math.floor(baseVc / 4); if (newVc > 0) params.set("vote_count.gte", String(newVc)); else params.delete("vote_count.gte"); }
   const url = `${API_BASE}/tmdb/discover/movie?${params.toString()}`;
-  const imdbParams = new URLSearchParams({ keywords: keywordValues.join(","), limit: "50" });
+  const imdbParams = poolMode === "no-keyword" ? null : buildImdbSearchParams("", filters);
   const [res, imdbResponse] = await Promise.all([
     fetch(url, { signal, credentials: "include", headers: currentSearchHeaders() }),
-    keywordValues.length ? fetch(`${API_BASE}/imdb/search/title?${imdbParams}`, { signal, credentials: "include", headers: currentSearchHeaders() }).catch(error => { if (signal?.aborted) throw error; console.warn("IMDb keyword search supplement:", error.message); return null; }) : Promise.resolve(null)
+    imdbParams ? fetch(`${API_BASE}/imdb/search/title?${imdbParams}`, { signal, credentials: "include", headers: currentSearchHeaders() }).catch(error => { if (signal?.aborted) throw error; console.warn("IMDb advanced title search supplement:", error.message); return null; }) : Promise.resolve(null)
   ]);
   if (!res.ok) throw new Error(`TMDB discover hatası: ${res.status}`);
   const data = await res.json();
-  let imdbSupplement = [];
-  try { imdbSupplement = await resolveImdbSearchSupplement(imdbResponse, signal); }
-  catch (error) { if (signal?.aborted) throw error; console.warn("IMDb keyword search supplement:", error.message); }
-  const merged = [...(data.results || [])]; const seen = new Set(merged.map(item => String(item.id)));
-  for (const item of imdbSupplement) if (!seen.has(String(item.id))) { merged.push(item); seen.add(String(item.id)); }
-  return { results: merged, totalPages: data.total_pages || 1, imdbSupplementCount: imdbSupplement.length };
+  let merged = [...(data.results || [])];
+  try { merged = await resolveImdbSearchSupplement(imdbResponse, null, merged, signal); }
+  catch (error) { if (signal?.aborted) throw error; console.warn("IMDb advanced title search supplement:", error.message); }
+  return { results: merged, totalPages: data.total_pages || 1, imdbSupplementCount: merged.filter(item => item._imdb_search_source).length };
 }
 
 async function fetchBothPools({ query, filters, page, signal }) {
@@ -821,6 +892,8 @@ async function loadNextPage(signal) {
   const stats = { pagesScanned: 0, candidatesSeen: 0, candidatesPassed: 0, poolA: 0, poolB: 0, aiEvaluated: 0, researchSubmitted: 0, researchRejected: 0 };
   let researchText = "";
   let globalSearchPromise = null;
+  let tmdbSearchPromise = null;
+  let tmdbPrefetchedPageConsumed = false;
   const updateProgress = () => {
     const foundNow = searchState.lastMovies.length - initialResultsCount;
     const scanPercent = Math.min(10, (stats.pagesScanned / Math.max(1, targetNewFilms)) * 10);
@@ -903,6 +976,12 @@ async function loadNextPage(signal) {
         globalSearchPromise = searchGlobalMovies(searchState.filters, TARGET_COUNT, signal, searchState.query || "", searchState.globalOffset, searchState.globalContainsMode, searchState.useGlobalArchive)
           .then(data => ({ data, error: null, durationMs: Date.now() - globalRequestStartedAt }))
           .catch(error => ({ data: null, error, durationMs: Date.now() - globalRequestStartedAt }));
+        // Start the first TMDB/IMDb/OMDb candidate page at the same time as the
+        // read-only global archive query. Do not wait for one source before the other.
+        const tmdbRequestStartedAt = Date.now();
+        tmdbSearchPromise = fetchBothPools({ query: searchState.query, filters: searchState.filters, page: searchState.page, signal })
+          .then(data => ({ data, error: null, durationMs: Date.now() - tmdbRequestStartedAt }))
+          .catch(error => ({ data: null, error, durationMs: Date.now() - tmdbRequestStartedAt }));
       }
       if (searchState.filters.scanCacheFirst === true && !searchState.query && searchState.lastMovies.length === initialResultsCount && batch.length === 0) {
         try {
@@ -914,8 +993,56 @@ async function loadNextPage(signal) {
         } catch (e) { console.warn("[csv-search]", e.message); researchText = ""; }
       }
       if (globalSearchPromise) {
-        const globalResult = await globalSearchPromise;
+        const [tmdbResult, globalResult] = await Promise.all([tmdbSearchPromise || Promise.resolve(null), globalSearchPromise]);
+        tmdbSearchPromise = null;
         globalSearchPromise = null;
+        if (tmdbResult) {
+          tmdbPrefetchedPageConsumed = true;
+          if (tmdbResult.error) {
+            if (tmdbResult.error?.name === "AbortError" || signal?.aborted) throw tmdbResult.error;
+            if (searchState.searchDiagnostics) {
+              const errorInfo = { turn: searchState.searchDiagnostics.currentTurn || 1, page: searchState.page, sort: "ilk paralel sayfa", error: String(tmdbResult.error?.message || tmdbResult.error).slice(0, 240) };
+              searchState.searchDiagnostics.tmdbErrors.push(errorInfo);
+              recordSearchDiagnostic(`TMDB paralel arama hatası: ${errorInfo.error}`);
+            }
+          } else {
+            const pageData = tmdbResult.data || {};
+            searchState.totalPages = pageData.totalPages || 1;
+            if (pageData.poolStats) { stats.poolA += pageData.poolStats.a; stats.poolB += pageData.poolStats.b; }
+            const results = pageData.results || [];
+            searchState.page += 1;
+            stats.pagesScanned += 1;
+            if (searchState.searchDiagnostics) {
+              searchState.searchDiagnostics.tmdbPages += 1;
+              searchState.searchDiagnostics.poolA += pageData.poolStats?.a || 0;
+              searchState.searchDiagnostics.poolB += pageData.poolStats?.b || 0;
+            }
+            const fresh = results.filter(movie => !searchState.processedIds.has(String(movie.id)));
+            const duplicateMovies = results.filter(movie => searchState.processedIds.has(String(movie.id)));
+            for (const movie of fresh) searchState.processedIds.add(String(movie.id));
+            stats.candidatesSeen += fresh.length;
+            const visible = fresh.filter(movie => !isAccountExcluded(movie));
+            const filtered = filterWatchedLocally(visible);
+            if (searchState.searchDiagnostics) {
+              const d = searchState.searchDiagnostics;
+              d.tmdbCandidates += fresh.length;
+              d.accountExcluded += fresh.length - visible.length;
+              d.watchedExcluded += Math.max(0, visible.length - filtered.length);
+              d.tmdbPassed += filtered.length;
+              for (const movie of duplicateMovies) trackSearchCandidate(movie, "TMDB", "duplicate", { reason: "Aynı film daha önce işlendi." });
+              const visibleSet = new Set(visible); const filteredSet = new Set(filtered);
+              for (const movie of fresh) {
+                if (isAccountExcluded(movie)) trackSearchCandidate(movie, "TMDB/IMDb/OMDb", "locally_excluded", { page: searchState.page - 1, reason: "Hesap listesinde mevcut (izlenecek/izlenmeyecek/hesap listesi)." });
+                else if (visibleSet.has(movie) && !filteredSet.has(movie)) trackSearchCandidate(movie, "TMDB/IMDb/OMDb", "locally_excluded", { page: searchState.page - 1, reason: "Daha önce izlenmiş olarak işaretli (yerel izlenmiş listesi)." });
+                else trackSearchCandidate(movie, "TMDB/IMDb/OMDb", "queued", { page: searchState.page - 1, reason: "Paralel kaynak aramasından alındı; yerel ön elemeden geçti." });
+              }
+              recordSearchDiagnostic(`Paralel TMDB/IMDb/OMDb: ${results.length} kayıt, ${fresh.length} yeni aday`);
+            }
+            stats.candidatesPassed += filtered.length;
+            batch = batch.concat(filtered);
+            updateProgress();
+          }
+        }
         if (searchState.searchDiagnostics) searchState.searchDiagnostics.globalDurationMs = globalResult.durationMs ?? null;
         if (globalResult.error) {
           // Aynı arama oturumunda başarısız arşiv isteğini tekrar tekrar deneme;
@@ -995,6 +1122,7 @@ async function loadNextPage(signal) {
       let exhaustedAllSorts = false;
       // Araştırma servisine tek istekte en fazla 10 aday göndermek için grup doldurulur.
       while (!globalCatalogProvidedCandidates && batch.length < TARGET_COUNT && (Date.now() - batchStartedAt) < maxBatchDurationMs) {
+        if (tmdbPrefetchedPageConsumed) { tmdbPrefetchedPageConsumed = false; continue; }
         if ((searchState.sortIndex || 0) >= totalSorts) { exhaustedAllSorts = true; break; }
         const maxPages = Math.min(searchState.totalPages || 1, MAX_PAGE);
         if (searchState.page > maxPages) { if (isQuery) { exhaustedAllSorts = true; break; } searchState.sortIndex = (searchState.sortIndex || 0) + 1; searchState.page = 1; searchState.totalPages = 1; continue; }
@@ -1051,6 +1179,9 @@ async function loadNextPage(signal) {
           throw e;
         }
       }
+      // If the first TMDB page was fetched in parallel but the global batch already
+      // filled the target, the page-loop never consumes this one-shot marker.
+      tmdbPrefetchedPageConsumed = false;
       if (batch.length === 0) break;
       const toResearch = batch.slice(0, TARGET_COUNT);
       if (batch.length > toResearch.length) {
