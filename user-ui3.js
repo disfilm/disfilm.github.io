@@ -27,7 +27,7 @@
       const bodyEl = root.querySelector("#uui-card-body");
       bodyEl.innerHTML = renderFilmCard(movie);
       const cardEl = bodyEl.querySelector(".film-card");
-      if (cardEl) { ARTICLE_MOVIE.set(cardEl, movie); bindFilmCardEvents(bodyEl); }
+      if (cardEl) { ARTICLE_MOVIE.set(cardEl, movie); if (window.UserUI?.decorateCard) window.UserUI.decorateCard(cardEl, movie); bindFilmCardEvents(bodyEl); }
     } catch (e) { root.querySelector("#uui-card-body").innerHTML = `<p style="color:#f87171;">${ui.esc(e.message)}</p>`; }
   }
 

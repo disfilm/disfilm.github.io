@@ -750,6 +750,8 @@
 
   async function decorateCard(cardEl, movie) {
     if (!cardEl || !movie) return;
+    movie = window.DisfilmMovieStore?.get(movie.id) || movie;
+    ARTICLE_MOVIE.set(cardEl, movie);
     if (cardEl.dataset.uuiDecorated === "1") {
       enqueueAnalysis(movie);
       return;

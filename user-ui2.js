@@ -5,6 +5,51 @@
   const API_BASE = window.FILM_OPTIONS.api.baseUrl;
   const ARTICLE_MOVIE = window.ARTICLE_MOVIE || new WeakMap();
   window.ARTICLE_MOVIE = ARTICLE_MOVIE;
+  // Canonical per-film record shared by search cards, related-film modals,
+  // rejected-candidate views and user-list cards.
+  const canonicalMovies = window.__DISFILM_CANONICAL_MOVIES || new Map();
+  window.__DISFILM_CANONICAL_MOVIES = canonicalMovies;
+  const nativeArticleSet = ARTICLE_MOVIE.set.bind(ARTICLE_MOVIE);
+  ARTICLE_MOVIE.set = function(card, movie) {
+    nativeArticleSet(card, movie);
+    const id = movie?.id != null ? String(movie.id) : "";
+    if (id) canonicalMovies.set(id, { ...(canonicalMovies.get(id) || {}), ...movie });
+    return this;
+  };
+  function canonicalMovie(movieOrId) {
+    const id = typeof movieOrId === "object" ? movieOrId?.id : movieOrId;
+    if (id == null || id === "") return typeof movieOrId === "object" ? movieOrId : null;
+    return canonicalMovies.get(String(id)) || (typeof movieOrId === "object" ? movieOrId : null);
+  }
+  function updateCanonicalMovie(movie, options = {}) {
+    if (!movie || movie.id == null) return movie;
+    const id = String(movie.id);
+    const merged = { ...(canonicalMovies.get(id) || {}), ...movie };
+    canonicalMovies.set(id, merged);
+    const cards = [...document.querySelectorAll(`.film-card[data-movie-id="${window.CSS?.escape ? CSS.escape(id) : id.replace(/[^a-zA-Z0-9_-]/g, "")}"]`)];
+    for (const card of cards) {
+      nativeArticleSet(card, merged);
+      if (options.render === false || typeof window.renderFilmCard !== "function") continue;
+      const detailsOpen = !!card.querySelector(".film-details.open");
+      const galleryOpen = !!card.querySelector(".film-gallery.open");
+      const holder = document.createElement("div");
+      holder.innerHTML = window.renderFilmCard(merged, window.__lastFilters || {});
+      const next = holder.firstElementChild;
+      if (!next) continue;
+      nativeArticleSet(next, merged);
+      if (detailsOpen) {
+        next.querySelector(".film-details")?.classList.add("open");
+        const detailsButton = next.querySelector('[data-toggle="details"]');
+        if (detailsButton) detailsButton.textContent = "Daha az";
+      }
+      if (galleryOpen) next.querySelector(".film-gallery")?.classList.add("open");
+      card.replaceWith(next);
+      if (typeof window.UserUI?.decorateCard === "function") window.UserUI.decorateCard(next, merged);
+    }
+    return merged;
+  }
+  window.DisfilmMovieStore = window.DisfilmMovieStore || {};
+  Object.assign(window.DisfilmMovieStore, { get: canonicalMovie, update: updateCanonicalMovie, records: canonicalMovies });
 
   async function ensureUI2Ready() { return new Promise((resolve) => { if (window.UserUI && window.UserUI.modal) return resolve(); const check = setInterval(() => { if (window.UserUI && window.UserUI.modal) { clearInterval(check); resolve(); } }, 50); }); }
   function parseCSVRecords(text) {

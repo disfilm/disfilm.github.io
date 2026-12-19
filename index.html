@@ -173,7 +173,20 @@
     <div class="ms-panel"><div class="ms-panel-head"><button type="button" class="ms-select-all" data-state="">Tümünü seç</button></div><div class="ms-options"></div><div class="ms-suggestions"></div></div>
     <div class="ms-extra"><label><input type="checkbox" class="ms-conflict" checked> Çakışan filmleri dahil et</label><label class="streaming-free-only"><input type="checkbox" id="freeStreamingOnly"> Ücretli kaynakları dahil etme</label></div>
   </div>
-  <div class="score-field"><label for="streamingCustom" class="streaming-custom-label"><span class="streaming-custom-title">Diğer izleme kaynakları</span><span class="streaming-custom-hint">(Serbest değer; virgül veya satırla ayırın.)</span></label><textarea id="streamingCustom" rows="2" maxlength="500" placeholder="Örn. MUBI, BluTV, yerel platform adı (en az 2 karakter)"></textarea></div>
+  <div class="score-field"><label for="streamingCustom" class="streaming-custom-label"><span class="streaming-custom-title">Diğer izleme kaynakları</span><span class="streaming-custom-hint">(Platform adı veya doğrudan alan adı/URL; virgül ya da satırla ayırın.)</span></label><textarea id="streamingCustom" rows="2" maxlength="500" placeholder="Örn. MUBI, BluTV, siteadi.com veya https://www.siteadi.net"></textarea></div>
+  <div class="streaming-preference-grid" aria-label="İzleme dili ve kalite tercihleri">
+    <label class="score-field">Dil tercihi
+      <select id="streamingLanguages" multiple size="4" aria-label="İzleme dili tercihi">
+        <option value="tr">Türkçe</option><option value="en">İngilizce</option><option value="ar">Arapça</option><option value="de">Almanca</option><option value="fr">Fransızca</option><option value="es">İspanyolca</option><option value="it">İtalyanca</option><option value="ja">Japonca</option><option value="ko">Korece</option><option value="pt">Portekizce</option><option value="ru">Rusça</option><option value="zh">Çince</option>
+      </select>
+    </label>
+    <label class="score-field">Dublaj / altyazı tercihi
+      <select id="streamingModes" multiple size="2" aria-label="Dublaj ve altyazı tercihi"><option value="dub">Dublaj</option><option value="sub">Altyazı</option></select>
+    </label>
+    <label class="score-field">Kalite tercihi
+      <select id="streamingQualities" multiple size="4" aria-label="İzleme kalite tercihi"><option value="sd">SD / 480p</option><option value="hd">HD / 720p</option><option value="fhd">Full HD / 1080p</option><option value="uhd">4K / UHD</option></select>
+    </label>
+  </div>
 </div>
 </details>
 

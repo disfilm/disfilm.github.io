@@ -419,8 +419,8 @@ function renderFilmCard(m, filters = {}) {
 
     ["Bütçe", m.budget > 0 ? new Intl.NumberFormat(uiLang === "ar" ? "ar-SA" : uiLang === "en" ? "en-US" : "tr-TR", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(m.budget) : null],
     ["Hasılat", (() => { const raw = m.boxOffice && m.boxOffice !== "N/A" ? m.boxOffice : m.revenue; if (raw == null) return null; const n = Number(String(raw).replace(/[^0-9.]/g, "")); return Number.isFinite(n) && n > 0 ? new Intl.NumberFormat(uiLang === "ar" ? "ar-SA" : uiLang === "en" ? "en-US" : "tr-TR", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n) : raw; })()],
-    ["İzleme Platformları", (() => { const availability = Array.isArray(m.watch_availability?.items) ? m.watch_availability.items : []; const ps = availability.length ? availability : (Array.isArray(m.watch_providers) ? m.watch_providers.map(x => ({ ...x, url: x.link, free: (x.types || []).some(type => type === "free" || type === "ads") })) : []); const iaItems = Array.isArray(m.internet_archive?.items) ? m.internet_archive.items : []; const info = sourceInfoButton("watch_availability", "İzleme Platformları"); if (!ps.length && !iaItems.length) return `<span class="streaming-not-loaded">Henüz yüklenmedi</span>${info}`; const grouped = new Map(); for (const item of ps) { const key = `${String(item.name || "").toLowerCase()}|${String(item.country || "TR")}`; const previous = grouped.get(key); if (!previous || (!previous.free && item.free)) grouped.set(key, item); } const trLabel = value => window.disfilmTranslate ? window.disfilmTranslate(value) : value; const links = [...grouped.values()].map(x => { const name = `${esc(x.name || "Platform")}${x.free === true ? ` (${esc(trLabel("Ücretsiz"))})` : ""}${x.country && x.country !== "TR" ? ` · ${esc(localizedCountry(x.country))}` : ""}`; const url = x.url || x.link || ""; return url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${name}</a>` : name; }).join(", "); const iaLinks = iaItems.map(item => { const verified = item.license_status === "verified_open"; const label = `Internet Archive${verified ? ` (${esc(trLabel("Ücretsiz"))})` : item.license_status === "restricted" ? " (Lisans kısıtlı)" : " (Lisans doğrulanamadı)"}`; return `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${label}</a>`; }).join(", "); const usedSources = new Set(ps.flatMap(x => Array.isArray(x.sources) ? x.sources : [x.source]).filter(Boolean)); const credits = []; if (usedSources.has("streaming_availability")) credits.push(`<a href="https://www.movieofthenight.com/" target="_blank" rel="noopener noreferrer">Movie of the Night</a>`); if (usedSources.has("watchmode")) credits.push(`<a href="https://www.watchmode.com/" target="_blank" rel="noopener noreferrer">Watchmode</a>`); return `${[links, iaLinks].filter(Boolean).join(", ")}${info}${iaItems.some(item => item.license_status === "unverified") ? `<div class="ia-license-warning">Lisans doğrulanamadı; ancak bu, içeriğin lisansının bulunmadığı anlamına gelmez. Kullanım sorumluluğu kullanıcıya aittir.</div>` : ""}${credits.length ? `<div class="streaming-source-attribution">Veri: ${credits.join(" · ")}</div>` : ""}`; })(), true],
-    ["Diğer izleme kaynakları", (() => { const rs = Array.isArray(m.streaming_custom_results) ? m.streaming_custom_results : []; if (!rs.length) return null; return rs.map(r => { const statusTitle = ({ not_matched: "AI doğrulaması: eşleşme bulunamadı", inconclusive: "Araştırma kesin sonuca ulaşmadı; bağlantıları elle kontrol edin", no_results: "Arama sonuçlarında kayıt bulunamadı", error: "Arama servisi hata verdi; bağlantıları elle kontrol edin" })[r.status] || "Doğrudan eşleşme bulunamadı"; return r.matched && r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.platform)}</a>` : `<span title="${esc(statusTitle)}">${esc(r.platform)} <a href="${esc(r.google_original)}" target="_blank" rel="noopener" aria-label="Orijinal adla Google'da ara" title="Orijinal ad + yıl + platform"><span aria-hidden="true">🔎</span></a> <a href="${esc(r.google_localized)}" target="_blank" rel="noopener" aria-label="Türkçe adla Google'da ara" title="Türkçe ad + yıl + platform"><span aria-hidden="true">🔎</span></a></span>`; }).join(", "); })(), true],
+    ["İzleme Platformları", (() => { const availability = Array.isArray(m.watch_availability?.items) ? m.watch_availability.items : []; const ps = availability.length ? availability : (Array.isArray(m.watch_providers) ? m.watch_providers.map(x => ({ ...x, url: x.link, free: (x.types || []).some(type => type === "free" || type === "ads") })) : []); const iaItems = Array.isArray(m.internet_archive?.items) ? m.internet_archive.items : []; const customResults = Array.isArray(m.streaming_custom_results) ? m.streaming_custom_results.filter(item => item?.matched && item?.url) : []; const info = sourceInfoButton("watch_availability", "İzleme Platformları"); if (!ps.length && !iaItems.length && !customResults.length) return `<span class="streaming-not-loaded">Henüz yüklenmedi</span>${info}<details class="streaming-motn-lazy" data-motn-movie="${esc(m.id)}"><summary>Movie of the Night</summary><div class="streaming-motn-result">Ayrıntıları görmek için açın; kaynak yalnızca talep edildiğinde sorgulanır.</div></details>`; const grouped = new Map(); for (const item of ps) { const key = `${String(item.name || "").toLowerCase()}|${String(item.country || "TR")}`; const previous = grouped.get(key); if (!previous || (!previous.free && item.free)) grouped.set(key, item); } const trLabel = value => window.disfilmTranslate ? window.disfilmTranslate(value) : value; const links = [...grouped.values()].map(x => { const name = `${esc(x.name || "Platform")}${x.free === true ? ` (${esc(trLabel("Ücretsiz"))})` : ""}${x.country && x.country !== "TR" ? ` · ${esc(localizedCountry(x.country))}` : ""}`; const url = x.url || x.link || ""; const mediaBits = []; if (Array.isArray(x.audio_languages) && x.audio_languages.length) mediaBits.push(`Dublaj: ${esc(x.audio_languages.map(langLabel).join(", "))}`); if (Array.isArray(x.subtitle_languages) && x.subtitle_languages.length) mediaBits.push(`Altyazı: ${esc(x.subtitle_languages.map(langLabel).join(", "))}`); if (x.quality) mediaBits.push(`Kalite: ${esc(x.quality)}`); const mediaInfo = mediaBits.length ? `<small class="streaming-media-info">(${mediaBits.join(" · ")})</small>` : ""; return `${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${name}</a>` : name}${mediaInfo}`; }).join(", "); const iaLinks = iaItems.map(item => { const verified = item.license_status === "verified_open"; const label = `Internet Archive${verified ? ` (${esc(trLabel("Ücretsiz"))})` : item.license_status === "restricted" ? " (Lisans kısıtlı)" : " (Lisans doğrulanamadı)"}`; return `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${label}</a>`; }).join(", "); const customLinks = customResults.map(item => { const bits = []; if (item.audio_languages?.length) bits.push(`Dublaj: ${esc(item.audio_languages.map(langLabel).join(", "))}`); if (item.subtitle_languages?.length) bits.push(`Altyazı: ${esc(item.subtitle_languages.map(langLabel).join(", "))}`); if (item.quality) bits.push(`Kalite: ${esc(item.quality)}`); return `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.platform || item.domain || "Özel kaynak")}</a>${bits.length ? `<small class="streaming-media-info">(${bits.join(" · ")})</small>` : ""}`; }).join(", "); const usedSources = new Set(ps.flatMap(x => Array.isArray(x.sources) ? x.sources : [x.source]).filter(Boolean)); const credits = []; if (usedSources.has("streaming_availability")) credits.push(`<a href="https://www.movieofthenight.com/" target="_blank" rel="noopener noreferrer">Movie of the Night</a>`); if (usedSources.has("watchmode")) credits.push(`<a href="https://www.watchmode.com/" target="_blank" rel="noopener noreferrer">Watchmode</a>`); return `${[links, customLinks, iaLinks].filter(Boolean).join(", ")}${info}${iaItems.some(item => item.license_status === "unverified") ? `<div class="ia-license-warning">Lisans doğrulanamadı; ancak bu, içeriğin lisansının bulunmadığı anlamına gelmez. Kullanım sorumluluğu kullanıcıya aittir.</div>` : ""}${credits.length ? `<div class="streaming-source-attribution">Veri: ${credits.join(" · ")}</div>` : ""}<details class="streaming-motn-lazy" data-motn-movie="${esc(m.id)}"><summary>Movie of the Night</summary><div class="streaming-motn-result">Ayrıntıları görmek için açın; kaynak yalnızca talep edildiğinde sorgulanır.</div></details>`; })(), true],
+    ["Diğer izleme kaynakları", (() => { const rs = Array.isArray(m.streaming_custom_results) ? m.streaming_custom_results : []; if (!rs.length) return null; return rs.map(r => { const statusTitle = ({ not_matched: "AI doğrulaması: eşleşme bulunamadı", inconclusive: "Araştırma kesin sonuca ulaşmadı; bağlantıları elle kontrol edin", no_results: "Arama sonuçlarında kayıt bulunamadı", error: "Arama servisi hata verdi; bağlantıları elle kontrol edin" })[r.status] || "Doğrudan eşleşme bulunamadı"; const media = [...(r.audio_languages?.length ? [`Dublaj: ${r.audio_languages.map(langLabel).join(", ")}`] : []), ...(r.subtitle_languages?.length ? [`Altyazı: ${r.subtitle_languages.map(langLabel).join(", ")}`] : []), ...(r.quality ? [`Kalite: ${r.quality}`] : [])]; const mediaHtml = media.length ? `<small class="streaming-media-info">(${esc(media.join(" · "))})</small>` : ""; return r.matched && r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.platform)}</a>${mediaHtml}` : `<span title="${esc(statusTitle)}">${esc(r.platform)} <a href="${esc(r.google_original)}" target="_blank" rel="noopener" aria-label="Orijinal adla alan adında ara" title="Orijinal ad + yıl + özel kaynak"><span aria-hidden="true">🔎</span></a> <a href="${esc(r.google_localized)}" target="_blank" rel="noopener" aria-label="Yerel adla alan adında ara" title="Yerel ad + yıl + özel kaynak"><span aria-hidden="true">🔎</span></a></span>`; }).join(", "); })(), true],
     ["Hikâye Dönemi", enumLabel("story_period", m.story_period)],
     ["Coğrafya", enumLabel("story_geography", m.story_geography)],
     ["Hikâye Yeri", enumLabel("story_locations", m.story_locations)],
@@ -489,6 +489,8 @@ function renderFilmCard(m, filters = {}) {
   const posterOnError = `this.onerror=null;this.src='${POSTER_PLACEHOLDER_SVG}';`;
   return `<article class="film-card" data-movie-id="${esc(m.id)}" data-imdb-id="${esc(imdbIdForLink)}"><button type="button" class="film-refresh" data-refresh-id="${esc(m.id)}" title="Yenile" aria-label="Yenile"><span class="icon">⟳</span></button><div class="film-title-block"><h3 class="film-title"><a href="${esc(gUrl)}" target="_blank" rel="noopener">${esc(original)}</a> ${refreshIcon("original_title", "Özgün ad")}</h3>${trTitle ? `<div class="film-title-tr">${esc(trTitle)} ${refreshIcon("title", "Türkçe ad")}</div>` : `<div class="film-title-tr film-title-tr-empty">${refreshIcon("title", "Türkçe ad")}</div>`}</div><div class="film-body"><div class="film-poster-wrap">${poster ? `<img class="film-poster" src="${esc(poster)}" alt="" loading="lazy" data-full-src="${esc(posterUrl(m, "w342"))}" data-poster="1" onerror="${posterOnError}">` : `<div class="film-poster" aria-hidden="true"></div>`}${refreshIcon("poster_path", "Poster")}</div><div class="film-info">${topRows.map(row => `<div class="film-meta-line">${row}</div>`).join("")}${countriesRow}${listBadges || csvBadge ? `<div class="film-badges-row">${listBadges}${csvBadge}</div>` : ""}</div></div><div class="mdblist-rating-row rating-strip">${ratingStripHtml}</div><div class="film-bottom"><div class="film-rating-vote-row"></div><div class="film-actions"><div class="film-actions-secondary"></div><div class="film-actions-primary"><button type="button" data-toggle="details" data-target="det-${esc(m.id)}">Daha fazla</button><button type="button" data-images-id="${esc(m.id)}" data-images-title="${esc(original)}" data-images-original="${esc(m.original_title || original)}" data-images-imdb="${esc(imdbIdForLink || "")}" data-images-kp="${esc(m.kinopoisk_info?.kinopoiskId || "")}">Görseller</button></div></div><div class="film-gallery" id="gal-${esc(m.id)}"></div><div class="film-details" id="det-${esc(m.id)}">${detailHtml}${overviewHtml}${backdropHtml}</div></div></article>`;
 }
+window.renderFilmCard = renderFilmCard;
+
 function renderFilmList(movies, container, filters = {}) {
   if (!movies.length) { container.innerHTML = `<p class="empty">Sonuç bulunamadı.</p>`; return; }
   const notes = [];
@@ -825,6 +827,7 @@ function bindFilmCardEvents(container) {
           const imageButton = newCard.querySelector(`[data-images-id="${CSS.escape(String(movie.id))}"]`);
           if (imageButton) imageButton.click();
         }
+        if (window.DisfilmMovieStore?.update) window.DisfilmMovieStore.update(merged);
       }).catch(error => {
         fieldRefreshBtn.disabled = false; fieldRefreshBtn.innerHTML = originalRefreshHtml;
         fieldRefreshBtn.title = `Yenileme başarısız: ${error.message}. Yeniden deneyin.`;
@@ -890,6 +893,7 @@ function bindFilmCardEvents(container) {
         if (newDetEl && detEl.isConnected) detEl.innerHTML = newDetEl.innerHTML;
         const cardInfo = card.querySelector(".film-info"); const newInfo = newCard?.querySelector(".film-info"); if (cardInfo && newInfo) cardInfo.innerHTML = newInfo.innerHTML;
         DETAILS_FETCHED.set(card, { status: "loaded" });
+        if (window.DisfilmMovieStore?.update) window.DisfilmMovieStore.update(merged);
       }).catch(error => {
         loadingEl.remove();
         if (DETAILS_FETCHED.get(card)?.request !== detailRequest || !card.isConnected) return;
@@ -1064,7 +1068,7 @@ async function showSourceInfo(movie, selectedField = "") {
         const hasProviderDiagnostics = Array.isArray(activeMovie.watch_availability?.diagnostics) && activeMovie.watch_availability.diagnostics.length > 0;
         if (!saWasAttempted && (!hasUsablePrior || !hasProviderDiagnostics)) {
           if (typeof fetchMovieDetails !== "function") throw new Error("Film ayrıntı servisi yüklenemedi.");
-          updated = await fetchMovieDetails(activeMovie, false, undefined, "", ["watch_availability"], { includeMovieOfTheNight: true });
+          updated = await fetchMovieDetails(activeMovie, false, undefined, "", ["watch_availability"], { includeMovieOfTheNight: true, forceMovieOfTheNight: true });
           if (updated) Object.assign(activeMovie, updated);
           const sourceText = modal.querySelector("#sourceInfoText");
           if (sourceText) sourceText.textContent = buildSourceHtml(activeMovie, activeField).text;
@@ -1156,10 +1160,48 @@ async function refreshMovie(cardEl, forceAll = true) {
       ARTICLE_MOVIE.set(newEl, merged);
     }
   } catch (error) { console.warn("[refreshMovie] görseller geçici yenilenemedi:", error.message); }
+  if (window.DisfilmMovieStore?.update) window.DisfilmMovieStore.update(merged);
   if (galleryWasOpen) {
-    const imageButton = newEl.querySelector(`[data-images-id="${CSS.escape(String(merged.id))}"]`);
+    const currentCard = [...document.querySelectorAll(".film-card")].find(card => String(card.dataset.movieId) === String(merged.id)) || newEl;
+    const imageButton = currentCard.querySelector(`[data-images-id="${CSS.escape(String(merged.id))}"]`);
     if (imageButton) imageButton.click();
   }
+}
+
+// Movie of the Night is always listed as a closed, opt-in source in the film card.
+if (typeof document !== "undefined" && !window.__streamingMotnLazyBound) {
+  window.__streamingMotnLazyBound = true;
+  document.addEventListener("toggle", async event => {
+    const details = event.target;
+    if (!details?.matches?.("details.streaming-motn-lazy") || !details.open || details.dataset.loaded === "yes" || details.dataset.loaded === "loading") return;
+    const card = details.closest(".film-card");
+    const movie = card ? ARTICLE_MOVIE.get(card) : null;
+    const output = details.querySelector(".streaming-motn-result");
+    if (!movie || !output) return;
+    details.dataset.loaded = "loading";
+    output.textContent = "Movie of the Night sorgulanıyor…";
+    try {
+      const updated = await fetchMovieDetails(movie, false, undefined, "", ["watch_availability"], { includeMovieOfTheNight: true, forceMovieOfTheNight: true });
+      if (updated) {
+        Object.assign(movie, updated);
+        ARTICLE_MOVIE.set(card, movie);
+      }
+      const items = (movie.watch_availability?.items || []).filter(item => (item.sources || [item.source]).includes("streaming_availability"));
+      const resultHtml = items.length ? items.map(item => `<a href="${esc(item.url || "#")}" target="_blank" rel="noopener noreferrer">${esc(item.name || "Platform")}</a>${item.free === true ? " (Ücretsiz)" : ""}`).join(" · ") : "Movie of the Night bu film için doğrulanabilir bir izleme bağlantısı döndürmedi.";
+      details.dataset.loaded = "yes";
+      if (window.DisfilmMovieStore?.update) {
+        window.DisfilmMovieStore.update(movie);
+        const refreshedCard = [...document.querySelectorAll(".film-card")].find(item => String(item.dataset.movieId) === String(movie.id));
+        const refreshedDetails = refreshedCard?.querySelector("details.streaming-motn-lazy");
+        const refreshedOutput = refreshedDetails?.querySelector(".streaming-motn-result");
+        if (refreshedDetails) refreshedDetails.dataset.loaded = "yes";
+        if (refreshedOutput) refreshedOutput.innerHTML = resultHtml;
+      } else output.innerHTML = resultHtml;
+    } catch (error) {
+      output.textContent = `Kaynak sorgusu başarısız: ${String(error?.message || error)}`;
+      details.dataset.loaded = "error";
+    }
+  }, true);
 }
 
 // DoesTheDogDie community reports are fetched only when the user asks for a topic's details.
@@ -1220,11 +1262,15 @@ if (typeof document !== "undefined" && !window.__relatedFilmModalBound) {
       let resolvedImdb = imdbId || found.external_ids?.imdb_id || found.imdb_id || "";
       if (!resolvedImdb && found.id) { try { const idsRes = await fetch(`${API_BASE}/tmdb/movie/${encodeURIComponent(found.id)}/external_ids`, { credentials: "include" }); if (idsRes.ok) resolvedImdb = (await idsRes.json())?.imdb_id || ""; } catch {} }
       if (resolvedImdb) { found.imdb_id = resolvedImdb; found.imdbID = resolvedImdb; }
+      const canonical = window.DisfilmMovieStore?.get(found.id) || found;
+      found = { ...canonical, ...found };
+      if (window.DisfilmMovieStore?.update) found = window.DisfilmMovieStore.update(found, { render: false });
       const content = modal.querySelector(".related-film-content");
       content.innerHTML = typeof renderFilmCard === "function" ? renderFilmCard(found, window.__lastFilters || {}) : `<p>${esc(found.title || title)}</p>`;
       const relatedCard = content.querySelector(".film-card");
       if (relatedCard) {
         ARTICLE_MOVIE.set(relatedCard, found);
+        if (typeof window.UserUI?.decorateCard === "function") window.UserUI.decorateCard(relatedCard, found);
         bindFilmCardEvents(content);
         // İlişkili film kartı açılır açılmaz ek detayları da yükle.
         const moreButton = relatedCard.querySelector('[data-toggle="details"]');
