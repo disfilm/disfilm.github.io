@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&family=Roboto+Condensed:wght@400;500;600;700&family=Libre+Franklin:wght@400;500;600;700&family=DM+Sans:wght@400;500;700&family=Montserrat:wght@400;500;700&family=Nunito:wght@400;700;900&family=Oswald:wght@700&family=Plus+Jakarta+Sans:wght@400;600;700&family=PT+Sans:wght@400;700&family=Amiri:wght@400;700&family=Cinzel+Decorative:wght@700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=EB+Garamond:wght@500;700&family=Forum&family=Inter:wght@400;500;600;700&family=Lora:wght@400;500;600&family=Marcellus&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261217-5">
+<link rel="stylesheet" href="styles.css?v=20261219-1">
 </head>
 <body>
 <noscript><p style="padding:20px;color:#f87171;font-family:system-ui,sans-serif;">Film Keşif Motoru için JavaScript gereklidir.</p></noscript>
@@ -175,13 +175,9 @@
   </div>
   <div class="score-field"><label for="streamingCustom" class="streaming-custom-label"><span class="streaming-custom-title">Diğer izleme kaynakları</span><span class="streaming-custom-hint">(Platform adı veya doğrudan alan adı/URL; virgül ya da satırla ayırın.)</span></label><textarea id="streamingCustom" rows="2" maxlength="100" placeholder="Örn. MUBI, BluTV, siteadi.com veya https://www.siteadi.net"></textarea></div>
   <div class="streaming-preference-grid" aria-label="İzleme dili ve kalite tercihleri">
-    <section class="streaming-pref-group" data-streaming-group="languages"><strong>Dil</strong><div class="streaming-pref-options">
-      <button type="button" data-streaming-option="tr" data-state="any">Türkçe · Farketmez</button><button type="button" data-streaming-option="en" data-state="any">İngilizce · Farketmez</button><button type="button" data-streaming-option="ar" data-state="any">Arapça · Farketmez</button><button type="button" data-streaming-option="de" data-state="any">Almanca · Farketmez</button><button type="button" data-streaming-option="fr" data-state="any">Fransızca · Farketmez</button><button type="button" data-streaming-option="es" data-state="any">İspanyolca · Farketmez</button><button type="button" data-streaming-option="it" data-state="any">İtalyanca · Farketmez</button><button type="button" data-streaming-option="ja" data-state="any">Japonca · Farketmez</button><button type="button" data-streaming-option="ko" data-state="any">Korece · Farketmez</button><button type="button" data-streaming-option="pt" data-state="any">Portekizce · Farketmez</button><button type="button" data-streaming-option="ru" data-state="any">Rusça · Farketmez</button><button type="button" data-streaming-option="zh" data-state="any">Çince · Farketmez</button>
-    </div><input type="text" data-streaming-custom="languages" maxlength="100" placeholder="Ek dil (en fazla 100 karakter; virgülle ayırın)"></section>
-    <section class="streaming-pref-group" data-streaming-group="modes"><strong>Dublaj / Altyazı</strong><div class="streaming-pref-options"><button type="button" data-streaming-option="dub" data-state="any">Dublaj · Farketmez</button><button type="button" data-streaming-option="sub" data-state="any">Altyazı · Farketmez</button></div><input type="text" data-streaming-custom="modes" maxlength="100" placeholder="Ek tercih (en fazla 100 karakter)"></section>
-    <section class="streaming-pref-group" data-streaming-group="qualities"><strong>Kalite</strong><div class="streaming-pref-options">
-      <button type="button" data-streaming-option="144p" data-state="any">144p · Farketmez</button><button type="button" data-streaming-option="240p" data-state="any">240p · Farketmez</button><button type="button" data-streaming-option="360p" data-state="any">360p · Farketmez</button><button type="button" data-streaming-option="480p" data-state="any">480p · Farketmez</button><button type="button" data-streaming-option="720p" data-state="any">720p · Farketmez</button><button type="button" data-streaming-option="1080p" data-state="any">1080p · Farketmez</button><button type="button" data-streaming-option="1440p" data-state="any">1440p · Farketmez</button><button type="button" data-streaming-option="2160p" data-state="any">2160p / 4K · Farketmez</button><button type="button" data-streaming-option="4320p" data-state="any">4320p / 8K · Farketmez</button>
-    </div><input type="text" data-streaming-custom="qualities" maxlength="100" placeholder="Ek kalite (en fazla 100 karakter; virgülle ayırın)"></section>
+    <div class="ms streaming-pref-group" data-ms data-name="streaming_languages"><span class="ms-label">Dil</span><div class="ms-box"><div class="ms-chips"></div><input class="ms-input" type="text" maxlength="100" placeholder="Dil ara veya serbest değer yaz..." aria-label="İzleme dili ara veya yaz"><button type="button" class="ms-arrow" aria-label="Seçenekleri aç/kapat" aria-expanded="false">▼</button></div><div class="ms-panel"><div class="ms-panel-head"><button type="button" class="ms-select-all" data-state="">Tümünü seç</button></div><div class="ms-options"></div><div class="ms-suggestions"></div></div></div>
+    <div class="ms streaming-pref-group" data-ms data-name="streaming_modes"><span class="ms-label">Dublaj / Altyazı</span><div class="ms-box"><div class="ms-chips"></div><input class="ms-input" type="text" maxlength="100" placeholder="Tercih ara veya serbest değer yaz..." aria-label="Dublaj veya altyazı ara veya yaz"><button type="button" class="ms-arrow" aria-label="Seçenekleri aç/kapat" aria-expanded="false">▼</button></div><div class="ms-panel"><div class="ms-panel-head"><button type="button" class="ms-select-all" data-state="">Tümünü seç</button></div><div class="ms-options"></div><div class="ms-suggestions"></div></div></div>
+    <div class="ms streaming-pref-group" data-ms data-name="streaming_qualities"><span class="ms-label">Kalite</span><div class="ms-box"><div class="ms-chips"></div><input class="ms-input" type="text" maxlength="100" placeholder="Kalite ara veya serbest değer yaz..." aria-label="Video kalitesi ara veya yaz"><button type="button" class="ms-arrow" aria-label="Seçenekleri aç/kapat" aria-expanded="false">▼</button></div><div class="ms-panel"><div class="ms-panel-head"><button type="button" class="ms-select-all" data-state="">Tümünü seç</button></div><div class="ms-options"></div><div class="ms-suggestions"></div></div></div>
   </div>
 </div>
 </details>
@@ -373,6 +369,7 @@
     <div class="search-mode-layout">
       <div class="search-mode-options">
         <div class="search-mode-ai-pair"><label><input type="checkbox" id="useAI" checked> Yapay zeka</label><label><input type="checkbox" id="useAIPriority" disabled> Öncelikli</label></div>
+        <label class="search-rejected-toggle"><input type="checkbox" id="showRejectedCandidates"> Filtrelerden elenen filmleri de normal kart olarak göster</label>
         <label><input type="checkbox" id="useWebResearch" checked> Arama servisi</label>
         <label><input type="checkbox" id="scanCacheFirst" checked> Önce önbelleği tara</label>
         <label><input type="checkbox" id="useGlobalArchive" checked> Küresel arşivi kullan</label>
@@ -397,7 +394,7 @@
 <script src="options.js?v=20261217-2" defer></script>
 <script src="i18n.js?v=20261206-1" defer></script>
 <script src="app-priorities.js?v=20261204" defer></script>
-<script src="app-defs.js?v=20261217-3" defer></script>
+<script src="app-defs.js?v=20261219-1" defer></script>
 <script src="app-taxonomy.subgenres.js?v=20261204" defer></script>
 <script src="app-taxonomy.tropes.js?v=20261204" defer></script>
 <script src="app-taxonomy.themes.js?v=20261204" defer></script>
@@ -405,7 +402,7 @@
 <script src="app-ms.js?v=20261217-3" defer></script>
 <script src="app-render.js?v=20261217-5" defer></script>
 
-<script src="app-2.js?v=20261217-3" defer></script>
+<script src="app-2.js?v=20261219-1" defer></script>
 <script src="user-ui1.js?v=20261204" defer></script>
 <script src="user-ui2.js?v=20261209" defer></script>
 <script src="user-ui3.js?v=20261217-2" defer></script>

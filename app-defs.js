@@ -136,6 +136,18 @@ const STATIC_OPTIONS = {
   ],
   sex_details: [{ id: "sexual_touch", label: "Cinsel temas var" }, { id: "kissing", label: "Öpüşme var" }, { id: "sex", label: "Sevişme var" }, { id: "penetration", label: "Penatrasyon var" }, { id: "male_genital", label: "Erkek cinsel organı gözüküyor" }, { id: "female_genital", label: "Kadın cinsel organı gözüküyor" }, { id: "female_breast", label: "Kadın emzirme organı gözüküyor" }, { id: "male_butt", label: "Erkek kaba eti gözüküyor" }, { id: "female_butt", label: "Kadın kaba eti gözüküyor" }, { id: "extreme_nudity", label: "Teşhircilik yok ama aşırı çıplaklık var" }, { id: "mild_nudity", label: "Çıplaklık az" }],
   color_style: [{ id: "black_white", label: "Siyah beyaz" }, { id: "color", label: "Renkli" }, { id: "mostly_color", label: "Çoğunlukla renkli" }, { id: "mostly_bw", label: "Çoğunlukla siyah beyaz" }, { id: "blue_filter", label: "Mavi filtre" }, { id: "yellow_filter", label: "Sarı filtre" }, { id: "selective_color", label: "Bazı nesnelerin renkli olduğu siyah beyaz" }, { id: "colorized", label: "Sonradan renklendirilmiş" }, { id: "limited_palette", label: "Sınırlı renkler kullanılmış" }, { id: "sepia", label: "Sepya tonu" }, { id: "mono_tint", label: "Tek renk tonu (monokrom)" }, { id: "bw_red_accent", label: "Siyah beyaz + kırmızı vurgu" }, { id: "mixed_bw_color", label: "Renkli ve siyah beyaz sahneler karışık" }],
+  streaming_languages: [
+    { id: "tr", label: "Türkçe" }, { id: "en", label: "İngilizce" }, { id: "ar", label: "Arapça" },
+    { id: "de", label: "Almanca" }, { id: "fr", label: "Fransızca" }, { id: "es", label: "İspanyolca" },
+    { id: "it", label: "İtalyanca" }, { id: "ja", label: "Japonca" }, { id: "ko", label: "Korece" },
+    { id: "pt", label: "Portekizce" }, { id: "ru", label: "Rusça" }, { id: "zh", label: "Çince" }
+  ],
+  streaming_modes: [{ id: "dub", label: "Dublaj" }, { id: "sub", label: "Altyazı" }],
+  streaming_qualities: [
+    { id: "144p", label: "144p" }, { id: "240p", label: "240p" }, { id: "360p", label: "360p" },
+    { id: "480p", label: "480p" }, { id: "720p", label: "720p" }, { id: "1080p", label: "1080p / Full HD" },
+    { id: "1440p", label: "1440p / 2K" }, { id: "2160p", label: "2160p / 4K" }, { id: "4320p", label: "4320p / 8K" }
+  ],
   watch_providers: [],
   rated: [{ id: "G", label: "G — Genel izleyici" }, { id: "PG", label: "PG — Ebeveyn gözetimi" }, { id: "PG-13", label: "PG-13 — 13 yaş altı ebeveyn" }, { id: "R", label: "R — 17 yaş altı ebeveyn" }, { id: "NC-17", label: "NC-17 — 17 yaş ve üstü" }, { id: "NR", label: "NR — Sınıflandırılmamış" }],
   subgenres: [],
@@ -354,7 +366,7 @@ function updateModeHint() {
 
 function collectFilters() {
   const filters = {};
-  document.querySelectorAll("[data-ms]").forEach(root => { const name = root.dataset.name; if (name === "sex_details") return; const v = msGetValues(root); const conflict = root.querySelector(".ms-conflict")?.checked ?? false; if (v.include.length || v.exclude.length) filters[name] = { include: v.include, exclude: v.exclude, conflict }; });
+  document.querySelectorAll("[data-ms]").forEach(root => { const name = root.dataset.name; if (name === "sex_details" || name.startsWith("streaming_")) return; const v = msGetValues(root); const conflict = root.querySelector(".ms-conflict")?.checked ?? false; if (v.include.length || v.exclude.length) filters[name] = { include: v.include, exclude: v.exclude, conflict }; });
   const langOnlyEl = document.querySelector('[data-ms][data-name="original_language"] .ms-lang-only');
   const languageOnlyOriginal = langOnlyEl?.checked === true;
   const num = (id, def) => { const el = document.getElementById(id); const v = el ? parseFloat(el.value) : NaN; return Number.isFinite(v) ? v : def; };
@@ -403,16 +415,13 @@ function collectFilters() {
   else if (adultChoice === "false") filters.adult = false;
   filters.freeStreamingOnly = document.getElementById("freeStreamingOnly")?.checked === true;
   const streamingPreferences = {};
-  for (const group of ["languages", "modes", "qualities"]) {
-    const host = document.querySelector(`[data-streaming-group="${group}"]`);
+  for (const [group, field] of [["languages", "streaming_languages"], ["modes", "streaming_modes"], ["qualities", "streaming_qualities"]]) {
+    const host = document.querySelector(`[data-ms][data-name="${field}"]`);
     if (!host) continue;
-    const include = [], exclude = [];
-    host.querySelectorAll("[data-streaming-option]").forEach(button => {
-      const state = button.dataset.state;
-      if (state === "include") include.push(button.dataset.streamingOption);
-      else if (state === "exclude") exclude.push(button.dataset.streamingOption);
-    });
-    const custom = (host.querySelector(`[data-streaming-custom="${group}"]`)?.value || "").split(/[;,\n]/).map(x => x.trim()).filter(Boolean);
+    const values = msGetValues(host);
+    const include = values.include.filter(item => item.id != null).map(item => item.label);
+    const exclude = values.exclude.map(item => item.label);
+    const custom = values.include.filter(item => item.id == null).map(item => item.label);
     if (include.length || exclude.length || custom.length) streamingPreferences[group] = { include, exclude, custom };
   }
   if (Object.keys(streamingPreferences).length) filters.streamingPreferences = streamingPreferences;
