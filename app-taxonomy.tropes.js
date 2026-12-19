@@ -1,4 +1,4 @@
-// app-taxonomy.tropes.js — 155 klişe UI verisi
+// app-taxonomy.tropes.js — 150 klişe UI verisi
 // TAXONOMY_VERSION 2.0.0
 window.__TAXONOMY_TROPES = [
   { id: "one_last_job", label: "Son bir iş", label_en: "One Last Job" },
