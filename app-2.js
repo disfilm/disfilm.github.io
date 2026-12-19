@@ -519,7 +519,24 @@ function describeActiveFilters(filters) {
   return parts.length ? parts.join(" · ") : "(filtre yok)";
 }
 
+async function resolveImdbSearchSupplement(response, signal) {
+  if (!response?.ok) return [];
+  const payload = await response.json();
+  const rows = Array.isArray(payload.data?.results) ? payload.data.results : (Array.isArray(payload.data) ? payload.data : []);
+  const ids = [...new Set(rows.map(row => String(row.id || row.imdb_id || "").match(/tt\d{5,12}/i)?.[0]).filter(Boolean))].slice(0, 8);
+  const resolved = await Promise.all(ids.map(async imdbId => {
+    try {
+      const foundResponse = await fetch(`${API_BASE}/tmdb/find/${encodeURIComponent(imdbId)}?external_source=imdb_id&language=${encodeURIComponent(window.DISFILM_TMDB_LOCALE || "tr-TR")}`, { signal, credentials: "include" });
+      if (!foundResponse.ok) return null;
+      const found = await foundResponse.json(); const movie = (found.movie_results || [])[0];
+      return movie ? { ...movie, imdb_id: imdbId, imdbID: imdbId, _imdb_search_source: true } : null;
+    } catch (error) { if (signal?.aborted) throw error; return null; }
+  }));
+  return resolved.filter(Boolean);
+}
+
 async function fetchMoviesPage({ query, filters, page, signal, poolMode = "auto" }) {
+  const keywordValues = (filters?.keywords?.include || []).map(item => String(item.label || item.id || "").trim()).filter(Boolean);
   if (query) {
     const params = new URLSearchParams();
     params.set("query", query);
@@ -527,38 +544,48 @@ async function fetchMoviesPage({ query, filters, page, signal, poolMode = "auto"
     params.set("page", String(page));
     // Arama havuzunda iki tür de bulunmalı; kesin filtre backend'de uygulanır.
     params.set("include_adult", "true");
-    const res = await fetch(`${API_BASE}/tmdb/search/movie?${params.toString()}`, { signal, credentials: "include", headers: currentSearchHeaders() });
+    const imdbParams = new URLSearchParams({ q: query, limit: "50" });
+    if (keywordValues.length) imdbParams.set("keywords", keywordValues.join(","));
+    const [res, imdbResponse] = await Promise.all([
+      fetch(`${API_BASE}/tmdb/search/movie?${params.toString()}`, { signal, credentials: "include", headers: currentSearchHeaders() }),
+      fetch(`${API_BASE}/imdb/search/title?${imdbParams}`, { signal, credentials: "include", headers: currentSearchHeaders() }).catch(error => { if (signal?.aborted) throw error; console.warn("IMDb title search supplement:", error.message); return null; })
+    ]);
     if (!res.ok) {
       const responseText = await res.text().catch(() => "");
       let detail = "";
       try {
         const errorData = JSON.parse(responseText);
-        detail = String(
-          errorData.status_message ||
-          errorData.message ||
-          errorData.error ||
-          errorData.details?.status_message ||
-          errorData.details?.message ||
-          errorData.details?.error ||
-          ""
-        ).trim();
-      } catch {
-        detail = responseText.trim().slice(0, 400);
-      }
+        detail = String(errorData.status_message || errorData.message || errorData.error || errorData.details?.status_message || errorData.details?.message || errorData.details?.error || "").trim();
+      } catch { detail = responseText.trim().slice(0, 400); }
       if (!detail && responseText.trim()) detail = responseText.trim().slice(0, 400);
       console.error("[tmdb-search] HTTP error", { status: res.status, detail });
       throw new Error(`TMDB arama hatası: ${res.status}${detail ? ` — ${detail}` : ""}`);
     }
     const data = await res.json();
-    return { results: data.results || [], totalPages: data.total_pages || 1 };
+    let imdbSupplement = [];
+    try { imdbSupplement = await resolveImdbSearchSupplement(imdbResponse, signal); }
+    catch (error) { if (signal?.aborted) throw error; console.warn("IMDb title search supplement:", error.message); }
+    const merged = [...(data.results || [])]; const seen = new Set(merged.map(item => String(item.id)));
+    for (const item of imdbSupplement) if (!seen.has(String(item.id))) { merged.push(item); seen.add(String(item.id)); }
+    return { results: merged, totalPages: data.total_pages || 1, imdbSupplementCount: imdbSupplement.length };
   }
   const params = buildDiscoverParams(filters, page, poolMode);
   const expandLevel = searchState.expandLevel || 0;
   if (expandLevel > 0 && Number(filters.tmdbVotesMin) > 0) { const baseVc = Number(filters.tmdbVotesMin); const newVc = expandLevel >= 2 ? 0 : Math.floor(baseVc / 4); if (newVc > 0) params.set("vote_count.gte", String(newVc)); else params.delete("vote_count.gte"); }
   const url = `${API_BASE}/tmdb/discover/movie?${params.toString()}`;
-  const res = await fetch(url, { signal, credentials: "include", headers: currentSearchHeaders() });
+  const imdbParams = new URLSearchParams({ keywords: keywordValues.join(","), limit: "50" });
+  const [res, imdbResponse] = await Promise.all([
+    fetch(url, { signal, credentials: "include", headers: currentSearchHeaders() }),
+    keywordValues.length ? fetch(`${API_BASE}/imdb/search/title?${imdbParams}`, { signal, credentials: "include", headers: currentSearchHeaders() }).catch(error => { if (signal?.aborted) throw error; console.warn("IMDb keyword search supplement:", error.message); return null; }) : Promise.resolve(null)
+  ]);
   if (!res.ok) throw new Error(`TMDB discover hatası: ${res.status}`);
-  const data = await res.json(); return { results: data.results || [], totalPages: data.total_pages || 1 };
+  const data = await res.json();
+  let imdbSupplement = [];
+  try { imdbSupplement = await resolveImdbSearchSupplement(imdbResponse, signal); }
+  catch (error) { if (signal?.aborted) throw error; console.warn("IMDb keyword search supplement:", error.message); }
+  const merged = [...(data.results || [])]; const seen = new Set(merged.map(item => String(item.id)));
+  for (const item of imdbSupplement) if (!seen.has(String(item.id))) { merged.push(item); seen.add(String(item.id)); }
+  return { results: merged, totalPages: data.total_pages || 1, imdbSupplementCount: imdbSupplement.length };
 }
 
 async function fetchBothPools({ query, filters, page, signal }) {
