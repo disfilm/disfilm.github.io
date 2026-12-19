@@ -414,9 +414,11 @@ function describeActiveFilters(filters) {
   if (filters.streamingCustom?.length) parts.push(`Özel platform:${filters.streamingCustom.join(", ")}`);
   if (filters.streamingPreferences) {
     const pref = filters.streamingPreferences;
-    if (pref.languages?.length) parts.push(`İzleme dili:${pref.languages.join(", ")}`);
-    if (pref.modes?.length) parts.push(`Dublaj/altyazı:${pref.modes.join(", ")}`);
-    if (pref.qualities?.length) parts.push(`Kalite:${pref.qualities.join(", ")}`);
+    for (const [key, label] of [["languages", "İzleme dili"], ["modes", "Dublaj/altyazı"], ["qualities", "Kalite"]]) {
+      const value = pref[key] || {};
+      if (value.include?.length) parts.push(`${label} dahil: ${value.include.concat(value.custom || []).join(", ")}`);
+      if (value.exclude?.length) parts.push(`${label} hariç: ${value.exclude.join(", ")}`);
+    }
   }
   // Dahil/hariç seçimlerinin ikisini de raporla; yalnızca dahil edilenleri
   // göstermek, aktif filtrelerin bir bölümünü kullanıcıdan saklıyordu.
@@ -1183,7 +1185,8 @@ function clearAllFilters() {
   searchState.aiInstruction = "";
   for (const id of ["dtddTopicFilter", "dtddSeverityFilter"]) { const el = document.getElementById(id); if (el) el.value = ""; } const dtddPresence = document.getElementById("dtddPresenceFilter"); if (dtddPresence) dtddPresence.value = "yes"; const dtddCriteria = window.__DISFILM_DTDD_CRITERIA__; if (Array.isArray(dtddCriteria)) dtddCriteria.splice(0); const dtddSelected = document.getElementById("dtddSelectedCriteria"); if (dtddSelected) dtddSelected.innerHTML = '<span class="dtdd-empty-selection">—</span>'; const dtddConflict = document.getElementById("dtddConflictFilter"); if (dtddConflict) dtddConflict.checked = false;
   const customPlatformEl = document.getElementById("streamingCustom"); if (customPlatformEl) customPlatformEl.value = ""; const freeStreamingEl = document.getElementById("freeStreamingOnly"); if (freeStreamingEl) freeStreamingEl.checked = false;
-  for (const id of ["streamingLanguages", "streamingModes", "streamingQualities"]) { const select = document.getElementById(id); if (select) [...select.options].forEach(option => { option.selected = false; }); }
+  document.querySelectorAll("[data-streaming-option]").forEach(button => { button.dataset.state = "any"; const label = button.dataset.optionLabel || button.textContent.replace(/\s*[·•].*$/, ""); button.textContent = `${label} · Farketmez`; button.setAttribute("aria-pressed", "false"); });
+  document.querySelectorAll("[data-streaming-custom]").forEach(input => { input.value = ""; });
   document.querySelectorAll('input[name="adult_filter"]').forEach(r => { r.checked = false; r.dataset.wasChecked = ""; });
   const q = document.getElementById("searchQuery"); if (q) q.value = "";
   const r = document.getElementById("results"); if (r) r.innerHTML = ""; const priorityToggle = document.getElementById("useAIPriority"); if (priorityToggle) priorityToggle.checked = false; searchState.useAIPriority = false; searchState.prioritySeenIds = new Set(); searchState.prioritySeenTitles = new Set(); const archiveToggle = document.getElementById("useGlobalArchive"); if (archiveToggle) archiveToggle.checked = true;
@@ -1196,6 +1199,16 @@ async function boot() {
   if (window.DISFILM_PREFERENCES_READY) {
     try { await window.DISFILM_PREFERENCES_READY; } catch {}
   }
+  document.addEventListener("click", event => {
+    const button = event.target.closest("[data-streaming-option]");
+    if (!button) return;
+    const states = ["any", "include", "exclude"];
+    const next = states[(states.indexOf(button.dataset.state || "any") + 1) % states.length];
+    button.dataset.state = next;
+    const label = button.dataset.optionLabel || button.textContent.replace(/\s*[·•].*$/, "");
+    button.textContent = `${label} · ${next === "include" ? "Dahil et" : next === "exclude" ? "Hariç tut" : "Farketmez"}`;
+    button.setAttribute("aria-pressed", String(next !== "any"));
+  });
   window.addEventListener("error", (e) => console.error("[global]", e.message, "@", e.filename, ":", e.lineno));
   window.addEventListener("unhandledrejection", (e) => console.error("[unhandled]", e.reason));
   try { renderFamilyGuide(); } catch (e) { console.error("[boot-1]", e); }

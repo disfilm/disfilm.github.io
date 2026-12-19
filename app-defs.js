@@ -402,9 +402,20 @@ function collectFilters() {
   if (adultChoice === "true") filters.adult = true;
   else if (adultChoice === "false") filters.adult = false;
   filters.freeStreamingOnly = document.getElementById("freeStreamingOnly")?.checked === true;
-  const selectedValues = id => [...(document.getElementById(id)?.selectedOptions || [])].map(option => option.value).filter(Boolean);
-  const streamingPreferences = { languages: selectedValues("streamingLanguages"), modes: selectedValues("streamingModes"), qualities: selectedValues("streamingQualities") };
-  if (streamingPreferences.languages.length || streamingPreferences.modes.length || streamingPreferences.qualities.length) filters.streamingPreferences = streamingPreferences;
+  const streamingPreferences = {};
+  for (const group of ["languages", "modes", "qualities"]) {
+    const host = document.querySelector(`[data-streaming-group="${group}"]`);
+    if (!host) continue;
+    const include = [], exclude = [];
+    host.querySelectorAll("[data-streaming-option]").forEach(button => {
+      const state = button.dataset.state;
+      if (state === "include") include.push(button.dataset.streamingOption);
+      else if (state === "exclude") exclude.push(button.dataset.streamingOption);
+    });
+    const custom = (host.querySelector(`[data-streaming-custom="${group}"]`)?.value || "").split(/[;,\n]/).map(x => x.trim()).filter(Boolean);
+    if (include.length || exclude.length || custom.length) streamingPreferences[group] = { include, exclude, custom };
+  }
+  if (Object.keys(streamingPreferences).length) filters.streamingPreferences = streamingPreferences;
   const selectedOther = [...(filters.watch_providers?.include || []), ...(filters.watch_providers?.exclude || [])].some(item => String(item.id) === "other");
   if (selectedOther) filters.watchProviderCatalog = (STATIC_OPTIONS.watch_providers || []).filter(item => String(item.id) !== "other").map(item => item.label || item.name).filter(Boolean);
   const customPlatforms = (document.getElementById("streamingCustom")?.value || "").split(/[;,\n]/).map(x => x.trim()).filter(x => x.length >= 2);
