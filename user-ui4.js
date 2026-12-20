@@ -743,7 +743,7 @@
     root.querySelector("[data-manager-sources]").addEventListener("click", () => showSourceInfo(movie));
     root.querySelector("[data-manager-refresh]").addEventListener("click", async () => {
       const btn = root.querySelector("[data-manager-refresh]"); btn.disabled = true; btn.textContent = "Yenileniyor...";
-      try { await ui.API(`/user/refresh-card/${encodeURIComponent(movieId)}`, { method: "POST" }); await I.refreshSearchCardInPlace(movieId); status.textContent = "Kart yenilendi. Pencereyi kapatıp tekrar açarak güncel veriyi görebilirsiniz."; }
+      try { await ui.API(`/user/refresh-card/${encodeURIComponent(movie.imdb_id || movie.imdbID || movieId)}?tmdbId=${encodeURIComponent(movieId)}`, { method: "POST" }); await I.refreshSearchCardInPlace(movieId); status.textContent = "Kart yenilendi. Pencereyi kapatıp tekrar açarak güncel veriyi görebilirsiniz."; }
       catch (err) { errorEl.textContent = err.message; }
       finally { btn.disabled = false; btn.textContent = "⟳ Yenile"; }
     });

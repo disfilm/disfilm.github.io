@@ -1391,3 +1391,33 @@ body .film-card:not(.disfilm-admin-manager-card) [data-field-refresh]:not(.field
 .family-detailed-assessment>summary{cursor:pointer;font-weight:700;font-size:.84rem}
 .family-detail-note{margin:7px 0 10px;color:var(--text-muted);font-size:.72rem;line-height:1.4}
 .family-detailed-assessment .family-item{margin-top:10px;padding-top:8px;border-top:1px solid var(--card-border)}
+
+/* IMDb vote-count button: readable filled badge instead of muted grey interior. */
+.imdb-votes{background:#26364a!important;color:#f4f8ff!important;border-color:#5799EF!important;cursor:pointer!important;}
+.imdb-vote-body{min-height:2rem;}
+
+/* Ek detay yükleme hatası için gerçek, erişilebilir yeniden deneme kontrolü. */
+.detail-retry{border:0;background:transparent;color:var(--link-color);text-decoration:underline;cursor:pointer;font:inherit;padding:0 2px}
+
+/* Kişi kartı ve lightbox kişi adı */
+.lightbox-caption{display:block;margin:10px auto 0;padding:7px 12px;border:1px solid var(--card-border);border-radius:7px;background:rgba(17,24,39,.82);color:#fff;font:inherit;font-weight:650;cursor:pointer;max-width:min(90%,640px)}
+.lightbox-caption:disabled{cursor:default;opacity:.9}
+.imdb-person-profile{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:7px;margin:12px 0}
+.imdb-person-field{display:flex;flex-direction:column;gap:3px;padding:8px 10px;border:1px solid var(--card-border);border-radius:8px;background:var(--panel-bg,rgba(127,127,127,.06));min-width:0}
+.imdb-person-field strong{font-size:.72rem;color:var(--text-muted)}
+.imdb-person-field span{font-size:.84rem;overflow-wrap:anywhere}
+.imdb-person-biography{margin:12px 0;line-height:1.55}
+.imdb-person-biography p{white-space:pre-wrap}
+.family-detailed-assessment{margin:8px 0 12px;padding:8px;border:1px solid var(--card-border);border-radius:9px}
+.family-detailed-assessment .family-detail-note{font-size:.74rem;color:var(--text-muted);margin:0 0 7px}
+.related-film-navigation{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:7px 0;border-bottom:1px solid var(--card-border)}
+.related-film-navigation button{border:1px solid var(--card-border);border-radius:7px;padding:6px 10px;background:var(--card-bg);color:var(--text-main);cursor:pointer}
+.related-film-navigation button:disabled{opacity:.35;cursor:default}
+.related-film-position{font-size:.78rem;color:var(--text-muted);font-variant-numeric:tabular-nums}
+
+/* 2026-12-20: actionable detail retry, AI family fields and IMDb per-item translation */
+.detail-retry{display:inline-block;border:1px solid var(--error-color);border-radius:6px;padding:5px 9px;background:transparent;color:var(--error-color);font:inherit;cursor:pointer;text-align:left}
+.family-guide-ai-extra{border-left:2px solid var(--accent,#3b82f6);padding-left:8px}
+.imdb-translatable-item{display:flex;align-items:flex-start;gap:8px;margin:5px 0;min-width:0}
+.imdb-translatable-item>span{flex:1;min-width:0;white-space:pre-wrap}
+.imdb-text-translate{flex:0 0 auto;border:1px solid var(--card-border);border-radius:6px;background:var(--card-bg);color:var(--link-color);padding:3px 7px;font-size:.76rem;cursor:pointer}
