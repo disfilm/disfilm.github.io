@@ -1437,3 +1437,26 @@ body .film-card:not(.disfilm-admin-manager-card) [data-field-refresh]:not(.field
 .imdb-awards-details,.imdb-box-office-details{margin-top:6px;}
 .imdb-awards-details>summary,.imdb-box-office-details>summary{cursor:pointer;}
 @media(max-width:420px){.imdb-extra-actions{gap:4px}.imdb-extra-actions .imdb-lazy-section>button{font-size:.68rem;padding:5px 3px;}}
+
+/* Disfilm requested detail-panel interaction fixes */
+.imdb-extra-panel{width:100%;margin:10px 0 0;grid-column:1/-1;}
+.imdb-extra-actions{display:flex;gap:6px;width:100%;margin:0 0 7px;}
+.imdb-extra-actions>button{flex:1;min-width:0;border:1px solid var(--card-border);border-radius:7px;padding:7px 5px;background:var(--surface-2,rgba(127,127,127,.08));color:var(--text-main);cursor:pointer;font-size:.78rem;}
+.imdb-extra-actions>button.is-active{border-color:var(--link-color);background:var(--surface-2,rgba(87,153,239,.16));}
+.imdb-extra-results{width:100%;min-height:0;padding:0 2px;font-size:.78rem;overflow-wrap:anywhere;}
+.imdb-award-item{padding:8px 0;border-bottom:1px solid var(--card-border);}
+.imdb-award-item:last-child{border-bottom:0;}
+.imdb-award-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+.imdb-award-status{flex:0 0 auto;font-size:.7rem;padding:2px 6px;border-radius:5px;background:var(--surface-2,rgba(127,127,127,.1));}
+.imdb-award-status.is-win{color:#16834b;background:rgba(22,163,74,.12);}
+.imdb-award-status.is-nomination{color:#a66a00;background:rgba(234,179,8,.12);}
+.family-guide-ai-note{margin:5px 0 9px;padding:7px 9px;border-left:2px solid var(--accent-color,#5799ef);color:var(--text-muted);font-size:.73rem;line-height:1.45;}
+.imdb-other-images--full{grid-column:1/-1;}
+.imdb-other-images--inline{grid-column:span 1;align-self:stretch;}
+.imdb-other-images{min-width:0;margin:0;padding:5px 7px;}
+.imdb-votes{background:#dcecff!important;color:#174b86!important;border-color:#5799EF!important;}
+.imdb-vote-row>div{background:#dcecff!important;}
+.imdb-vote-row i{background:#5799EF!important;}
+@media(max-width:420px){.imdb-extra-actions>button{font-size:.7rem;padding:6px 3px;}}
+
+.imdb-other-images[open]{grid-column:1/-1;}
