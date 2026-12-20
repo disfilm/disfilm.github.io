@@ -56,6 +56,9 @@ const COUNTRY_ABBR = {
   "east germany": "Doğu Almanya", "west germany": "Batı Almanya"
 };
 function shortCountry(name) {
+  if (name && typeof name === "object") {
+    name = name.name || name.native_name || name.english_name || name.iso_3166_1 || name.iso_3166_2 || name.code || name.country || name.label || "";
+  }
   const n = norm(name);
   if (COUNTRY_ABBR[n]) return COUNTRY_ABBR[n];
   const idMap = { us: "ABD", gb: "Birleşik Krallık", tr: "Türkiye", fr: "Fransa", de: "Almanya", it: "İtalya", es: "İspanya", jp: "Japonya", kr: "Güney Kore", cn: "Çin", ru: "Rusya", ca: "Kanada", au: "Avustralya", in: "Hindistan", br: "Brezilya", mx: "Meksika", ar: "Arjantin", se: "İsveç", no: "Norveç", dk: "Danimarka", fi: "Finlandiya", nl: "Hollanda", be: "Belçika", ch: "İsviçre", at: "Avusturya", pl: "Polonya", pt: "Portekiz", gr: "Yunanistan", ie: "İrlanda", ir: "İran", il: "İsrail", eg: "Mısır", za: "Güney Afrika", nz: "Yeni Zelanda" };
@@ -64,14 +67,15 @@ function shortCountry(name) {
 }
 
 const IMDB_GENRE_OPTIONS = [
-  ["action", "Aksiyon", "Action"], ["adventure", "Macera", "Adventure"], ["animation", "Animasyon", "Animation"], ["biography", "Biyografi", "Biography"],
-  ["comedy", "Komedi", "Comedy"], ["crime", "Suç", "Crime"], ["documentary", "Belgesel", "Documentary"], ["drama", "Dram", "Drama"],
-  ["family", "Aile", "Family"], ["fantasy", "Fantastik", "Fantasy"], ["film-noir", "Kara Film", "Film-Noir"], ["game-show", "Yarışma Programı", "Game-Show"],
-  ["history", "Tarih", "History"], ["horror", "Korku", "Horror"], ["music", "Müzik", "Music"], ["musical", "Müzikal", "Musical"],
-  ["mystery", "Gizem", "Mystery"], ["news", "Haber", "News"], ["reality-tv", "Reality TV", "Reality-TV"], ["romance", "Romantik", "Romance"],
-  ["sci-fi", "Bilim Kurgu", "Sci-Fi"], ["short", "Kısa Film", "Short"], ["sport", "Spor", "Sport"], ["talk-show", "Talk Show", "Talk-Show"],
-  ["thriller", "Gerilim", "Thriller"], ["war", "Savaş", "War"], ["western", "Western", "Western"], ["adult", "Yetişkin", "Adult"]
-].map(([id, label, alias]) => ({ id: `imdb:${id}`, label, extra: { aliases: [alias] } }));
+  ["action", "Aksiyon", "Action"], ["adventure", "Macera", "Adventure"], ["animation", "Animasyon", "Animation"],
+  ["comedy", "Komedi", "Comedy"], ["crime", "Suç", "Crime"], ["documentary", "Belgesel", "Documentary"],
+  ["drama", "Dram", "Drama"], ["family", "Aile", "Family"], ["fantasy", "Fantastik", "Fantasy"],
+  ["history", "Tarih", "History"], ["horror", "Korku", "Horror"], ["music", "Müzik", "Music"],
+  ["mystery", "Gizem", "Mystery"], ["romance", "Romantik", "Romance"], ["sci-fi", "Bilim Kurgu", "Sci-Fi"],
+  ["thriller", "Gerilim", "Thriller"], ["war", "Savaş", "War"], ["western", "Western", "Western"],
+  ["game-show", "Yarışma Programı", "Game-Show"], ["reality-tv", "Reality TV", "Reality-TV"],
+  ["news", "Haber", "News"], ["sport", "Spor", "Sport"], ["talk-show", "Talk Show", "Talk-Show"]
+].map(([id, label, alias]) => ({ id: `imdb:${id}`, label, extra: { aliases: [alias, ...(id === "western" ? ["Vahşi Batı", "Wild West"] : [])] } }));
 
 const IMDB_AWARD_OPTIONS = [
   ["oscar_winner", "Oscar kazananı", ["Academy Award", "Academy Awards", "Oscar"]], ["oscar_nominee", "Oscar adayı", ["Academy Award nominee", "Academy Awards"]],
@@ -760,10 +764,15 @@ async function fetchStaticOptions() {
       if (field === "genres" || field === "award" || field === "award_nom") {
         const source = field === "genres" ? IMDB_GENRE_OPTIONS : field === "award" ? IMDB_AWARD_WIN_OPTIONS : IMDB_AWARD_NOM_OPTIONS;
         const merged = [...list];
+        const normalizeOption = value => norm(String(value || "").replace(/[._-]+/g, " "));
         for (const imdbOption of source) {
-          const existing = merged.find(item => norm(item.label) === norm(imdbOption.label));
-          if (existing) existing.extra = { ...(existing.extra || {}), aliases: [...new Set([...(existing.extra?.aliases || []), ...(imdbOption.extra?.aliases || [])])] };
-          else merged.push(imdbOption);
+          const imdbNames = [imdbOption.label, ...(imdbOption.extra?.aliases || [])].map(normalizeOption);
+          const matches = merged.filter(item => [item.label, ...(item.extra?.aliases || [])].some(value => imdbNames.includes(normalizeOption(value))));
+          const existing = matches[0];
+          if (existing) {
+            existing.extra = { ...(existing.extra || {}), aliases: [...new Set([...(existing.extra?.aliases || []), ...(imdbOption.extra?.aliases || []), ...matches.slice(1).flatMap(item => item.extra?.aliases || [])])] };
+            for (const duplicate of matches.slice(1)) { const index = merged.indexOf(duplicate); if (index >= 0) merged.splice(index, 1); }
+          } else merged.push(imdbOption);
         }
         STATIC_OPTIONS[field] = merged;
         continue;
