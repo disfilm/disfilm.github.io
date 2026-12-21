@@ -160,7 +160,7 @@ function diagnosticMovieInfo(movie) {
   return {
     title: String(movie?.original_title || movie?.title || movie?.name || "Başlıksız"),
     year,
-    tmdbId: String(movie?.id ?? movie?.tmdb_id ?? movie?.tmdbId ?? ""),
+    tmdbId: String(movie?.tmdb_id ?? movie?.id ?? movie?.tmdbId ?? "").replace(/^tv:/, ""),
     imdbId: String(movie?.imdb_id || movie?.imdbID || movie?.imdbId || ""),
     rating: movie?.imdbRating ?? movie?.imdb_rating ?? movie?.vote_average ?? movie?.rating ?? null,
     runtime: movie?.runtime ?? movie?.runtime_minutes ?? null,
@@ -646,17 +646,31 @@ async function fetchMoviesPage({ query, filters, page, signal, poolMode = "auto"
   const expandLevel = searchState.expandLevel || 0;
   if (expandLevel > 0 && Number(filters.tmdbVotesMin) > 0) { const baseVc = Number(filters.tmdbVotesMin); const newVc = expandLevel >= 2 ? 0 : Math.floor(baseVc / 4); if (newVc > 0) params.set("vote_count.gte", String(newVc)); else params.delete("vote_count.gte"); }
   const url = `${API_BASE}/tmdb/discover/movie?${params.toString()}`;
+  // TV dizileri aynı arama havuzuna ayrı TMDB discover/tv isteğiyle eklenir.
+  // Film filtre parametrelerinin TV endpoint'inde geçersiz olabilecek olanları taşınmaz;
+  // kesin tür/alt tür eşleşmesi birleşik havuz üzerinde backend filtrelemesinde yapılır.
+  const tvParams = new URLSearchParams();
+  for (const key of ["language", "sort_by", "page", "vote_average.gte", "vote_average.lte", "vote_count.gte", "first_air_date.gte", "first_air_date.lte", "with_original_language", "with_origin_country"]) {
+    if (params.has(key)) tvParams.set(key, params.get(key));
+  }
+  const tvUrl = `${API_BASE}/tmdb/discover/tv?${tvParams.toString()}`;
   const imdbParams = poolMode === "no-keyword" ? null : buildImdbSearchParams("", filters);
-  const [res, imdbResponse] = await Promise.all([
+  const [res, tvRes, imdbResponse] = await Promise.all([
     fetch(url, { signal, credentials: "include", headers: currentSearchHeaders() }),
+    fetch(tvUrl, { signal, credentials: "include", headers: currentSearchHeaders() }).catch(error => { if (signal?.aborted) throw error; console.warn("TMDB TV discover supplement:", error.message); return null; }),
     imdbParams ? fetch(`${API_BASE}/imdb/search/title?${imdbParams}`, { signal, credentials: "include", headers: currentSearchHeaders() }).catch(error => { if (signal?.aborted) throw error; console.warn("IMDb advanced title search supplement:", error.message); return null; }) : Promise.resolve(null)
   ]);
   if (!res.ok) throw new Error(`TMDB discover hatası: ${res.status}`);
   const data = await res.json();
-  let merged = [...(data.results || [])];
+  let tvResults = [];
+  if (tvRes?.ok) {
+    try { const tvData = await tvRes.json(); tvResults = (tvData.results || []).map(item => ({ ...item, tmdb_id: item.id, id: `tv:${item.id}`, media_type: "tv", title: item.name || item.original_name || "", original_title: item.original_name || item.name || "", release_date: item.first_air_date || "" })); }
+    catch (error) { console.warn("TMDB TV discover JSON:", error.message); }
+  } else if (tvRes) console.warn("TMDB TV discover supplement HTTP:", tvRes.status);
+  let merged = [...(data.results || []), ...tvResults];
   try { merged = await resolveImdbSearchSupplement(imdbResponse, null, merged, signal); }
   catch (error) { if (signal?.aborted) throw error; console.warn("IMDb advanced title search supplement:", error.message); }
-  return { results: merged, totalPages: data.total_pages || 1, imdbSupplementCount: merged.filter(item => item._imdb_search_source).length };
+  return { results: merged, totalPages: Math.max(Number(data.total_pages || 1), 1), imdbSupplementCount: merged.filter(item => item._imdb_search_source).length, tvSupplementCount: tvResults.length };
 }
 
 async function fetchBothPools({ query, filters, page, signal }) {
@@ -863,7 +877,7 @@ function renderRejectedCandidateCards() {
   section.innerHTML = `<h3>Filtrelerden elenen adaylar (${searchState.rejectedMovies.length})</h3><p class="list-note">Bu filmler seçtiğiniz filtrelerin tamamını karşılamadı; yalnızca isteğiniz üzerine normal film kartı biçiminde ayrıca gösteriliyor.</p><div class="rejected-candidate-cards"></div>`;
   const cards = section.querySelector(".rejected-candidate-cards");
   for (const movie of searchState.rejectedMovies) {
-    const tmdbId = Number(movie.id ?? movie.tmdb_id ?? movie.tmdbId);
+    const tmdbId = Number(movie.tmdb_id ?? movie.id ?? movie.tmdbId);
     if (!Number.isFinite(tmdbId) || tmdbId <= 0) continue;
     const canonicalMovie = { ...movie, id: tmdbId };
     const holder = document.createElement("div");
@@ -1407,7 +1421,7 @@ async function boot() {
   
   try { injectInfoButtons(); } catch (e) { console.error("[boot-4]", e); }
   try {
-    const fillOptions = async (name, endpoint, mapper) => { const root = document.querySelector(`[data-ms][data-name="${name}"]`); if (!root) return; try { const res = await fetch(`${API_BASE}${endpoint}`, { credentials: "include" }); if (!res.ok) return; const fetched = mapper(await res.json()); if (!Array.isArray(fetched) || !fetched.length) return; const existing = STATIC_OPTIONS[name] || []; const merged = [...existing]; const existingIds = new Set(existing.map(o => String(o.id))); for (const o of fetched) if (o && o.id != null && o.label && !existingIds.has(String(o.id))) { merged.push(o); existingIds.add(String(o.id)); } STATIC_OPTIONS[name] = merged; } catch (e) { console.warn(`${name}:`, e.message); } };
+    const fillOptions = async (name, endpoint, mapper) => { const root = document.querySelector(`[data-ms][data-name="${name}"]`); if (!root) return; try { const res = await fetch(`${API_BASE}${endpoint}`, { credentials: "include" }); if (!res.ok) return; const fetched = mapper(await res.json()); if (!Array.isArray(fetched) || !fetched.length) return; const existing = STATIC_OPTIONS[name] || []; const merged = [...existing]; const existingIds = new Set(existing.map(o => String(o.id))); for (const o of fetched) if (o && o.id != null && o.label && !existingIds.has(String(o.id))) { if (name === "genres") { const key = String(o.label).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("tr").replace(/[^a-z0-9]+/g, " ").trim(); const canonical = merged.find(item => [item.label, ...(item.extra?.aliases || [])].some(label => String(label).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("tr").replace(/[^a-z0-9]+/g, " ").trim() === key)); if (canonical) { canonical.extra = { ...(canonical.extra || {}), tmdbId: String(o.id) }; continue; } } merged.push(o); existingIds.add(String(o.id)); } STATIC_OPTIONS[name] = merged; } catch (e) { console.warn(`${name}:`, e.message); } };
     await Promise.all([fillOptions("genres", `/tmdb/genre/movie/list?language=${window.DISFILM_TMDB_LOCALE || "tr-TR"}`, d => (d.genres || []).map(g => ({ id: g.id, label: g.name }))), fillOptions("original_language", "/tmdb/configuration/languages", d => (d || []).map(l => ({ id: l.iso_639_1, label: (window.DISFILM_LANGUAGE === "tr" ? (l.turkish_name || l.english_name || l.name) : (l.english_name || l.name)) }))), fillOptions("production_countries", `/tmdb/configuration/countries?language=${window.DISFILM_TMDB_LOCALE || "tr-TR"}`, d => (d || []).map(c => ({ id: c.iso_3166_1, label: (window.DISFILM_LANGUAGE === "tr" ? (c.native_name || c.english_name || c.iso_3166_1) : (c.english_name || c.native_name || c.iso_3166_1)) })))]);
   } catch (e) { console.error("[boot-5]", e); }
   try { if (typeof sortByIdPriority === "function") { if (STATIC_OPTIONS.original_language) STATIC_OPTIONS.original_language = sortByIdPriority(STATIC_OPTIONS.original_language, LANG_PRIORITY); if (STATIC_OPTIONS.production_countries) STATIC_OPTIONS.production_countries = sortByIdPriority(STATIC_OPTIONS.production_countries, COUNTRY_PRIORITY); } } catch (e) { console.error("[boot-6]", e); }

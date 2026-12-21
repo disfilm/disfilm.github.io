@@ -71,21 +71,12 @@ const IMDB_GENRE_OPTIONS = [
   ["comedy", "Komedi", "Comedy"], ["crime", "Suç", "Crime"], ["documentary", "Belgesel", "Documentary"],
   ["drama", "Dram", "Drama"], ["family", "Aile", "Family"], ["fantasy", "Fantastik", "Fantasy"],
   ["history", "Tarih", "History"], ["horror", "Korku", "Horror"], ["music", "Müzik", "Music"],
-  ["mystery", "Gizem", "Mystery"], ["romance", "Romantik", "Romance"], ["sci-fi", "Bilim Kurgu", "Sci-Fi", "Science Fiction"],
+  ["mystery", "Gizem", "Mystery"], ["romance", "Romantik", "Romance"], ["sci-fi", "Bilim Kurgu", "Sci-Fi"],
   ["thriller", "Gerilim", "Thriller"], ["war", "Savaş", "War"], ["western", "Western", "Western"],
-  ["adult", "Yetişkin", "Adult"], ["biography", "Biyografi", "Biography"], ["film-noir", "Kara Film", "Film-Noir", "Film Noir"],
-  ["game-show", "Yarışma Programı", "Game-Show"], ["musical", "Müzikal", "Musical"], ["news", "Haber", "News"],
-  ["reality-tv", "Reality TV", "Reality-TV", "Reality TV"], ["short", "Kısa Film", "Short"], ["sport", "Spor", "Sport"],
-  ["talk-show", "Talk Show", "Talk-Show", "Talk"], ["tv-movie", "TV Filmi", "TV Movie"],
-  ["holiday", "Tatil / Bayram", "Holiday"], ["sporting-event", "Spor Etkinliği", "Sporting Event"],
-  ["superhero", "Süper Kahraman", "Superhero"], ["suspense", "Merak / Gerilim", "Suspense"],
-  ["soap", "Pembe Dizi", "Soap"], ["special-interest", "Özel İlgi Alanı", "Special Interest"],
-  ["children", "Çocuk", "Children", "Kids"], ["home-and-garden", "Ev ve Bahçe", "Home and Garden"],
-  ["donghua", "Donghua", "Donghua"], ["anime", "Anime", "Anime"],
-  ["reality", "Reality", "Reality"],
-  ["series", "Dizi", "TV", "TV Show", "Series", "Television"],
-  ["other", "Diğer (ana tür)", "none", "other"]
-].map(([id, label, ...aliases]) => ({ id: `catalog:${id}`, label, extra: { aliases } }));
+  ["game-show", "Yarışma Programı", "Game-Show"], ["reality-tv", "Reality TV", "Reality-TV"],
+  ["news", "Haber", "News"], ["sport", "Spor", "Sport"], ["talk-show", "Talk Show", "Talk-Show"],
+  ["tv_series", "Dizi", "TV Series"], ["other_genre", "Diğer", "Other"]
+].map(([id, label, alias]) => ({ id: id.includes("_") && ["tv_series", "other_genre"].includes(id) ? id : `imdb:${id}`, label, extra: { aliases: [alias, ...(id === "western" ? ["Vahşi Batı", "Wild West"] : []), ...(id === "tv_series" ? ["TV Show", "Series", "Television"] : []), ...(id === "other_genre" ? ["None", "Unclassified", "Diğer ana tür"] : [])] } }));
 
 const IMDB_AWARD_OPTIONS = [
   ["oscar_winner", "Oscar kazananı", ["Academy Award", "Academy Awards", "Oscar"]], ["oscar_nominee", "Oscar adayı", ["Academy Award nominee", "Academy Awards"]],
@@ -220,7 +211,7 @@ const FILTER_INFO = {
   "filter_info.family_content": "Aile rehberi, filmde görülen içeriğin yoğunluğunu ve filmin bu içeriğe yaklaşımını ayrı ayrı belirtir. Yalnızca ekranda gösterilen veya açıkça anlatılan içerik değerlendirilmelidir.",
   "filter_info.general": "Bu bilgi, ilgili filtre seçeneğinin kapsamını ve nasıl kullanılacağını açıklar.",
   "filter_info.genres": "Filmin ana türlerini seçin. Birden fazla tür seçildiğinde seçiminize uyan filmler aranır.",
-  "filter_info.subgenres": "Ana türleri daha ayrıntılı alt türlerle daraltır. Birden fazla alt tür seçebilirsiniz.",
+  "filter_info.subgenres": "Film türü filtresinde alt türler ilgili ana türün altında gösterilir. Ana tür tercihi alt türlere varsayılan olarak miras kalır; açık alt tür tercihi yalnızca ilgili alt türü değiştirir.",
   "filter_info.tropes": "Hikâyede kullanılan klişe, motif ve tekrar eden anlatı unsurlarını seçer.",
   "filter_info.themes": "Filmin işlediği ana temaları seçer. Tema seçimi tür seçiminden farklıdır.",
   "filter_info.original_language": "Filmin TMDB kaydındaki özgün dilidir. Yalnızca ana dili dikkate al seçeneği açıksa konuşulan diğer diller eşleştirmeye katılmaz.",
@@ -588,12 +579,12 @@ function buildDiscoverParams(filters, page, poolMode = "auto") {
   const validId = (id) => id != null && id !== "" && id !== "__space__" && id !== "__studio__";
 
   if (filters.genres?.include?.length) {
-    const ids = filters.genres.include.map(g => g.id).filter(validId);
-    if (ids.length) params.set("with_genres", ids.join("|"));
+    const ids = filters.genres.include.map(g => g.tmdbId || g.id).filter(id => /^\d+$/.test(String(id || "")));
+    if (ids.length) params.set("with_genres", [...new Set(ids)].join("|"));
   }
   if (filters.genres?.exclude?.length) {
-    const ids = filters.genres.exclude.map(g => g.id).filter(validId);
-    if (ids.length) params.set("without_genres", ids.join("|"));
+    const ids = filters.genres.exclude.map(g => g.tmdbId || g.id).filter(id => /^\d+$/.test(String(id || "")));
+    if (ids.length) params.set("without_genres", [...new Set(ids)].join("|"));
   }
 
   if (poolMode === "keyword" || poolMode === "no-keyword") {
@@ -773,14 +764,20 @@ async function fetchStaticOptions() {
       if (!Array.isArray(list) || !list.length) continue;
       if (field === "genres" || field === "award" || field === "award_nom") {
         const source = field === "genres" ? IMDB_GENRE_OPTIONS : field === "award" ? IMDB_AWARD_WIN_OPTIONS : IMDB_AWARD_NOM_OPTIONS;
-        const merged = [...list];
+        const merged = field === "genres"
+          ? list.filter(item => !/^(soap|soap opera|telenovela|pembe dizi|pembe diziler)$/i.test(norm(String(item?.label || ""))))
+          : [...list];
         const normalizeOption = value => norm(String(value || "").replace(/[._-]+/g, " "));
         for (const imdbOption of source) {
           const imdbNames = [imdbOption.label, ...(imdbOption.extra?.aliases || [])].map(normalizeOption);
           const matches = merged.filter(item => [item.label, ...(item.extra?.aliases || [])].some(value => imdbNames.includes(normalizeOption(value))));
           const existing = matches[0];
           if (existing) {
-            existing.extra = { ...(existing.extra || {}), aliases: [...new Set([...(existing.extra?.aliases || []), ...(imdbOption.extra?.aliases || []), ...matches.slice(1).flatMap(item => item.extra?.aliases || [])])] };
+            const sourceTmdbId = /^\d+$/.test(String(existing.id || "")) ? String(existing.id) : existing.extra?.tmdbId;
+            existing.extra = { ...(existing.extra || {}), aliases: [...new Set([...(existing.extra?.aliases || []), ...(imdbOption.extra?.aliases || []), ...matches.slice(1).flatMap(item => item.extra?.aliases || [])])], ...(sourceTmdbId ? { tmdbId: sourceTmdbId } : {}) };
+            // UI/backend hiyerarşisi için sabit kanonik ID korunur; TMDB sayısal ID ayrı saklanır.
+            existing.id = imdbOption.id;
+            existing.label = imdbOption.label;
             for (const duplicate of matches.slice(1)) { const index = merged.indexOf(duplicate); if (index >= 0) merged.splice(index, 1); }
           } else merged.push(imdbOption);
         }

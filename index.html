@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&family=Roboto+Condensed:wght@400;500;600;700&family=Libre+Franklin:wght@400;500;600;700&family=DM+Sans:wght@400;500;700&family=Montserrat:wght@400;500;700&family=Nunito:wght@400;700;900&family=Oswald:wght@700&family=Plus+Jakarta+Sans:wght@400;600;700&family=PT+Sans:wght@400;700&family=Amiri:wght@400;700&family=Cinzel+Decorative:wght@700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=EB+Garamond:wght@500;700&family=Forum&family=Inter:wght@400;500;600;700&family=Lora:wght@400;500;600&family=Marcellus&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261219-1">
+<link rel="stylesheet" href="styles.css?v=20261221-genre-1">
 </head>
 <body>
 <noscript><p style="padding:20px;color:#f87171;font-family:system-ui,sans-serif;">Film Keşif Motoru için JavaScript gereklidir.</p></noscript>
@@ -72,17 +72,14 @@
     <div class="score-field"><label for="runtimeMin">Film süresi (en az)</label><input type="number" id="runtimeMin" min="0" step="1" placeholder="0 dk"></div>
     <div class="score-field"><label for="runtimeMax">Film süresi (en çok)</label><input type="number" id="runtimeMax" min="0" step="1" placeholder="– dk"></div>
   </div>
-  <div class="genre-filter-group" aria-label="Film türü filtresi">
-    <div class="ms" data-ms data-name="genres">
-      <span class="ms-label">Film türü</span>
-      <div class="ms-box"><div class="ms-chips"></div><input class="ms-input" type="text" maxlength="100" placeholder="Ana tür ara veya değer gir..." aria-label="Film türü ara"><button type="button" class="ms-arrow" aria-label="Seçenekleri aç/kapat" aria-expanded="false">▼</button></div>
-      <div class="ms-panel"><div class="ms-panel-head"><button type="button" class="ms-select-all" data-state="">Tümünü seç</button></div><div class="ms-options"></div><div class="ms-suggestions"></div></div>
-      <div class="ms-extra"><label><input type="checkbox" class="ms-conflict"> Çakışan filmleri dahil et</label></div>
-    </div>
-    <div class="genre-subfilter-heading">Alt türler</div>
-    <div class="ms genre-subfilter" data-ms data-name="subgenres">
-      <span class="ms-label">Alt tür seçimi</span>
-      <div class="ms-box"><div class="ms-chips"></div><input class="ms-input" type="text" maxlength="100" placeholder="Alt tür ara veya yaz..." aria-label="Alt tür ara"><button type="button" class="ms-arrow" aria-label="Seçenekleri aç/kapat" aria-expanded="false">▼</button></div>
+  <div class="ms genre-hierarchy" data-ms data-name="genres">
+    <span class="ms-label">Film türü</span>
+    <div class="ms-box"><div class="ms-chips"></div><input class="ms-input" type="text" maxlength="100" placeholder="Ana tür veya alt tür ara..." aria-label="Film türü ara"><button type="button" class="ms-arrow" aria-label="Seçenekleri aç/kapat" aria-expanded="false">▼</button></div>
+    <div class="ms-panel"><div class="ms-panel-head"><button type="button" class="ms-select-all" data-state="">Tümünü seç</button></div><div class="ms-options"></div><div class="ms-suggestions"></div></div>
+    <div class="ms-extra"><label><input type="checkbox" class="ms-conflict"> Çakışan filmleri dahil et</label></div>
+    <div class="ms genre-subfilter-state" data-ms data-name="subgenres" aria-hidden="true">
+      <span class="ms-label">Alt tür tercih durumu</span>
+      <div class="ms-box"><div class="ms-chips"></div><input class="ms-input" type="text" maxlength="100" aria-label="Alt tür tercih durumu"><button type="button" class="ms-arrow" aria-label="Alt tür tercih durumu" aria-expanded="false">▼</button></div>
       <div class="ms-panel"><div class="ms-panel-head"><button type="button" class="ms-select-all" data-state="">Tümünü seç</button></div><div class="ms-options"></div><div class="ms-suggestions"></div></div>
       <div class="ms-extra"><label><input type="checkbox" class="ms-conflict"> Çakışan filmleri dahil et</label></div>
     </div>
@@ -397,15 +394,15 @@
 <script src="options.js?v=20261217-2" defer></script>
 <script src="i18n.js?v=20261206-1" defer></script>
 <script src="app-priorities.js?v=20261204" defer></script>
-<script src="app-defs.js?v=20261219-1" defer></script>
+<script src="app-defs.js?v=20261221-genre-1" defer></script>
 <script src="app-taxonomy.subgenres.js?v=20261204" defer></script>
 <script src="app-taxonomy.tropes.js?v=20261204" defer></script>
 <script src="app-taxonomy.themes.js?v=20261204" defer></script>
-<script src="app-taxonomy.js?v=20261204" defer></script>
-<script src="app-ms.js?v=20261217-3" defer></script>
+<script src="app-taxonomy.js?v=20261221-genre-1" defer></script>
+<script src="app-ms.js?v=20261221-genre-1" defer></script>
 <script src="app-render.js?v=20261217-5" defer></script>
 
-<script src="app-2.js?v=20261219-1" defer></script>
+<script src="app-2.js?v=20261221-genre-1" defer></script>
 <script src="user-ui1.js?v=20261204" defer></script>
 <script src="user-ui2.js?v=20261209" defer></script>
 <script src="user-ui3.js?v=20261217-2" defer></script>

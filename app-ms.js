@@ -189,6 +189,31 @@ function msInit(root) {
   const renderOptions = () => {
     syncStaticOptions();
 
+    if (name === "genres") {
+      const q = norm(input.value);
+      const childRoot = root.querySelector('[data-ms][data-name="subgenres"]');
+      const childState = childRoot ? MS_STATE.get(childRoot) : null;
+      const childOptions = STATIC_OPTIONS.subgenres || [];
+      const parentOptions = q ? options.filter(o => norm(o.label).includes(q) || norm(window.disfilmTranslate?.(o.label) || o.label).includes(q)) : options;
+      const matchingChildren = q ? childOptions.filter(o => [o.label, ...(o.extra?.aliases || [])].some(value => norm(value).includes(q)) || norm(window.disfilmTranslate?.(o.label) || o.label).includes(q)) : childOptions;
+      const parentsWithChildren = new Set(matchingChildren.map(o => String(o.parentId || "")));
+      const parentMarkup = parentOptions.map(parent => {
+        const parentId = String(parent.id);
+        const parentState = state.selected.get(parentId) || "";
+        const children = matchingChildren.filter(child => String(child.parentId || "") === parentId);
+        const expanded = q && children.length > 0;
+        const childMarkup = children.map(child => {
+          const childId = String(child.id);
+          const explicitState = childState?.selected.get(childId) || "";
+          const childStatus = explicitState || parentState;
+          return `<div class="ms-option ms-child-option${childStatus === "include" ? " ms-option-included" : childStatus === "exclude" ? " ms-option-excluded" : ""}" data-id="${esc(childId)}" role="option" aria-selected="${childStatus ? "true" : "false"}"><span class="ms-opt-label">${esc(child.label)}</span><button type="button" class="ms-check" data-kind="child" data-id="${esc(childId)}" data-state="${childStatus}" aria-pressed="${childStatus ? "true" : "false"}">${childStatus === "include" ? "✓" : childStatus === "exclude" ? "×" : ""}</button></div>`;
+        }).join("");
+        return `<section class="ms-hier-group${expanded ? " open" : ""}" data-parent="${esc(parentId)}"><div class="ms-option ms-parent-option${parentState === "include" ? " ms-option-included" : parentState === "exclude" ? " ms-option-excluded" : ""}" data-id="${esc(parentId)}" role="option" aria-selected="${parentState ? "true" : "false"}"><span class="ms-opt-label">${esc(parent.label)}</span><button type="button" class="ms-check" data-kind="parent" data-id="${esc(parentId)}" data-state="${parentState}" aria-pressed="${parentState ? "true" : "false"}">${parentState === "include" ? "✓" : parentState === "exclude" ? "×" : ""}</button>${children.length ? `<button type="button" class="ms-group-toggle" aria-label="${esc(parent.label)} alt türlerini aç/kapat" aria-expanded="${expanded ? "true" : "false"}">⌄</button>` : ""}</div>${children.length ? `<div class="ms-hier-children${expanded ? " open" : ""}">${childMarkup}</div>` : ""}</section>`;
+      }).join("");
+      optionsEl.innerHTML = parentMarkup || `<div class="ms-empty">Eşleşen tür bulunamadı</div>`;
+      return;
+    }
+
     const q = norm(input.value);
     let filtered;
 
@@ -202,26 +227,42 @@ function msInit(root) {
       filtered = options;
     }
 
-    const renderOption = o => {
+    optionsEl.innerHTML = filtered.map(o => {
       const st = state.selected.get(String(o.id)) || "";
+
       const flagUrl = getFlagUrl(name, o);
+
       let avatar = "";
-      if (flagUrl) avatar = `<img class="ms-avatar" style="border-radius:3px;object-fit:contain;padding:2px;" src="${esc(flagUrl)}" alt="" onerror="this.style.display='none'">`;
-      else if (o.profile_path) avatar = `<img class="ms-avatar" src="${esc(profileUrl(o.profile_path, "w45"))}" alt="">`;
-      return `<div class="ms-option${st === "include" ? " ms-option-included" : st === "exclude" ? " ms-option-excluded" : ""}" data-id="${esc(o.id)}" role="option" aria-selected="${st ? "true" : "false"}">${avatar}<span class="ms-opt-label">${esc(o.label)}</span><button type="button" class="ms-check" data-id="${esc(o.id)}" data-state="${st}" aria-pressed="${st ? "true" : "false"}">${st === "include" ? "✓" : st === "exclude" ? "×" : ""}</button></div>`;
-    };
-    if (name === "subgenres" && !q) {
-      const groupLabels = { action: "Aksiyon", adventure: "Macera", crime: "Suç", drama: "Dram", thriller: "Gerilim", horror: "Korku", comedy: "Komedi", "sci-fi": "Bilim Kurgu", western: "Western", mystery: "Gizem", music: "Müzik", fantasy: "Fantastik", series: "Dizi" };
-      const grouped = new Map();
-      for (const option of filtered) {
-        const group = option.parentGenre || "drama";
-        if (!grouped.has(group)) grouped.set(group, []);
-        grouped.get(group).push(option);
+
+      if (flagUrl) {
+        avatar =
+          `<img class="ms-avatar" ` +
+          `style="border-radius:3px;object-fit:contain;padding:2px;" ` +
+          `src="${esc(flagUrl)}" alt="" ` +
+          `onerror="this.style.display='none'">`;
+      } else if (o.profile_path) {
+        avatar =
+          `<img class="ms-avatar" ` +
+          `src="${esc(profileUrl(o.profile_path, "w45"))}" alt="">`;
       }
-      optionsEl.innerHTML = [...grouped.entries()].map(([group, items]) => `<details class="ms-option-group"><summary>${esc(groupLabels[group] || group)} <span>(${items.length})</span></summary>${items.map(renderOption).join("")}</details>`).join("");
-    } else {
-      optionsEl.innerHTML = filtered.map(renderOption).join("");
-    }
+
+      return `
+        <div class="ms-option${st === "include" ? " ms-option-included" : st === "exclude" ? " ms-option-excluded" : ""}"
+             data-id="${esc(o.id)}"
+             role="option"
+             aria-selected="${st ? "true" : "false"}">
+          ${avatar}
+          <span class="ms-opt-label">${esc(o.label)}</span>
+          <button type="button"
+                  class="ms-check"
+                  data-id="${esc(o.id)}"
+                  data-state="${st}"
+                  aria-pressed="${st ? "true" : "false"}">
+            ${st === "include" ? "✓" : st === "exclude" ? "×" : ""}
+          </button>
+        </div>
+      `;
+    }).join("");
 
     if (searching) {
       optionsEl.innerHTML =
@@ -393,6 +434,42 @@ function msInit(root) {
   };
 
   optionsEl.addEventListener("click", async (e) => {
+    if (name === "genres") {
+      const toggle = e.target.closest(".ms-group-toggle");
+      if (toggle) {
+        e.stopPropagation();
+        const group = toggle.closest(".ms-hier-group");
+        const open = !group.classList.contains("open");
+        group.classList.toggle("open", open);
+        group.querySelector(".ms-hier-children")?.classList.toggle("open", open);
+        toggle.setAttribute("aria-expanded", String(open));
+        return;
+      }
+      const childRow = e.target.closest(".ms-child-option");
+      if (childRow) {
+        e.stopPropagation();
+        const childRoot = root.querySelector('[data-ms][data-name="subgenres"]');
+        const childState = childRoot && MS_STATE.get(childRoot);
+        if (!childState) return;
+        const id = String(e.target.closest(".ms-check")?.dataset.id || childRow.dataset.id || "");
+        const option = (STATIC_OPTIONS.subgenres || []).find(item => String(item.id) === id);
+        if (!option) return;
+        const inherited = state.selected.get(String(option.parentId || "")) || "";
+        const explicit = childState.selected.get(id) || "";
+        const next = explicit
+          ? (explicit === "include" ? "exclude" : "")
+          : (inherited === "include" ? "exclude" : "include");
+        if (next) {
+          childState.selected.set(id, next);
+          childState.optionLabels.set(id, option.label);
+        } else {
+          childState.selected.delete(id);
+          childState.optionLabels.delete(id);
+        }
+        renderOptions();
+        return;
+      }
+    }
     const optionRow = e.target.closest(".ms-option");
     const btn = e.target.closest(".ms-check");
     if (!btn && !optionRow) return;
@@ -678,10 +755,17 @@ function msGetValues(root) {
       st.optionLabels?.get(id) ||
       id;
 
+    const item = { id: resolvedId, label };
+    if (opt?.extra?.tmdbId != null) item.tmdbId = String(opt.extra.tmdbId);
+    if (name === "subgenres" && opt?.parentId) {
+      item.parentId = String(opt.parentId);
+      const parentOption = (STATIC_OPTIONS.genres || []).find(parent => String(parent.id) === item.parentId);
+      if (parentOption?.extra?.tmdbId != null) item.parentTmdbId = String(parentOption.extra.tmdbId);
+    }
     if (s === "include") {
-      include.push({ id: resolvedId, label });
+      include.push(item);
     } else if (s === "exclude") {
-      exclude.push({ id: resolvedId, label });
+      exclude.push(item);
     }
   }
 
