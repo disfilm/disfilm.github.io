@@ -275,7 +275,7 @@
     const existing = new Set(opts[name].map(o => String(o.id)));
     for (const e of arr) {
       if (!existing.has(String(e.id))) {
-        opts[name].push({ id: e.id, label: e.label });
+        opts[name].push({ id: e.id, label: e.label, ...(name === "subgenres" && e.parentGenre ? { parentGenre: e.parentGenre } : {}) });
         existing.add(String(e.id));
       }
     }
@@ -287,6 +287,24 @@
   }
 
   mergeInto(STATIC_OPTIONS, "subgenres", SUBGENRES_UI);
+  const genreParentLabels = { action: "Aksiyon", adventure: "Macera", crime: "Suç", drama: "Dram", thriller: "Gerilim", horror: "Korku", comedy: "Komedi", "sci-fi": "Bilim Kurgu", western: "Western", mystery: "Gizem", music: "Müzik", fantasy: "Fantastik", series: "Dizi" };
+  const seriesSubgenres = [
+    ["action-adventure", "Aksiyon ve Macera"], ["animation", "Animasyon"], ["comedy", "Komedi"],
+    ["crime", "Suç"], ["documentary", "Belgesel"], ["drama", "Dram"], ["family", "Aile"],
+    ["kids", "Çocuk"], ["mystery", "Gizem"], ["news", "Haber"], ["reality", "Reality"],
+    ["sci-fi-fantasy", "Bilim Kurgu ve Fantastik"], ["soap", "Pembe Dizi"], ["talk", "Talk Show"],
+    ["war-politics", "Savaş ve Politika"], ["western", "Western"]
+  ];
+  for (const [id, label] of seriesSubgenres) {
+    const optionId = `series_subgenre:${id}`;
+    if (!STATIC_OPTIONS.subgenres.some(item => String(item.id) === optionId)) STATIC_OPTIONS.subgenres.push({ id: optionId, label, parentGenre: "series" });
+  }
+  for (const [parentGenre, parentLabel] of Object.entries(genreParentLabels)) {
+    const id = `other_subgenre:${parentGenre}`;
+    if (!STATIC_OPTIONS.subgenres.some(item => String(item.id) === id)) {
+      STATIC_OPTIONS.subgenres.push({ id, label: `Diğer (${parentLabel} alt türü)`, parentGenre });
+    }
+  }
   mergeInto(STATIC_OPTIONS, "tropes", TROPES_UI);
   mergeInto(STATIC_OPTIONS, "themes", THEMES_UI);
 

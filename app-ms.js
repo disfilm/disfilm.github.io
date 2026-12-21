@@ -202,42 +202,26 @@ function msInit(root) {
       filtered = options;
     }
 
-    optionsEl.innerHTML = filtered.map(o => {
+    const renderOption = o => {
       const st = state.selected.get(String(o.id)) || "";
-
       const flagUrl = getFlagUrl(name, o);
-
       let avatar = "";
-
-      if (flagUrl) {
-        avatar =
-          `<img class="ms-avatar" ` +
-          `style="border-radius:3px;object-fit:contain;padding:2px;" ` +
-          `src="${esc(flagUrl)}" alt="" ` +
-          `onerror="this.style.display='none'">`;
-      } else if (o.profile_path) {
-        avatar =
-          `<img class="ms-avatar" ` +
-          `src="${esc(profileUrl(o.profile_path, "w45"))}" alt="">`;
+      if (flagUrl) avatar = `<img class="ms-avatar" style="border-radius:3px;object-fit:contain;padding:2px;" src="${esc(flagUrl)}" alt="" onerror="this.style.display='none'">`;
+      else if (o.profile_path) avatar = `<img class="ms-avatar" src="${esc(profileUrl(o.profile_path, "w45"))}" alt="">`;
+      return `<div class="ms-option${st === "include" ? " ms-option-included" : st === "exclude" ? " ms-option-excluded" : ""}" data-id="${esc(o.id)}" role="option" aria-selected="${st ? "true" : "false"}">${avatar}<span class="ms-opt-label">${esc(o.label)}</span><button type="button" class="ms-check" data-id="${esc(o.id)}" data-state="${st}" aria-pressed="${st ? "true" : "false"}">${st === "include" ? "✓" : st === "exclude" ? "×" : ""}</button></div>`;
+    };
+    if (name === "subgenres" && !q) {
+      const groupLabels = { action: "Aksiyon", adventure: "Macera", crime: "Suç", drama: "Dram", thriller: "Gerilim", horror: "Korku", comedy: "Komedi", "sci-fi": "Bilim Kurgu", western: "Western", mystery: "Gizem", music: "Müzik", fantasy: "Fantastik", series: "Dizi" };
+      const grouped = new Map();
+      for (const option of filtered) {
+        const group = option.parentGenre || "drama";
+        if (!grouped.has(group)) grouped.set(group, []);
+        grouped.get(group).push(option);
       }
-
-      return `
-        <div class="ms-option${st === "include" ? " ms-option-included" : st === "exclude" ? " ms-option-excluded" : ""}"
-             data-id="${esc(o.id)}"
-             role="option"
-             aria-selected="${st ? "true" : "false"}">
-          ${avatar}
-          <span class="ms-opt-label">${esc(o.label)}</span>
-          <button type="button"
-                  class="ms-check"
-                  data-id="${esc(o.id)}"
-                  data-state="${st}"
-                  aria-pressed="${st ? "true" : "false"}">
-            ${st === "include" ? "✓" : st === "exclude" ? "×" : ""}
-          </button>
-        </div>
-      `;
-    }).join("");
+      optionsEl.innerHTML = [...grouped.entries()].map(([group, items]) => `<details class="ms-option-group"><summary>${esc(groupLabels[group] || group)} <span>(${items.length})</span></summary>${items.map(renderOption).join("")}</details>`).join("");
+    } else {
+      optionsEl.innerHTML = filtered.map(renderOption).join("");
+    }
 
     if (searching) {
       optionsEl.innerHTML =

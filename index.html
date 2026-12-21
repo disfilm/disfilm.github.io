@@ -72,17 +72,20 @@
     <div class="score-field"><label for="runtimeMin">Film süresi (en az)</label><input type="number" id="runtimeMin" min="0" step="1" placeholder="0 dk"></div>
     <div class="score-field"><label for="runtimeMax">Film süresi (en çok)</label><input type="number" id="runtimeMax" min="0" step="1" placeholder="– dk"></div>
   </div>
-  <div class="ms" data-ms data-name="genres">
-    <span class="ms-label">Film türü</span>
-    <div class="ms-box"><div class="ms-chips"></div><input class="ms-input" type="text" maxlength="100" placeholder="Ara veya değer gir..." aria-label="Film türü ara"><button type="button" class="ms-arrow" aria-label="Seçenekleri aç/kapat" aria-expanded="false">▼</button></div>
-    <div class="ms-panel"><div class="ms-panel-head"><button type="button" class="ms-select-all" data-state="">Tümünü seç</button></div><div class="ms-options"></div><div class="ms-suggestions"></div></div>
-    <div class="ms-extra"><label><input type="checkbox" class="ms-conflict"> Çakışan filmleri dahil et</label></div>
-  </div>
-  <div class="ms" data-ms data-name="subgenres">
-    <span class="ms-label">Alt türler</span>
-    <div class="ms-box"><div class="ms-chips"></div><input class="ms-input" type="text" maxlength="100" placeholder="Alt tür ara veya yaz..." aria-label="Alt tür ara"><button type="button" class="ms-arrow" aria-label="Seçenekleri aç/kapat" aria-expanded="false">▼</button></div>
-    <div class="ms-panel"><div class="ms-panel-head"><button type="button" class="ms-select-all" data-state="">Tümünü seç</button></div><div class="ms-options"></div><div class="ms-suggestions"></div></div>
-    <div class="ms-extra"><label><input type="checkbox" class="ms-conflict"> Çakışan filmleri dahil et</label></div>
+  <div class="genre-filter-group" aria-label="Film türü filtresi">
+    <div class="ms" data-ms data-name="genres">
+      <span class="ms-label">Film türü</span>
+      <div class="ms-box"><div class="ms-chips"></div><input class="ms-input" type="text" maxlength="100" placeholder="Ana tür ara veya değer gir..." aria-label="Film türü ara"><button type="button" class="ms-arrow" aria-label="Seçenekleri aç/kapat" aria-expanded="false">▼</button></div>
+      <div class="ms-panel"><div class="ms-panel-head"><button type="button" class="ms-select-all" data-state="">Tümünü seç</button></div><div class="ms-options"></div><div class="ms-suggestions"></div></div>
+      <div class="ms-extra"><label><input type="checkbox" class="ms-conflict"> Çakışan filmleri dahil et</label></div>
+    </div>
+    <div class="genre-subfilter-heading">Alt türler</div>
+    <div class="ms genre-subfilter" data-ms data-name="subgenres">
+      <span class="ms-label">Alt tür seçimi</span>
+      <div class="ms-box"><div class="ms-chips"></div><input class="ms-input" type="text" maxlength="100" placeholder="Alt tür ara veya yaz..." aria-label="Alt tür ara"><button type="button" class="ms-arrow" aria-label="Seçenekleri aç/kapat" aria-expanded="false">▼</button></div>
+      <div class="ms-panel"><div class="ms-panel-head"><button type="button" class="ms-select-all" data-state="">Tümünü seç</button></div><div class="ms-options"></div><div class="ms-suggestions"></div></div>
+      <div class="ms-extra"><label><input type="checkbox" class="ms-conflict"> Çakışan filmleri dahil et</label></div>
+    </div>
   </div>
   <div class="ms" data-ms data-name="tropes">
     <span class="ms-label">Klişeler / anlatı motifleri</span>

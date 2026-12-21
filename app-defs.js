@@ -71,11 +71,21 @@ const IMDB_GENRE_OPTIONS = [
   ["comedy", "Komedi", "Comedy"], ["crime", "Suç", "Crime"], ["documentary", "Belgesel", "Documentary"],
   ["drama", "Dram", "Drama"], ["family", "Aile", "Family"], ["fantasy", "Fantastik", "Fantasy"],
   ["history", "Tarih", "History"], ["horror", "Korku", "Horror"], ["music", "Müzik", "Music"],
-  ["mystery", "Gizem", "Mystery"], ["romance", "Romantik", "Romance"], ["sci-fi", "Bilim Kurgu", "Sci-Fi"],
+  ["mystery", "Gizem", "Mystery"], ["romance", "Romantik", "Romance"], ["sci-fi", "Bilim Kurgu", "Sci-Fi", "Science Fiction"],
   ["thriller", "Gerilim", "Thriller"], ["war", "Savaş", "War"], ["western", "Western", "Western"],
-  ["game-show", "Yarışma Programı", "Game-Show"], ["reality-tv", "Reality TV", "Reality-TV"],
-  ["news", "Haber", "News"], ["sport", "Spor", "Sport"], ["talk-show", "Talk Show", "Talk-Show"]
-].map(([id, label, alias]) => ({ id: `imdb:${id}`, label, extra: { aliases: [alias, ...(id === "western" ? ["Vahşi Batı", "Wild West"] : [])] } }));
+  ["adult", "Yetişkin", "Adult"], ["biography", "Biyografi", "Biography"], ["film-noir", "Kara Film", "Film-Noir", "Film Noir"],
+  ["game-show", "Yarışma Programı", "Game-Show"], ["musical", "Müzikal", "Musical"], ["news", "Haber", "News"],
+  ["reality-tv", "Reality TV", "Reality-TV", "Reality TV"], ["short", "Kısa Film", "Short"], ["sport", "Spor", "Sport"],
+  ["talk-show", "Talk Show", "Talk-Show", "Talk"], ["tv-movie", "TV Filmi", "TV Movie"],
+  ["holiday", "Tatil / Bayram", "Holiday"], ["sporting-event", "Spor Etkinliği", "Sporting Event"],
+  ["superhero", "Süper Kahraman", "Superhero"], ["suspense", "Merak / Gerilim", "Suspense"],
+  ["soap", "Pembe Dizi", "Soap"], ["special-interest", "Özel İlgi Alanı", "Special Interest"],
+  ["children", "Çocuk", "Children", "Kids"], ["home-and-garden", "Ev ve Bahçe", "Home and Garden"],
+  ["donghua", "Donghua", "Donghua"], ["anime", "Anime", "Anime"],
+  ["reality", "Reality", "Reality"],
+  ["series", "Dizi", "TV", "TV Show", "Series", "Television"],
+  ["other", "Diğer (ana tür)", "none", "other"]
+].map(([id, label, ...aliases]) => ({ id: `catalog:${id}`, label, extra: { aliases } }));
 
 const IMDB_AWARD_OPTIONS = [
   ["oscar_winner", "Oscar kazananı", ["Academy Award", "Academy Awards", "Oscar"]], ["oscar_nominee", "Oscar adayı", ["Academy Award nominee", "Academy Awards"]],

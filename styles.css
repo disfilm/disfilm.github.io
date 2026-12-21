@@ -1460,3 +1460,14 @@ body .film-card:not(.disfilm-admin-manager-card) [data-field-refresh]:not(.field
 @media(max-width:420px){.imdb-extra-actions>button{font-size:.7rem;padding:6px 3px;}}
 
 .imdb-other-images[open]{grid-column:1/-1;}
+
+/* Film türü ve alt türleri tek filtre grubu içinde tutulur; diğer filtrelerin düzeni değişmez. */
+.genre-filter-group { border: 1px solid var(--card-border); border-radius: 8px; padding: 10px 10px 2px; margin: 0 0 14px; }
+.genre-filter-group > .ms { margin-bottom: 44px; }
+.genre-subfilter-heading { font-size: .82rem; font-weight: 600; color: var(--text-muted); border-top: 1px solid var(--card-border); padding-top: 10px; margin: 2px 0 0; }
+.genre-filter-group > .genre-subfilter { margin-top: 0; }
+
+.ms-option-group { border-bottom: 1px solid var(--card-border); }
+.ms-option-group > summary { cursor: pointer; position: sticky; top: 0; z-index: 1; padding: 8px 10px; font-size: .8rem; font-weight: 700; color: var(--text-main); background: var(--panel-bg); list-style-position: inside; }
+.ms-option-group > summary span { color: var(--text-muted); font-weight: 400; }
+.ms-option-group[open] > summary { border-bottom: 1px solid var(--card-border); }
