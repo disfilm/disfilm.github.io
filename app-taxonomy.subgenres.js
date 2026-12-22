@@ -2,8 +2,8 @@
 // app-taxonomy.js birleştiricisi tarafından okunur.
 // TAXONOMY_VERSION 2.3.0
 window.__TAXONOMY_SUBGENRES = [
-  { id: "film_noir", parentGenre: "drama", label: "Kara film", label_en: "Film Noir" },
-  { id: "neo_noir", parentGenre: "mystery", label: "Yeni kara film", label_en: "Neo-Noir" },
+  { id: "film_noir", parentGenre: "drama", label: "Kara Film", label_en: "Film Noir" },
+  { id: "neo_noir", parentGenre: "mystery", label: "Yeni Kara Film", label_en: "Neo-Noir" },
   { id: "heist", parentGenre: "crime", label: "Soygun filmi", label_en: "Heist" },
   { id: "coming_of_age", parentGenre: "drama", label: "Büyüme hikâyesi", label_en: "Coming-of-Age" },
   { id: "road_movie", parentGenre: "adventure", label: "Yol filmi", label_en: "Road Movie" },
@@ -58,8 +58,8 @@ window.__TAXONOMY_SUBGENRES = [
   { id: "martial_arts", parentGenre: "action", label: "Dövüş sanatları filmi", label_en: "Martial Arts" },
   { id: "kung_fu", parentGenre: "action", label: "Kung fu filmi", label_en: "Kung Fu" },
   { id: "samurai", parentGenre: "action", label: "Samuray filmi", label_en: "Samurai" },
-  { id: "spaghetti_western", parentGenre: "western", label: "Spagetti western", label_en: "Spaghetti Western" },
-  { id: "contemporary_western", parentGenre: "western", label: "Çağdaş western", label_en: "Contemporary Western" },
+  { id: "spaghetti_western", parentGenre: "western", label: "Spagetti Vahşi Batı", label_en: "Spaghetti Western" },
+  { id: "contemporary_western", parentGenre: "western", label: "Çağdaş Vahşi Batı", label_en: "Contemporary Western" },
   { id: "music_documentary", parentGenre: "music", label: "Müzik belgeseli", label_en: "Music Documentary" },
   { id: "true_crime_documentary", parentGenre: "crime", label: "Suç belgeseli", label_en: "True Crime Documentary" },
   // YENİ 16 (TAXONOMY_VERSION 2.0.0)
@@ -70,7 +70,7 @@ window.__TAXONOMY_SUBGENRES = [
   { id: "historical_drama", parentGenre: "drama", label: "Tarihî olay dramı", label_en: "Historical Drama" },
   { id: "war_drama", parentGenre: "drama", label: "Savaş dramı", label_en: "War Drama" },
   { id: "anti_war_film", parentGenre: "drama", label: "Savaş karşıtı film", label_en: "Anti-War Film" },
-  { id: "western_revisionist", parentGenre: "western", label: "Revizyonist western", label_en: "Revisionist Western" },
+  { id: "western_revisionist", parentGenre: "western", label: "Revizyonist Vahşi Batı", label_en: "Revisionist Western" },
   { id: "gothic_horror", parentGenre: "horror", label: "Gotik korku", label_en: "Gothic Horror" },
   { id: "cosmic_horror", parentGenre: "horror", label: "Kozmik korku", label_en: "Cosmic Horror" },
   { id: "folk_musical", parentGenre: "music", label: "Halk müzikalı", label_en: "Folk Musical" },

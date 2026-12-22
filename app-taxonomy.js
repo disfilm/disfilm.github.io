@@ -340,7 +340,7 @@
   const makeOtherSubgenreOptions = () => allMainParentIds().map(parentId => {
     const parent = (STATIC_OPTIONS.genres || []).find(item => String(item.id) === parentId);
     return {
-      id: `other_subgenre:${parentId}`, label: "Diğer (alt tür)", parentId,
+      id: `other_subgenre:${parentId}`, label: "Diğer", parentId,
       parentLabel: parent?.label || parentId,
       parentAliases: parent?.extra?.aliases || [],
       parentTmdbId: parent?.extra?.tmdbId || null,

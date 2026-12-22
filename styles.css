@@ -1484,3 +1484,28 @@ body .film-card:not(.disfilm-admin-manager-card) [data-field-refresh]:not(.field
 .genre-hierarchy .ms-parent-option .ms-opt-label { margin: 0; }
 
 .identity-match-status{margin:6px 0 0;padding:5px 8px;border-left:2px solid var(--year-color);color:var(--text-muted);font-size:.72rem;line-height:1.35}
+
+
+/* df16: compact, aligned Turkish genre hierarchy and brand header. */
+.brand-logo { display:flex; align-items:center; justify-content:flex-start; width:calc(100% - 170px); max-width:calc(100% - 170px); min-height:58px; margin:0 0 8px; }
+.brand-logo img { display:block; width:clamp(150px, 31vw, 240px); max-width:100%; height:auto; object-fit:contain; }
+header .brand-logo { width:calc(100% - 170px); max-width:calc(100% - 170px); }
+header .disfilm-preferences { width:156px; grid-template-columns:23px minmax(0,1fr) 23px minmax(0,1fr); gap:5px; }
+header .disfilm-preferences .preference-icon { width:23px; font-size:17px; }
+header .disfilm-preferences select { height:32px; font-size:.76rem; padding:3px 4px; }
+#uui-user-bar { width:156px; gap:5px; }
+#uui-user-bar button { min-height:31px; font-size:.75rem !important; padding:5px 4px !important; }
+.genre-hierarchy .ms-parent-option { min-height:18px; padding:0 8px; font-weight:750; gap:8px; }
+.genre-hierarchy .ms-parent-option .ms-group-toggle { font-weight:800; color:var(--text-main); }
+.genre-hierarchy .ms-parent-option .ms-opt-label { font-weight:800; }
+.genre-hierarchy .ms-parent-option .ms-check { width:18px; height:18px; flex:0 0 18px; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; padding:0; line-height:1; text-align:center; vertical-align:middle; }
+@media(max-width:600px) {
+  header .brand-logo { width:calc(100% - 140px); max-width:calc(100% - 140px); min-height:46px; }
+  header .brand-logo img { width:clamp(125px, 34vw, 185px); }
+  header .disfilm-preferences { width:128px; grid-template-columns:18px minmax(0,1fr) 18px minmax(0,1fr); gap:4px; }
+  header .disfilm-preferences .preference-icon { width:18px; font-size:15px; }
+  header .disfilm-preferences select { height:29px; font-size:.68rem; }
+  #uui-user-bar { width:128px; gap:4px; }
+  #uui-user-bar button { min-height:28px; font-size:.68rem !important; }
+}
+@media(max-width:360px) { header .brand-logo { width:calc(100% - 132px); max-width:calc(100% - 132px); } header .disfilm-preferences, #uui-user-bar { width:122px; } }

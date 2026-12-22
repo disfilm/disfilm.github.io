@@ -72,20 +72,20 @@ const IMDB_GENRE_OPTIONS = [
   ["drama", "Dram", "Drama"], ["family", "Aile", "Family"], ["fantasy", "Fantastik", "Fantasy"],
   ["history", "Tarih", "History"], ["horror", "Korku", "Horror"], ["music", "Müzik", "Music"],
   ["mystery", "Gizem", "Mystery"], ["romance", "Romantik", "Romance"], ["sci-fi", "Bilim Kurgu", "Sci-Fi"],
-  ["thriller", "Gerilim", "Thriller"], ["war", "Savaş", "War"], ["western", "Western", "Western"],
-  ["game-show", "Yarışma Programı", "Game-Show"], ["reality-tv", "Reality TV", "Reality-TV"],
-  ["news", "Haber", "News"], ["sport", "Spor", "Sport"], ["talk-show", "Talk Show", "Talk-Show"],
+  ["thriller", "Gerilim", "Thriller"], ["war", "Savaş", "War"], ["western", "Vahşi Batı", "Western"],
+  ["game-show", "Yarışma Programı", "Game-Show"], ["reality-tv", "Gerçeklik Programı", "Reality-TV"],
+  ["news", "Haber", "News"], ["sport", "Spor", "Sport"], ["talk-show", "Söyleşi Programı", "Talk-Show"],
   ["adult", "Yetişkin", "Adult"], ["tv-movie", "TV Filmi", "TV Movie"],
   ["trakt:eastern", "Doğu Sineması", "Eastern"], ["trakt:fan-film", "Hayran Filmi", "Fan Film"],
   ["trakt:indie", "Bağımsız Film", "Indie"], ["trakt:special-interest", "Özel İlgi", "Special Interest"],
   ["kinopoisk:ceremonies", "Törenler", "Ceremonies"], ["kinopoisk:games", "Oyunlar", "Games"],
   ["superhero", "Süper Kahraman", "Superhero"], ["anime", "Anime", "Anime"],
   ["trakt:disaster", "Felaket", "Disaster"], ["trakt:holiday", "Tatil", "Holiday"],
-  ["trakt:sporting-event", "Spor Etkinliği", "Sporting Event"], ["trakt:suspense", "Suspense", "Suspense"],
-  ["trakt:donghua", "Donghua", "Donghua"], ["trakt:musical", "Müzikal", "Musical"],
+  ["trakt:sporting-event", "Spor Etkinliği", "Sporting Event"], ["trakt:suspense", "Merak", "Suspense"],
+  ["trakt:donghua", "Çin Animasyonu", "Donghua"], ["trakt:musical", "Müzikal", "Musical"],
   ["trakt:short", "Kısa Film", "Short"], ["imdb:film-noir", "Kara Film", "Film Noir"],
   ["tv_series", "Dizi", "TV Series"], ["other_genre", "Diğer", "Other"]
-].map(([id, label, alias]) => ({ id: id.includes(":") ? id : (id.includes("_") && ["tv_series", "other_genre"].includes(id) ? id : `imdb:${id}`), label, extra: { aliases: [alias, ...(id === "western" ? ["Vahşi Batı", "Wild West"] : []), ...(id === "tv_series" ? ["TV Show", "Series", "Television"] : []), ...(id === "other_genre" ? ["None", "Unclassified", "Diğer ana tür"] : []), ...(id === "imdb:film-noir" ? ["Noir", "Kara film"] : []), ...(id === "trakt:short" ? ["Short Film", "Short Movie", "Kısa Film"] : [])] } }));
+].map(([id, label, alias]) => ({ id: id.includes(":") ? id : (id.includes("_") && ["tv_series", "other_genre"].includes(id) ? id : `imdb:${id}`), label, extra: { aliases: [alias, ...(id === "western" ? ["Vahşi Batı", "Wild West"] : []), ...(id === "tv_series" ? ["TV Show", "Series", "Television"] : []), ...(id === "other_genre" ? ["None", "Unclassified", "Diğer ana tür", "Other genre"] : []), ...(id === "imdb:film-noir" ? ["Noir", "Kara film"] : []), ...(id === "trakt:short" ? ["Short Film", "Short Movie", "Kısa Film"] : [])] } }));
 
 const IMDB_AWARD_OPTIONS = [
   ["oscar_winner", "Oscar kazananı", ["Academy Award", "Academy Awards", "Oscar"]], ["oscar_nominee", "Oscar adayı", ["Academy Award nominee", "Academy Awards"]],

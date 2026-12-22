@@ -29,6 +29,41 @@ const FLAG_FIELDS = new Set([
 ]);
 
 const dynamicSearchCache = new Map();
+// Genre labels are always presented in Turkish, including provider-supplied dynamic values.
+const GENRE_LABEL_TR = new Map(Object.entries({
+  "action":"Aksiyon", "боевик":"Aksiyon", "adventure":"Macera", "приключения":"Macera",
+  "animation":"Animasyon", "мультфильм":"Animasyon", "анимация":"Animasyon",
+  "comedy":"Komedi", "комедия":"Komedi", "crime":"Suç", "криминал":"Suç",
+  "documentary":"Belgesel", "документальный":"Belgesel", "drama":"Dram", "драма":"Dram",
+  "family":"Aile", "семейный":"Aile", "fantasy":"Fantastik", "фэнтези":"Fantastik",
+  "history":"Tarih", "история":"Tarih", "horror":"Korku", "ужасы":"Korku",
+  "music":"Müzik", "музыка":"Müzik", "mystery":"Gizem", "детектив":"Gizem",
+  "romance":"Romantik", "мелодрама":"Romantik", "sci-fi":"Bilim Kurgu", "science fiction":"Bilim Kurgu", "фантастика":"Bilim Kurgu",
+  "thriller":"Gerilim", "триллер":"Gerilim", "war":"Savaş", "военный":"Savaş",
+  "western":"Vahşi Batı", "вестерн":"Vahşi Batı", "game-show":"Yarışma Programı", "game show":"Yarışma Programı", "игра":"Yarışma Programı",
+  "reality-tv":"Gerçeklik Programı", "reality tv":"Gerçeklik Programı", "реальное тв":"Gerçeklik Programı", "news":"Haber", "новости":"Haber",
+  "sport":"Spor", "спорт":"Spor", "talk-show":"Söyleşi Programı", "talk show":"Söyleşi Programı", "ток-шоу":"Söyleşi Programı",
+  "adult":"Yetişkin", "эротика":"Yetişkin", "tv movie":"TV Filmi", "tv film":"TV Filmi", "телефильм":"TV Filmi",
+  "eastern":"Doğu Sineması", "fan film":"Hayran Filmi", "indie":"Bağımsız Film", "special interest":"Özel İlgi",
+  "ceremonies":"Törenler", "games":"Oyunlar", "superhero":"Süper Kahraman", "супергерой":"Süper Kahraman",
+  "anime":"Anime", "аниме":"Anime", "disaster":"Felaket", "катастрофа":"Felaket",
+  "holiday":"Tatil", "праздник":"Tatil", "sporting event":"Spor Etkinliği", "suspense":"Merak",
+  "donghua":"Çin Animasyonu", "musical":"Müzikal", "short":"Kısa Film", "short film":"Kısa Film", "fan film":"Hayran Filmi", "special interest":"Özel İlgi", "sporting event":"Spor Etkinliği", "film noir":"Kara Film", "нуар":"Kara Film",
+  "other genre":"Diğer", "other subgenre":"Diğer", "other":"Diğer", "none":"Diğer"
+}));
+const genreCollator = new Intl.Collator("tr", { sensitivity: "base", numeric: true });
+function genreLabelTr(value) {
+  const raw = String(value ?? "").trim();
+  return GENRE_LABEL_TR.get(raw.toLocaleLowerCase("tr-TR")) || raw;
+}
+function sortGenreOptions(items) {
+  return [...items].sort((a, b) => {
+    const ao = String(a.id || "").startsWith("other_genre") || String(a.id || "").startsWith("other_subgenre:") || genreLabelTr(a.label) === "Diğer";
+    const bo = String(b.id || "").startsWith("other_genre") || String(b.id || "").startsWith("other_subgenre:") || genreLabelTr(b.label) === "Diğer";
+    return ao !== bo ? (ao ? 1 : -1) : genreCollator.compare(genreLabelTr(a.label), genreLabelTr(b.label));
+  });
+}
+
 
 function debounce(fn, ms) {
   let t = null;
@@ -195,13 +230,15 @@ function msInit(root) {
       const childRoot = root.querySelector('[data-ms][data-name="subgenres"]');
       const childState = childRoot ? MS_STATE.get(childRoot) : null;
       const childOptions = STATIC_OPTIONS.subgenres || [];
-      const parentOptions = q ? options.filter(o => norm(o.label).includes(q) || norm(window.disfilmTranslate?.(o.label) || o.label).includes(q)) : options;
-      const matchingChildren = q ? childOptions.filter(o => [o.label, ...(o.extra?.aliases || [])].some(value => norm(value).includes(q)) || norm(window.disfilmTranslate?.(o.label) || o.label).includes(q)) : childOptions;
+      const localizedParents = sortGenreOptions(options.map(o => ({ ...o, label: genreLabelTr(o.label) })));
+      const parentOptions = q ? localizedParents.filter(o => norm(o.label).includes(q) || norm(window.disfilmTranslate?.(o.label) || o.label).includes(q)) : localizedParents;
+      const localizedChildren = sortGenreOptions(childOptions.map(o => ({ ...o, label: genreLabelTr(o.label) })));
+      const matchingChildren = q ? localizedChildren.filter(o => [o.label, ...(o.extra?.aliases || [])].some(value => norm(genreLabelTr(value)).includes(q)) || norm(window.disfilmTranslate?.(o.label) || o.label).includes(q)) : localizedChildren;
       const parentsWithChildren = new Set(matchingChildren.map(o => String(o.parentId || "")));
       const parentMarkup = parentOptions.map(parent => {
         const parentId = String(parent.id);
         const parentState = state.selected.get(parentId) || "";
-        const children = matchingChildren.filter(child => String(child.parentId || "") === parentId);
+        const children = sortGenreOptions(matchingChildren.filter(child => String(child.parentId || "") === parentId));
         const expanded = expandedGenreGroups.has(parentId);
         const childMarkup = children.map(child => {
           const displayId = String(child.id);
