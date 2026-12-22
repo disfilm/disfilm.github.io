@@ -320,8 +320,8 @@
     ["tv_western", "Western Dizisi", ["Western"]]
   ].map(([id, label, aliases]) => ({ id, label, parentId: "tv_series", extra: { aliases } }));
   const existingSubgenreIds = new Set(SUBGENRES_UI.map(item => String(item.id)));
-  const baseSubgenres = SUBGENRES_UI.map(item => ({ ...item, parentId: parentByChild.get(String(item.id)) || "imdb:other_genre" }));
   const filmNoir = SUBGENRES_UI.find(item => String(item.id) === "film_noir");
+  const baseSubgenres = SUBGENRES_UI.filter(item => String(item.id) !== "film_noir").map(item => ({ ...item, parentId: parentByChild.get(String(item.id)) || "imdb:other_genre" }));
   const filmNoirParentCopies = filmNoir ? ["imdb:action", "imdb:crime", "imdb:mystery", "imdb:thriller"].map(parentId => ({
     ...filmNoir,
     id: `film_noir@${parentId}`,
@@ -333,10 +333,9 @@
     ...filmNoirParentCopies,
     ...tvChildren.filter(item => !existingSubgenreIds.has(item.id))
   ];
-  const allMainParentIds = () => [...new Set([
-    ...Object.keys(GENRE_CHILDREN),
-    ...(Array.isArray(STATIC_OPTIONS.genres) ? STATIC_OPTIONS.genres.map(item => String(item.id || "")).filter(Boolean) : [])
-  ])];
+  // Only parents that actually have a defined child taxonomy receive a visible Other child.
+  // Parents with no child taxonomy keep unknown/none evidence internally without adding a useless UI choice.
+  const allMainParentIds = () => [...new Set(groupedSubgenres.map(item => String(item.parentId || "")).filter(parentId => parentId && parentId !== "imdb:other_genre"))];
   const makeOtherSubgenreOptions = () => allMainParentIds().map(parentId => {
     const parent = (STATIC_OPTIONS.genres || []).find(item => String(item.id) === parentId);
     return {

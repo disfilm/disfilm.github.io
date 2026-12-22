@@ -49,7 +49,36 @@ const GENRE_LABEL_TR = new Map(Object.entries({
   "anime":"Anime", "аниме":"Anime", "disaster":"Felaket", "катастрофа":"Felaket",
   "holiday":"Tatil", "праздник":"Tatil", "sporting event":"Spor Etkinliği", "suspense":"Merak",
   "donghua":"Çin Animasyonu", "musical":"Müzikal", "short":"Kısa Film", "short film":"Kısa Film", "fan film":"Hayran Filmi", "special interest":"Özel İlgi", "sporting event":"Spor Etkinliği", "film noir":"Kara Film", "нуар":"Kara Film",
-  "other genre":"Diğer", "other subgenre":"Diğer", "other":"Diğer", "none":"Diğer"
+  "other genre":"Diğer", "other subgenre":"Diğer", "other":"Diğer", "none":"Diğer",
+  "другое":"Diğer", "прочее":"Diğer", "без жанра":"Diğer", "неизвестно":"Diğer",
+  "боевик":"Aksiyon", "приключения":"Macera", "мультфильм":"Animasyon", "анимация":"Animasyon",
+  "комедия":"Komedi", "криминал":"Suç", "документальный":"Belgesel", "документальное":"Belgesel",
+  "драма":"Dram", "семейный":"Aile", "семейное":"Aile", "фэнтези":"Fantastik", "история":"Tarih",
+  "исторический":"Tarih", "ужасы":"Korku", "музыка":"Müzik", "детектив":"Gizem", "мелодрама":"Romantik",
+  "романтика":"Romantik", "фантастика":"Bilim Kurgu", "научная фантастика":"Bilim Kurgu", "триллер":"Gerilim",
+  "военный":"Savaş", "военное":"Savaş", "вестерн":"Vahşi Batı", "реальное тв":"Gerçeklik Programı",
+  "реалити шоу":"Gerçeklik Programı", "новости":"Haber", "спорт":"Spor", "ток шоу":"Söyleşi Programı",
+  "игра":"Yarışma Programı", "телевикторина":"Yarışma Programı", "телефильм":"TV Filmi", "эротика":"Yetişkin",
+  "восточный":"Doğu Sineması", "фан фильм":"Hayran Filmi", "независимый фильм":"Bağımsız Film",
+  "специальный интерес":"Özel İlgi", "церемонии":"Törenler", "церемония":"Törenler", "игры":"Oyunlar",
+  "супергерой":"Süper Kahraman", "аниме":"Anime", "катастрофа":"Felaket", "праздник":"Tatil",
+  "спортивное событие":"Spor Etkinliği", "саспенс":"Merak", "дунхуа":"Çin Animasyonu", "мюзикл":"Müzikal",
+  "короткометражки":"Kısa Film", "короткометражка":"Kısa Film", "короткометражный фильм":"Kısa Film", "нуар":"Kara Film", "фильм нуар":"Kara Film", "фильм-нуар":"Kara Film",
+  "биография":"Biyografik Dram", "биографический фильм":"Biyografik Dram", "детский":"Çocuk", "дети":"Çocuk", "концерт":"Konserler", "концерты":"Konserler",
+  "документальное кино":"Belgesel", "документальный фильм":"Belgesel", "фильм-катастрофа":"Felaket", "музыкальный фильм":"Müzikal", "исторический фильм":"Tarih",
+  "военная драма":"Savaş Dramı", "спортивная драма":"Spor Dramı", "музыкальная драма":"Müzik Dramı", "дорожное кино":"Yol Filmi",
+  "супергеройский фильм":"Süper Kahraman", "праздничный фильм":"Tatil", "восточный фильм":"Doğu Sineması",
+  "независимое кино":"Bağımsız Film", "специальные интересы":"Özel İlgi", "церемония награждения":"Törenler",
+  "телеигра":"Yarışma Programı", "реалити-шоу":"Gerçeklik Programı", "телепередача":"Söyleşi Programı", "телесериал":"Dizi",
+  "гангстерский фильм":"Gangster Filmi", "гангстер":"Gangster Filmi", "ограбление":"Soygun Filmi", "фильм-катастрофа":"Felaket Filmi",
+  "полицейский процедурал":"Polis Soruşturması", "полицейская процедура":"Polis Soruşturması", "шпионский триллер":"Casusluk Filmi",
+  "месть":"İntikam Gerilimi", "выживание":"Hayatta Kalma Filmi", "слэшер":"Slasher Korku", "телесериал":"Dizi",
+  "сериал":"Dizi", "боевые искусства":"Dövüş Sanatları", "постапокалипсис":"Kıyamet Sonrası",
+  "киберпанк":"Siberpunk", "путешествие во времени":"Zaman Yolculuğu", "неонуар":"Yeni Kara Film",
+  "психологический триллер":"Psikolojik Gerilim", "политический триллер":"Politik Gerilim",
+  "судебная драма":"Mahkeme Dramı", "биографическая драма":"Biyografik Dram", "военная драма":"Savaş Dramı",
+  "спортивная драма":"Spor Dramı", "музыкальная драма":"Müzik Dramı", "дорожное кино":"Yol Filmi",
+  "фильм катастрофа":"Felaket Filmi"
 }));
 const genreCollator = new Intl.Collator("tr", { sensitivity: "base", numeric: true });
 function genreLabelTr(value) {
@@ -57,10 +86,17 @@ function genreLabelTr(value) {
   return GENRE_LABEL_TR.get(raw.toLocaleLowerCase("tr-TR")) || raw;
 }
 function sortGenreOptions(items) {
-  return [...items].sort((a, b) => {
+  const sorted = [...items].sort((a, b) => {
     const ao = String(a.id || "").startsWith("other_genre") || String(a.id || "").startsWith("other_subgenre:") || genreLabelTr(a.label) === "Diğer";
     const bo = String(b.id || "").startsWith("other_genre") || String(b.id || "").startsWith("other_subgenre:") || genreLabelTr(b.label) === "Diğer";
     return ao !== bo ? (ao ? 1 : -1) : genreCollator.compare(genreLabelTr(a.label), genreLabelTr(b.label));
+  });
+  const seen = new Set();
+  return sorted.filter(item => {
+    const label = genreLabelTr(item.label).normalize("NFKC").toLocaleLowerCase("tr-TR").replace(/[\s_-]+/g, " ").trim();
+    if (!label || seen.has(label)) return false;
+    seen.add(label);
+    return true;
   });
 }
 

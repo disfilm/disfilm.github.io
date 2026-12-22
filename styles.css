@@ -659,8 +659,7 @@ header .top-search { clear:both; position:relative; z-index:1; margin-top:8px; }
   header .brand-tagline { font-size:.53rem; }
   header .disfilm-preferences, #uui-user-bar { width:108px; }
   header .disfilm-preferences { grid-template-columns:15px minmax(0,1fr) 15px minmax(0,1fr); gap:2px; }
-  header .disfilm-preferences .preference-icon { width:15px; font-size:13px; }
-  #uui-user-bar button { font-size:.56rem !important; }
+    #uui-user-bar button { font-size:.56rem !important; }
 }
 /* Exact colors requested for each civilization theme. */
 body.theme-roman { --bg:#66023C; --card-bg:#1034A6; --panel-bg:#1034A6; --accent:#1034A6; --year-color:#1034A6; --accent-primary:#F4C430; --accent-secondary:#C08081; }
@@ -1357,7 +1356,7 @@ body .film-card:not(.disfilm-admin-manager-card) [data-field-refresh]:not(.field
 .streaming-preference-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:7px;margin-top:8px}
 .streaming-pref-group{min-width:0;margin:0}
 .streaming-pref-group .ms-label{display:block;margin-bottom:4px}
-.search-rejected-toggle{grid-column:1/-1;display:flex;width:100%;min-width:0;box-sizing:border-box;align-items:center;margin:2px 0 0;padding:6px 8px;border:1px solid var(--card-border);border-radius:6px;font-size:.76rem;color:var(--text-muted)}.search-rejected-toggle input[type="checkbox"]{flex:0 0 auto}
+.search-rejected-toggle{grid-column:1/-1;display:flex;width:100%;min-width:0;box-sizing:border-box;align-items:center;margin:2px 0 0;padding:0;border:0;border-radius:0;background:transparent;font-size:.85rem;color:var(--text-main);line-height:normal}.search-rejected-toggle input[type="checkbox"]{flex:0 0 auto}
 .rejected-candidate-results{margin-top:14px;padding-top:8px;border-top:1px dashed var(--card-border)}
 .rejected-candidate-results h3{font-size:.9rem;margin:0 0 5px}
 .rejected-candidate-cards{display:grid;gap:8px}
@@ -1490,11 +1489,10 @@ body .film-card:not(.disfilm-admin-manager-card) [data-field-refresh]:not(.field
 .brand-logo { display:flex; align-items:center; justify-content:flex-start; width:calc(100% - 170px); max-width:calc(100% - 170px); min-height:58px; margin:0 0 8px; }
 .brand-logo img { display:block; width:clamp(150px, 31vw, 240px); max-width:100%; height:auto; object-fit:contain; }
 header .brand-logo { width:calc(100% - 170px); max-width:calc(100% - 170px); }
-header .disfilm-preferences { width:156px; grid-template-columns:23px minmax(0,1fr) 23px minmax(0,1fr); gap:5px; }
-header .disfilm-preferences .preference-icon { width:23px; font-size:17px; }
-header .disfilm-preferences select { height:32px; font-size:.76rem; padding:3px 4px; }
-#uui-user-bar { width:156px; gap:5px; }
-#uui-user-bar button { min-height:31px; font-size:.75rem !important; padding:5px 4px !important; }
+header .disfilm-preferences { width:136px; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:28px; gap:4px; }
+header .disfilm-preferences select { width:100%; min-width:0; height:28px; font-size:.67rem; padding:2px 3px; }
+#uui-user-bar { width:136px; gap:4px; }
+#uui-user-bar button { min-height:27px; font-size:.66rem !important; padding:4px 3px !important; }
 .genre-hierarchy .ms-parent-option { min-height:18px; padding:0 8px; font-weight:750; gap:8px; }
 .genre-hierarchy .ms-parent-option .ms-group-toggle { font-weight:800; color:var(--text-main); }
 .genre-hierarchy .ms-parent-option .ms-opt-label { font-weight:800; }
@@ -1502,10 +1500,30 @@ header .disfilm-preferences select { height:32px; font-size:.76rem; padding:3px 
 @media(max-width:600px) {
   header .brand-logo { width:calc(100% - 140px); max-width:calc(100% - 140px); min-height:46px; }
   header .brand-logo img { width:clamp(125px, 34vw, 185px); }
-  header .disfilm-preferences { width:128px; grid-template-columns:18px minmax(0,1fr) 18px minmax(0,1fr); gap:4px; }
-  header .disfilm-preferences .preference-icon { width:18px; font-size:15px; }
-  header .disfilm-preferences select { height:29px; font-size:.68rem; }
-  #uui-user-bar { width:128px; gap:4px; }
-  #uui-user-bar button { min-height:28px; font-size:.68rem !important; }
+  header .disfilm-preferences { width:116px; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:25px; gap:3px; }
+  header .disfilm-preferences select { height:25px; font-size:.61rem; padding:1px 2px; }
+  #uui-user-bar { width:116px; gap:3px; }
+  #uui-user-bar button { min-height:24px; font-size:.59rem !important; }
 }
-@media(max-width:360px) { header .brand-logo { width:calc(100% - 132px); max-width:calc(100% - 132px); } header .disfilm-preferences, #uui-user-bar { width:122px; } }
+@media(max-width:360px) { header .brand-logo { width:calc(100% - 116px); max-width:calc(100% - 116px); } header .disfilm-preferences, #uui-user-bar { width:108px; } header .disfilm-preferences { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:2px; } }
+
+/* df17: keep the first lazy-load click open instead of replacing it with a closed card. */
+.imdb-awards-details { background:transparent; }
+.imdb-awards-details > summary { background:transparent; }
+.imdb-awards-details > summary > button { background:transparent; border-color:transparent; box-shadow:none; }
+/* df17: compact photo-first people navigation, with the full person card above it. */
+.person-photo-preview { position:fixed; inset:0; z-index:10018; display:flex; align-items:center; justify-content:center; padding:14px; background:rgba(0,0,0,.72); }
+.person-photo-preview-card { position:relative; display:flex; align-items:center; justify-content:space-between; gap:12px; width:min(520px,94vw); min-height:280px; padding:38px 14px 16px; border:1px solid var(--card-border); border-radius:12px; background:var(--card-bg,#181818); color:var(--text-main); box-shadow:0 18px 55px rgba(0,0,0,.4); }
+.person-photo-preview-content { display:flex; flex:1 1 auto; min-width:0; flex-direction:column; align-items:center; gap:12px; }
+.person-photo-preview-image { display:flex; align-items:center; justify-content:center; width:min(250px,58vw); height:250px; overflow:hidden; border-radius:9px; background:var(--surface-2,rgba(127,127,127,.12)); }
+.person-photo-preview-image img { display:block; width:100%; height:100%; object-fit:cover; }
+.person-photo-preview-placeholder { display:flex; align-items:center; justify-content:center; width:100%; height:100%; font-size:4rem; color:var(--text-muted); }
+.person-photo-preview-name { max-width:100%; padding:5px 8px; border:0; background:transparent; color:var(--link-color); font-size:1rem; font-weight:700; text-align:center; cursor:pointer; }
+.person-photo-preview-name:hover { text-decoration:underline; }
+.person-photo-preview-nav { flex:0 0 34px; width:34px; height:42px; border:1px solid var(--card-border); border-radius:7px; background:var(--surface-2,rgba(127,127,127,.12)); color:var(--text-main); font-size:1.6rem; line-height:1; cursor:pointer; }
+.person-photo-preview-nav:disabled { opacity:.35; cursor:default; }
+.person-photo-preview-close { position:absolute; top:7px; right:9px; border:0; background:transparent; color:var(--text-main); font-size:1.5rem; cursor:pointer; }
+.imdb-person-nav { display:flex; align-items:center; gap:7px; margin-right:auto; }
+.imdb-person-nav button { width:28px; height:26px; padding:0; border:1px solid var(--card-border); border-radius:5px; background:var(--surface-2,rgba(127,127,127,.12)); color:var(--text-main); font-size:1.15rem; cursor:pointer; }
+.imdb-person-nav span { color:var(--text-muted); font-size:.7rem; white-space:nowrap; }
+@media(max-width:420px) { .person-photo-preview-card { min-height:240px; gap:5px; padding-left:7px; padding-right:7px; } .person-photo-preview-image { width:min(210px,56vw); height:210px; } .person-photo-preview-nav { flex-basis:28px; width:28px; } }
