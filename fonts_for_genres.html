@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>disfilm — Tipografi Vitrini</title>
+<link rel="preconnect" href="https://googleapis.com">
+<link rel="preconnect" href="https://gstatic.com" crossorigin>
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+  :root { --bg:#0b0f17; --surface:#131926; --border:#232d42; --text:#f3f4f6; --muted:#9ca3af; --accent:#e52527; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:'Inter',system-ui,sans-serif; line-height:1.5; padding:28px 18px 56px; }
+  .container { max-width:1240px; margin:0 auto; }
+  header { text-align:center; margin-bottom:32px; padding-bottom:24px; border-bottom:1px solid var(--border); }
+  h1 { font-size:1.8rem; font-weight:700; margin-bottom:8px; }
+  h1 span { color:var(--accent); }
+  .subtitle { color:var(--muted); font-size:0.95rem; max-width:640px; margin:0 auto 20px; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
+  .test-input { background:var(--surface); border:1px solid var(--border); color:var(--text); padding:10px 14px; border-radius:8px; font-size:0.95rem; width:320px; max-width:100%; outline:none; }
+  .test-input:focus { border-color:var(--accent); }
+  .reset-btn { background:#1f2937; color:var(--text); border:1px solid var(--border); padding:10px 16px; border-radius:8px; font-size:0.9rem; cursor:pointer; }
+  .reset-btn:hover { background:#374151; }
+  .genre-section { margin-bottom:42px; }
+  .genre-header { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:14px; padding-left:12px; border-left:4px solid var(--accent); }
+  .genre-title { font-size:1.2rem; font-weight:700; }
+  .genre-desc { font-size:0.85rem; color:var(--muted); }
+  .cards-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:18px; }
+  .movie-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; transition:transform .2s,border-color .2s; }
+  .movie-card:hover { transform:translateY(-3px); border-color:#4b5563; }
+  .poster-box { height:180px; padding:20px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; border-bottom:1px solid var(--border); }
+  .poster-kicker { font-family:'Inter',sans-serif; font-size:0.65rem; letter-spacing:0.2em; text-transform:uppercase; opacity:0.7; margin-bottom:8px; }
+  .film-title { font-size:2.1rem; line-height:1.12; word-break:break-word; }
+  .card-meta { padding:14px 16px; display:flex; flex-direction:column; gap:4px; }
+  .font-badge-row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .font-name { font-weight:600; font-size:0.95rem; color:#fff; }
+  .font-ref { font-size:0.72rem; background:rgba(229,37,39,0.14); color:#fca5a5; padding:2px 8px; border-radius:999px; border:1px solid rgba(229,37,39,0.3); white-space:nowrap; }
+  .font-note { font-size:0.8rem; color:var(--muted); }
+  .bg-action { background:radial-gradient(circle at top,#2c1215 0%,#0d1017 85%); }
+  .bg-scifi { background:radial-gradient(circle at top,#0c2738 0%,#090d16 85%); }
+  .bg-horror { background:radial-gradient(circle at top,#270b0b 0%,#070709 85%); }
+  .bg-epic { background:radial-gradient(circle at top,#2d2211 0%,#0e0d0b 85%); }
+  .bg-drama { background:radial-gradient(circle at top,#1f1b2e 0%,#0c0c12 85%); }
+  .bg-western { background:radial-gradient(circle at top,#301d10 0%,#110c08 85%); }
+  .bg-noir { background:radial-gradient(circle at top,#1e242b 0%,#090b0e 85%); }
+  .bg-comedy { background:radial-gradient(circle at top,#132a2e 0%,#0c1218 85%); }
+  .bg-animation { background:radial-gradient(circle at top,#1a2442 0%,#0c101d 85%); }
+  .bg-mystery { background:radial-gradient(circle at top,#23172b 0%,#0b0910 85%); }
+  .f-anton { font-family:'Anton',sans-serif; letter-spacing:.04em; text-transform:uppercase; font-size:2.4rem; }
+  .f-bebas { font-family:'Bebas Neue',sans-serif; letter-spacing:.06em; text-transform:uppercase; font-size:2.6rem; }
+  .f-oswald { font-family:'Oswald',sans-serif; font-weight:700; letter-spacing:.03em; text-transform:uppercase; font-size:2.25rem; }
+  .f-orbitron { font-family:'Orbitron',sans-serif; font-weight:900; letter-spacing:.07em; text-transform:uppercase; font-size:1.8rem; color:#7dd3fc; }
+  .f-audiowide { font-family:'Audiowide',sans-serif; letter-spacing:.05em; text-transform:uppercase; font-size:1.85rem; color:#bae6fd; }
+  .f-chakra { font-family:'Chakra Petch',sans-serif; font-weight:700; letter-spacing:.06em; text-transform:uppercase; font-size:2.1rem; color:#e0f2fe; }
+  .f-cinzel-dec { font-family:'Cinzel Decorative',serif; font-weight:900; letter-spacing:.04em; color:#f87171; font-size:1.9rem; }
+  .f-creepster { font-family:'Creepster',cursive; letter-spacing:.06em; color:#ef4444; font-size:2.35rem; }
+  .f-nosifer { font-family:'Nosifer',cursive; letter-spacing:.03em; color:#dc2626; font-size:1.6rem; }
+  .f-cinzel { font-family:'Cinzel',serif; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:#fde68a; font-size:1.95rem; }
+  .f-marcellus { font-family:'Marcellus',serif; letter-spacing:.08em; text-transform:uppercase; color:#fef3c7; font-size:2rem; }
+  .f-uncial { font-family:'Uncial Antiqua',cursive; letter-spacing:.03em; color:#fcd34d; font-size:1.85rem; }
+  .f-playfair { font-family:'Playfair Display',serif; font-weight:700; font-style:italic; font-size:2.1rem; }
+  .f-cormorant { font-family:'Cormorant Garamond',serif; font-weight:700; letter-spacing:.02em; font-size:2.4rem; }
+  .f-baskerville { font-family:'Libre Baskerville',serif; font-weight:700; font-size:1.9rem; }
+  .f-rye { font-family:'Rye',serif; letter-spacing:.03em; color:#fdba74; font-size:1.9rem; }
+  .f-alfa { font-family:'Alfa Slab One',serif; letter-spacing:.02em; color:#fed7aa; font-size:1.95rem; }
+  .f-arvo { font-family:'Arvo',serif; font-weight:700; letter-spacing:.03em; text-transform:uppercase; color:#ffedd5; font-size:2rem; }
+  .f-barlow { font-family:'Barlow Condensed',sans-serif; font-weight:800; letter-spacing:.04em; text-transform:uppercase; font-size:2.45rem; }
+  .f-special-elite { font-family:'Special Elite',cursive; letter-spacing:.03em; font-size:1.95rem; color:#e5e7eb; }
+  .f-courier { font-family:'Courier Prime',monospace; font-weight:700; letter-spacing:-.02em; font-size:1.95rem; color:#d1d5db; }
+  .f-jakarta { font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; letter-spacing:-.02em; font-size:2.1rem; color:#a7f3d0; }
+  .f-dmsans { font-family:'DM Sans',sans-serif; font-weight:700; letter-spacing:-.01em; font-size:2.15rem; color:#d1fae5; }
+  .f-abril { font-family:'Abril Fatface',serif; letter-spacing:.02em; font-size:2.2rem; color:#fef08a; }
+  .f-nunito { font-family:'Nunito',sans-serif; font-weight:900; letter-spacing:.01em; font-size:2.2rem; color:#93c5fd; }
+  .f-fredoka { font-family:'Fredoka',sans-serif; font-weight:700; letter-spacing:.02em; font-size:2.25rem; color:#c4b5fd; }
+  .f-architects { font-family:'Architects Daughter',cursive; letter-spacing:.03em; font-size:2rem; color:#f9a8d4; }
+  .f-forum { font-family:'Forum',serif; letter-spacing:.08em; text-transform:uppercase; font-size:2.2rem; color:#e9d5ff; }
+  .f-bodoni { font-family:'Bodoni Moda',serif; font-weight:700; letter-spacing:.03em; font-size:2.05rem; color:#f3e8ff; }
+  .f-ebgaramond { font-family:'EB Garamond',serif; font-weight:700; letter-spacing:.04em; text-transform:uppercase; font-size:2.1rem; color:#ddd6fe; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1><span>disfilm</span> Tipografi Vitrini</h1>
+    <p class="subtitle">10 film türü ve her tür için 3 açık kaynaklı Google Fonts örneği. Aşağıya film adı yazarak tüm kartları canlı test edebilirsiniz.</p>
+    <div class="controls">
+      <input type="text" id="customTitleInput" class="test-input" placeholder="Test etmek için bir film adı yazın...">
+      <button type="button" id="resetBtn" class="reset-btn">Örnek Başlıklara Dön</button>
+    </div>
+  </header>
+  <section class="genre-section">
+    <div class="genre-header"><h2 class="genre-title">1. Aksiyon &amp; Gerilim</h2><span class="genre-desc">Referans: Impact, Compacta, Helvetica Bold Condensed</span></div>
+    <div class="cards-grid">
+      <article class="movie-card"><div class="poster-box bg-action"><span class="poster-kicker">A FILM BY MICHAEL MANN</span><div class="film-title f-anton" data-default="HEAT">HEAT</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Anton</span><span class="font-ref">Impact Tarzı</span></div><p class="font-note">Yüksek, sıkıştırılmış blok harflerle yüksek tempo yaratır.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-action"><span class="poster-kicker">NOTHING IS OVER</span><div class="film-title f-bebas" data-default="FIRST BLOOD">FIRST BLOOD</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Bebas Neue</span><span class="font-ref">Afiş Kredi Bloğu</span></div><p class="font-note">Modern aksiyon afişlerinin ve fragman başlıklarının standardıdır.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-action"><span class="poster-kicker">NO ONE ESCAPES</span><div class="film-title f-oswald" data-default="THE BOURNE IDENTITY">THE BOURNE IDENTITY</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Oswald Bold</span><span class="font-ref">Alternate Gothic</span></div><p class="font-note">Uzun aksiyon başlıklarını dar alanda güçlü biçimde sığdırır.</p></div></article>
+    </div>
+  </section>
+
+  <section class="genre-section">
+    <div class="genre-header"><h2 class="genre-title">2. Bilim Kurgu (Sci-Fi)</h2><span class="genre-desc">Referans: Eurostile Bold Extended, Bank Gothic, Microgramma</span></div>
+    <div class="cards-grid">
+      <article class="movie-card"><div class="poster-box bg-scifi"><span class="poster-kicker">BEYOND THE INFINITE</span><div class="film-title f-orbitron" data-default="BLADE RUNNER">BLADE RUNNER</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Orbitron</span><span class="font-ref">Uzay &amp; Siberpunk</span></div><p class="font-note">Geometrik ve genişletilmiş hatlarıyla 80'ler bilim kurgu estetiğini taşır.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-scifi"><span class="poster-kicker">IN SPACE NO ONE CAN HEAR YOU</span><div class="film-title f-audiowide" data-default="FORBIDDEN PLANET">FORBIDDEN PLANET</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Audiowide</span><span class="font-ref">Eurostile Tarzı</span></div><p class="font-note">Yuvarlatılmış kare ekran formlarıyla retro-fütüristik uzay sinemasını simgeler.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-scifi"><span class="poster-kicker">WELCOME TO THE REAL WORLD</span><div class="film-title f-chakra" data-default="THE MATRIX">THE MATRIX</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Chakra Petch</span><span class="font-ref">Bank Gothic Tarzı</span></div><p class="font-note">Kesik köşeleri ve teknik yapısıyla siber-gerilim ve distopyalara uygundur.</p></div></article>
+    </div>
+  </section>
+
+  <section class="genre-section">
+    <div class="genre-header"><h2 class="genre-title">3. Korku (Horror)</h2><span class="genre-desc">Referans: ITC Benguiat, Gotik El Yazıları, Grindhouse Afişleri</span></div>
+    <div class="cards-grid">
+      <article class="movie-card"><div class="poster-box bg-horror"><span class="poster-kicker">THE TIDE OF TERROR</span><div class="film-title f-cinzel-dec" data-default="THE SHINING">THE SHINING</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Cinzel Decorative</span><span class="font-ref">Psikolojik &amp; Gotik</span></div><p class="font-note">Keskin tırnakları ve süslü kıvrımlarıyla 80'ler korku romanı havası verir.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-horror"><span class="poster-kicker">THEY'RE COMING TO GET YOU</span><div class="film-title f-creepster" data-default="NIGHT OF THE LIVING DEAD">NIGHT OF THE LIVING DEAD</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Creepster</span><span class="font-ref">Klasik B-Movie</span></div><p class="font-note">1950'ler ve 60'ların Drive-In korku matinesi afişlerinin ruhunu yansıtır.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-horror"><span class="poster-kicker">PURE EVIL HAS A NEW FACE</span><div class="film-title f-nosifer" data-default="EVIL DEAD">EVIL DEAD</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Nosifer</span><span class="font-ref">Grindhouse &amp; Splatter</span></div><p class="font-note">Eriyen ve damlayan uçlarıyla ekstrem korku afişlerine doğrudan gönderme yapar.</p></div></article>
+    </div>
+  </section>
+
+  <section class="genre-section">
+    <div class="genre-header"><h2 class="genre-title">4. Tarih, Epik &amp; Fantastik</h2><span class="genre-desc">Referans: Trajan Pro, Antik Roma Taş Yazıtları</span></div>
+    <div class="cards-grid">
+      <article class="movie-card"><div class="poster-box bg-epic"><span class="poster-kicker">WHAT WE DO IN LIFE ECHOES IN ETERNITY</span><div class="film-title f-cinzel" data-default="GLADIATOR">GLADIATOR</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Cinzel</span><span class="font-ref">Trajan Pro Karşılığı</span></div><p class="font-note">Roma yazıtlarından türeyen oranlarıyla epik Hollywood yapımlarının simgesidir.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-epic"><span class="poster-kicker">ONE RING TO RULE THEM ALL</span><div class="film-title f-marcellus" data-default="THE LORD OF THE RINGS">THE LORD OF THE RINGS</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Marcellus</span><span class="font-ref">Klasik Epik Serif</span></div><p class="font-note">Hafifçe açılan tırnak uçlarıyla mitolojik ve tarihi hikayelere ağırlık katar.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-epic"><span class="poster-kicker">LEGEND OF THE SWORD</span><div class="film-title f-uncial" data-default="EXCALIBUR">EXCALIBUR</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Uncial Antiqua</span><span class="font-ref">Ortaçağ &amp; Kelt</span></div><p class="font-note">Kelt el yazmalarından ilham alan yuvarlak hatlarıyla ortaçağ fantastiğini yansıtır.</p></div></article>
+    </div>
+  </section>
+
+  <section class="genre-section">
+    <div class="genre-header"><h2 class="genre-title">5. Dram &amp; Romantik</h2><span class="genre-desc">Referans: Garamond, Caslon, Baskerville</span></div>
+    <div class="cards-grid">
+      <article class="movie-card"><div class="poster-box bg-drama"><span class="poster-kicker">A STORY OF PASSION AND OBSESSION</span><div class="film-title f-playfair" data-default="Atonement">Atonement</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Playfair Display</span><span class="font-ref">Duygusal Dram</span></div><p class="font-note">İtalik kıvrımları ve ince-kalın kontrastıyla ödüllü dönem dramalarının gözdesidir.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-drama"><span class="poster-kicker">WRITTEN AND DIRECTED BY WOODY ALLEN</span><div class="film-title f-cormorant" data-default="Manhattan">Manhattan</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Cormorant Garamond</span><span class="font-ref">Garamond Tarzı</span></div><p class="font-note">Zarif ve uzun dikey oranlarıyla entelektüel ve sanatsal sinema dili kurar.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-drama"><span class="poster-kicker">SOME MEN ARE BORN TO BE FREE</span><div class="film-title f-baskerville" data-default="The Shawshank Redemption">The Shawshank Redemption</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Libre Baskerville</span><span class="font-ref">Roman Uyarlaması</span></div><p class="font-note">Güçlü okunabilirliği ve oturaklı yapısıyla biyografik ve edebi filmlere uygundur.</p></div></article>
+    </div>
+  </section>
+  <section class="genre-section">
+    <div class="genre-header"><h2 class="genre-title">6. Western (Vahşi Batı)</h2><span class="genre-desc">Referans: Playbill, Wood Type, Clarendon</span></div>
+    <div class="cards-grid">
+      <article class="movie-card"><div class="poster-box bg-western"><span class="poster-kicker">THE CIVIL WAR WASN'T HELL</span><div class="film-title f-rye" data-default="THE GOOD, THE BAD AND THE UGLY">THE GOOD, THE BAD AND THE UGLY</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Rye</span><span class="font-ref">Wanted İlanı</span></div><p class="font-note">Süslü ahşap matbaa kalıplarından esinlenerek Spagetti Western ruhunu yakalar.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-western"><span class="poster-kicker">A SERGIO LEONE FILM</span><div class="film-title f-alfa" data-default="ONCE UPON A TIME IN THE WEST">ONCE UPON A TIME IN THE WEST</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Alfa Slab One</span><span class="font-ref">Slab-Serif</span></div><p class="font-note">Ağır yatay tırnaklarıyla tozlu kasaba tabelalarını ve klasik afişleri çağrıştırır.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-western"><span class="poster-kicker">RIDE THE HIGH COUNTRY</span><div class="film-title f-arvo" data-default="THE WILD BUNCH">THE WILD BUNCH</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Arvo Bold</span><span class="font-ref">Clarendon Tarzı</span></div><p class="font-note">Geometrik ama sert tırnak yapısıyla revizyonist Western filmleriyle örtüşür.</p></div></article>
+    </div>
+  </section>
+
+  <section class="genre-section">
+    <div class="genre-header"><h2 class="genre-title">7. Suç &amp; Kara Film (Film Noir)</h2><span class="genre-desc">Referans: Aachen Bold, Dar Grotesque, Senaryo Daktilosu</span></div>
+    <div class="cards-grid">
+      <article class="movie-card"><div class="poster-box bg-noir"><span class="poster-kicker">EVERY DOG HAS HIS DAY</span><div class="film-title f-barlow" data-default="RESERVOIR DOGS">RESERVOIR DOGS</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Barlow Condensed</span><span class="font-ref">Noir Gazete Başlığı</span></div><p class="font-note">Sert, dikey ve mesafeli duruşuyla soygun ve yeraltı suç hikayelerini taşır.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-noir"><span class="poster-kicker">CASE FILE #1944</span><div class="film-title f-special-elite" data-default="DOUBLE INDEMNITY">DOUBLE INDEMNITY</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Special Elite</span><span class="font-ref">Polis Raporu</span></div><p class="font-note">Mürekkep aşınmalı eski daktilo harfleriyle dedektiflik ve gizem hissi verir.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-noir"><span class="poster-kicker">INT. DINER - NIGHT</span><div class="film-title f-courier" data-default="PULP FICTION">PULP FICTION</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Courier Prime</span><span class="font-ref">Sinema Senaryosu</span></div><p class="font-note">Hollywood senaryo standart fontudur; diyalog odaklı suç filmleriyle özdeşleşmiştir.</p></div></article>
+    </div>
+  </section>
+
+  <section class="genre-section">
+    <div class="genre-header"><h2 class="genre-title">8. Komedi &amp; Bağımsız Sinema</h2><span class="genre-desc">Referans: Futura, Cooper Black, Neutraface</span></div>
+    <div class="cards-grid">
+      <article class="movie-card"><div class="poster-box bg-comedy"><span class="poster-kicker">A WES ANDERSON FILM</span><div class="film-title f-jakarta" data-default="The Royal Tenenbaums">The Royal Tenenbaums</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Plus Jakarta Sans</span><span class="font-ref">Modern Futura</span></div><p class="font-note">Geometrik ve simetrik harf oranlarıyla bağımsız komedi-dram estetiğini yansıtır.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-comedy"><span class="poster-kicker">IT'S COMPLICATED</span><div class="film-title f-dmsans" data-default="Lost in Translation">Lost in Translation</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">DM Sans</span><span class="font-ref">Modern Sans</span></div><p class="font-note">Sade, samimi ve abartısız yapısıyla modern romantik ve durum komedilerine uyar.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-comedy"><span class="poster-kicker">GROOVY BABY</span><div class="film-title f-abril" data-default="Austin Powers">Austin Powers</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Abril Fatface</span><span class="font-ref">70'ler Retro Parodi</span></div><p class="font-note">Dolgun kıvrımlarıyla enerjik, parodi ve retro komedi afişlerine neşe katar.</p></div></article>
+    </div>
+  </section>
+
+  <section class="genre-section">
+    <div class="genre-header"><h2 class="genre-title">9. Animasyon &amp; Aile</h2><span class="genre-desc">Referans: Souvenir, Yuvarlak Sans, El Çizimi Başlıklar</span></div>
+    <div class="cards-grid">
+      <article class="movie-card"><div class="poster-box bg-animation"><span class="poster-kicker">TO INFINITY AND BEYOND</span><div class="film-title f-nunito" data-default="Toy Story">Toy Story</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Nunito Black</span><span class="font-ref">Yuvarlak Sans</span></div><p class="font-note">Yuvarlatılmış uçları ve dolgun gövdesiyle sıcak, davetkar bir aile filmi tonu sunar.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-animation"><span class="poster-kicker">ADVENTURE IS OUT THERE</span><div class="film-title f-fredoka" data-default="Monsters, Inc.">Monsters, Inc.</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Fredoka Bold</span><span class="font-ref">Modern Animasyon</span></div><p class="font-note">Eğlenceli ve şişkin hatlarıyla çocuk ve animasyon yapımlarının enerjisini yansıtır.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-animation"><span class="poster-kicker">HAND-DRAWN MAGIC</span><div class="film-title f-architects" data-default="Spirited Away">Spirited Away</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Architects Daughter</span><span class="font-ref">2D Çizim &amp; Masal</span></div><p class="font-note">Doğal el yazısı hissiyle geleneksel 2D animasyonların samimiyetini vurgular.</p></div></article>
+    </div>
+  </section>
+
+  <section class="genre-section">
+    <div class="genre-header"><h2 class="genre-title">10. Gizem &amp; Dönem Filmleri</h2><span class="genre-desc">Referans: Art Deco, Bodoni, Klasik Tiyatro Afişleri</span></div>
+    <div class="cards-grid">
+      <article class="movie-card"><div class="poster-box bg-mystery"><span class="poster-kicker">EVERYONE IS A SUSPECT</span><div class="film-title f-forum" data-default="Murder on the Orient Express">Murder on the Orient Express</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Forum</span><span class="font-ref">1920'ler Art Deco</span></div><p class="font-note">İnce zarif hatları ve klasik oranlarıyla Agatha Christie tarzı gizemlere uygundur.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-mystery"><span class="poster-kicker">THE GREATEST SECRET IN PARIS</span><div class="film-title f-bodoni" data-default="The Prestige">The Prestige</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Bodoni Moda</span><span class="font-ref">Viktorya Dönemi</span></div><p class="font-note">Yüksek çizgi kontrastıyla illüzyon, aristokrasi ve tarihi entrika filmlerini tamamlar.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-mystery"><span class="poster-kicker">BEHIND CLOSED DOORS</span><div class="film-title f-ebgaramond" data-default="Knives Out">Knives Out</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">EB Garamond</span><span class="font-ref">Klasik Dedektiflik</span></div><p class="font-note">Geniş harf aralığıyla klasik polisiyelerin gizemli malikane atmosferini kurar.</p></div></article>
+    </div>
+  </section>
+</div>
+
+<script>
+  const input = document.getElementById('customTitleInput');
+  const resetBtn = document.getElementById('resetBtn');
+  const titles = document.querySelectorAll('.film-title');
+  input.addEventListener('input', (e) => {
+    const val = e.target.value.trim();
+    titles.forEach((el) => { el.textContent = val || el.dataset.default; });
+  });
+  resetBtn.addEventListener('click', () => {
+    input.value = '';
+    titles.forEach((el) => { el.textContent = el.dataset.default; });
+    input.focus();
+  });
+</script>
+</body>
+</html>
