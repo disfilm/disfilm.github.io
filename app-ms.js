@@ -154,6 +154,7 @@ function msInit(root) {
   let options = [...(STATIC_OPTIONS[name] || [])];
   let dynamicResults = [];
   let searching = false;
+  const expandedGenreGroups = new Set();
 
   // Dinamik arama yarış kontrolü.
   let queryVersion = 0;
@@ -201,14 +202,15 @@ function msInit(root) {
         const parentId = String(parent.id);
         const parentState = state.selected.get(parentId) || "";
         const children = matchingChildren.filter(child => String(child.parentId || "") === parentId);
-        const expanded = q && children.length > 0;
+        const expanded = expandedGenreGroups.has(parentId);
         const childMarkup = children.map(child => {
-          const childId = String(child.id);
+          const displayId = String(child.id);
+          const childId = String(child.extra?.canonicalId || child.id);
           const explicitState = childState?.selected.get(childId) || "";
           const childStatus = explicitState || parentState;
-          return `<div class="ms-option ms-child-option${childStatus === "include" ? " ms-option-included" : childStatus === "exclude" ? " ms-option-excluded" : ""}" data-id="${esc(childId)}" role="option" aria-selected="${childStatus ? "true" : "false"}"><span class="ms-opt-label">${esc(child.label)}</span><button type="button" class="ms-check" data-kind="child" data-id="${esc(childId)}" data-state="${childStatus}" aria-pressed="${childStatus ? "true" : "false"}">${childStatus === "include" ? "✓" : childStatus === "exclude" ? "×" : ""}</button></div>`;
+          return `<div class="ms-option ms-child-option${childStatus === "include" ? " ms-option-included" : childStatus === "exclude" ? " ms-option-excluded" : ""}" data-id="${esc(displayId)}" data-canonical-id="${esc(childId)}" role="option" aria-selected="${childStatus ? "true" : "false"}"><span class="ms-opt-label">${esc(child.label)}</span><button type="button" class="ms-check" data-kind="child" data-id="${esc(displayId)}" data-state="${childStatus}" aria-pressed="${childStatus ? "true" : "false"}">${childStatus === "include" ? "✓" : childStatus === "exclude" ? "×" : ""}</button></div>`;
         }).join("");
-        return `<section class="ms-hier-group${expanded ? " open" : ""}" data-parent="${esc(parentId)}"><div class="ms-option ms-parent-option${parentState === "include" ? " ms-option-included" : parentState === "exclude" ? " ms-option-excluded" : ""}" data-id="${esc(parentId)}" role="option" aria-selected="${parentState ? "true" : "false"}"><span class="ms-opt-label">${esc(parent.label)}</span><button type="button" class="ms-check" data-kind="parent" data-id="${esc(parentId)}" data-state="${parentState}" aria-pressed="${parentState ? "true" : "false"}">${parentState === "include" ? "✓" : parentState === "exclude" ? "×" : ""}</button>${children.length ? `<button type="button" class="ms-group-toggle" aria-label="${esc(parent.label)} alt türlerini aç/kapat" aria-expanded="${expanded ? "true" : "false"}">⌄</button>` : ""}</div>${children.length ? `<div class="ms-hier-children${expanded ? " open" : ""}">${childMarkup}</div>` : ""}</section>`;
+        return `<section class="ms-hier-group${expanded ? " open" : ""}" data-parent="${esc(parentId)}"><div class="ms-option ms-parent-option${parentState === "include" ? " ms-option-included" : parentState === "exclude" ? " ms-option-excluded" : ""}" data-id="${esc(parentId)}" role="option" aria-selected="${parentState ? "true" : "false"}">${children.length ? `<button type="button" class="ms-group-toggle" aria-label="${esc(parent.label)} alt türlerini aç/kapat" aria-expanded="${expanded ? "true" : "false"}">${expanded ? "⌄" : ">"}</button>` : ""}<span class="ms-opt-label">${esc(parent.label)}</span><button type="button" class="ms-check" data-kind="parent" data-id="${esc(parentId)}" data-state="${parentState}" aria-pressed="${parentState ? "true" : "false"}">${parentState === "include" ? "✓" : parentState === "exclude" ? "×" : ""}</button></div>${children.length ? `<div class="ms-hier-children${expanded ? " open" : ""}">${childMarkup}</div>` : ""}</section>`;
       }).join("");
       optionsEl.innerHTML = parentMarkup || `<div class="ms-empty">Eşleşen tür bulunamadı</div>`;
       return;
@@ -440,9 +442,12 @@ function msInit(root) {
         e.stopPropagation();
         const group = toggle.closest(".ms-hier-group");
         const open = !group.classList.contains("open");
+        const parentId = String(group.dataset.parent || "");
+        if (open) expandedGenreGroups.add(parentId); else expandedGenreGroups.delete(parentId);
         group.classList.toggle("open", open);
         group.querySelector(".ms-hier-children")?.classList.toggle("open", open);
         toggle.setAttribute("aria-expanded", String(open));
+        toggle.textContent = open ? "⌄" : ">";
         return;
       }
       const childRow = e.target.closest(".ms-child-option");
@@ -451,9 +456,10 @@ function msInit(root) {
         const childRoot = root.querySelector('[data-ms][data-name="subgenres"]');
         const childState = childRoot && MS_STATE.get(childRoot);
         if (!childState) return;
-        const id = String(e.target.closest(".ms-check")?.dataset.id || childRow.dataset.id || "");
-        const option = (STATIC_OPTIONS.subgenres || []).find(item => String(item.id) === id);
+        const displayId = String(e.target.closest(".ms-check")?.dataset.id || childRow.dataset.id || "");
+        const option = (STATIC_OPTIONS.subgenres || []).find(item => String(item.id) === displayId);
         if (!option) return;
+        const id = String(option.extra?.canonicalId || option.id);
         const inherited = state.selected.get(String(option.parentId || "")) || "";
         const explicit = childState.selected.get(id) || "";
         const next = explicit
@@ -756,9 +762,12 @@ function msGetValues(root) {
       id;
 
     const item = { id: resolvedId, label };
+    if (["genres", "subgenres"].includes(name) && Array.isArray(opt?.extra?.aliases)) item.aliases = opt.extra.aliases.map(String);
     if (opt?.extra?.tmdbId != null) item.tmdbId = String(opt.extra.tmdbId);
     if (name === "subgenres" && opt?.parentId) {
       item.parentId = String(opt.parentId);
+      if (opt.parentLabel) item.parentLabel = String(opt.parentLabel);
+      if (Array.isArray(opt.parentAliases)) item.parentAliases = opt.parentAliases.map(String);
       const parentOption = (STATIC_OPTIONS.genres || []).find(parent => String(parent.id) === item.parentId);
       if (parentOption?.extra?.tmdbId != null) item.parentTmdbId = String(parentOption.extra.tmdbId);
     }

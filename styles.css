@@ -1357,7 +1357,7 @@ body .film-card:not(.disfilm-admin-manager-card) [data-field-refresh]:not(.field
 .streaming-preference-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:7px;margin-top:8px}
 .streaming-pref-group{min-width:0;margin:0}
 .streaming-pref-group .ms-label{display:block;margin-bottom:4px}
-.search-rejected-toggle{font-size:.76rem;color:var(--text-muted)}
+.search-rejected-toggle{grid-column:1/-1;display:flex;width:100%;min-width:0;box-sizing:border-box;align-items:center;margin:2px 0 0;padding:6px 8px;border:1px solid var(--card-border);border-radius:6px;font-size:.76rem;color:var(--text-muted)}.search-rejected-toggle input[type="checkbox"]{flex:0 0 auto}
 .rejected-candidate-results{margin-top:14px;padding-top:8px;border-top:1px dashed var(--card-border)}
 .rejected-candidate-results h3{font-size:.9rem;margin:0 0 5px}
 .rejected-candidate-cards{display:grid;gap:8px}
@@ -1474,10 +1474,13 @@ body .film-card:not(.disfilm-admin-manager-card) [data-field-refresh]:not(.field
 
 /* Film türü: ana tür + alt tür tek hiyerarşik seçim panelinde. */
 .genre-subfilter-state { display: none !important; }
-.genre-hierarchy .ms-hier-group { margin: 2px 0; }
-.genre-hierarchy .ms-parent-option { font-weight: 650; }
-.genre-hierarchy .ms-hier-children { display: none; margin: 2px 0 7px 18px; padding-left: 10px; border-left: 2px solid var(--border, rgba(128,128,128,.25)); }
+.genre-hierarchy .ms-hier-group { margin: 1px 0; }
+.genre-hierarchy .ms-parent-option { font-weight: 650; box-sizing: border-box; min-height: 24px; padding: 2px 8px; gap: 8px; }
+.genre-hierarchy .ms-parent-option .ms-check { width: 18px; height: 18px; flex: 0 0 18px; }
+.genre-hierarchy .ms-hier-children { display: none; margin: 2px 0 6px 18px; padding-left: 10px; border-left: 2px solid var(--border, rgba(128,128,128,.25)); }
 .genre-hierarchy .ms-hier-children.open { display: block; }
 .genre-hierarchy .ms-child-option { padding-left: 8px; font-size: .94em; }
-.genre-hierarchy .ms-group-toggle { margin-left: auto; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; padding: 3px 8px; }
-.genre-hierarchy .ms-parent-option .ms-check { order: 2; }
+.genre-hierarchy .ms-group-toggle { flex: 0 0 18px; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; margin: 0; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; padding: 0; font-size: .9rem; line-height: 1; }
+.genre-hierarchy .ms-parent-option .ms-opt-label { margin: 0; }
+
+.identity-match-status{margin:6px 0 0;padding:5px 8px;border-left:2px solid var(--year-color);color:var(--text-muted);font-size:.72rem;line-height:1.35}

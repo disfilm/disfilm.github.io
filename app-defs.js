@@ -75,8 +75,17 @@ const IMDB_GENRE_OPTIONS = [
   ["thriller", "Gerilim", "Thriller"], ["war", "Savaş", "War"], ["western", "Western", "Western"],
   ["game-show", "Yarışma Programı", "Game-Show"], ["reality-tv", "Reality TV", "Reality-TV"],
   ["news", "Haber", "News"], ["sport", "Spor", "Sport"], ["talk-show", "Talk Show", "Talk-Show"],
+  ["adult", "Yetişkin", "Adult"], ["tv-movie", "TV Filmi", "TV Movie"],
+  ["trakt:eastern", "Doğu Sineması", "Eastern"], ["trakt:fan-film", "Hayran Filmi", "Fan Film"],
+  ["trakt:indie", "Bağımsız Film", "Indie"], ["trakt:special-interest", "Özel İlgi", "Special Interest"],
+  ["kinopoisk:ceremonies", "Törenler", "Ceremonies"], ["kinopoisk:games", "Oyunlar", "Games"],
+  ["superhero", "Süper Kahraman", "Superhero"], ["anime", "Anime", "Anime"],
+  ["trakt:disaster", "Felaket", "Disaster"], ["trakt:holiday", "Tatil", "Holiday"],
+  ["trakt:sporting-event", "Spor Etkinliği", "Sporting Event"], ["trakt:suspense", "Suspense", "Suspense"],
+  ["trakt:donghua", "Donghua", "Donghua"], ["trakt:musical", "Müzikal", "Musical"],
+  ["trakt:short", "Kısa Film", "Short"], ["imdb:film-noir", "Kara Film", "Film Noir"],
   ["tv_series", "Dizi", "TV Series"], ["other_genre", "Diğer", "Other"]
-].map(([id, label, alias]) => ({ id: id.includes("_") && ["tv_series", "other_genre"].includes(id) ? id : `imdb:${id}`, label, extra: { aliases: [alias, ...(id === "western" ? ["Vahşi Batı", "Wild West"] : []), ...(id === "tv_series" ? ["TV Show", "Series", "Television"] : []), ...(id === "other_genre" ? ["None", "Unclassified", "Diğer ana tür"] : [])] } }));
+].map(([id, label, alias]) => ({ id: id.includes(":") ? id : (id.includes("_") && ["tv_series", "other_genre"].includes(id) ? id : `imdb:${id}`), label, extra: { aliases: [alias, ...(id === "western" ? ["Vahşi Batı", "Wild West"] : []), ...(id === "tv_series" ? ["TV Show", "Series", "Television"] : []), ...(id === "other_genre" ? ["None", "Unclassified", "Diğer ana tür"] : []), ...(id === "imdb:film-noir" ? ["Noir", "Kara film"] : []), ...(id === "trakt:short" ? ["Short Film", "Short Movie", "Kısa Film"] : [])] } }));
 
 const IMDB_AWARD_OPTIONS = [
   ["oscar_winner", "Oscar kazananı", ["Academy Award", "Academy Awards", "Oscar"]], ["oscar_nominee", "Oscar adayı", ["Academy Award nominee", "Academy Awards"]],
@@ -654,7 +663,7 @@ async function runResearch(movies, filters, options = {}) {
   return combined;
 }
 
-async function runResearchSingle(movies, filters, { refresh = false, forceAll = false, onProgress, signal, poolInfo = null, aiInstruction = "" } = {}) {
+async function runResearchSingle(movies, filters, { refresh = false, forceAll = false, onProgress, onIdentity, onMovie, signal, poolInfo = null, aiInstruction = "" } = {}) {
   const { useWebResearch, useAI } = currentMode();
   const payload = { movies: movies.slice(0, TARGET_COUNT), filters, useWebResearch, useAI, refresh, forceAll, language: window.DISFILM_LANGUAGE || "tr", aiInstruction: String(aiInstruction || "").slice(0, FILM_OPTIONS.ai.instructionMaxChars) };
   if (poolInfo) payload.poolInfo = poolInfo;
@@ -709,8 +718,10 @@ async function runResearchSingle(movies, filters, { refresh = false, forceAll = 
         : msg.stage === "önbellekten" ? `${msg.title} — önbellekten`
         : `${msg.title} — okunuyor`;
       onProgress?.({ percent: pct, text: stageText });
+    } else if (msg.type === "identity") {
+      if (msg.movie) { try { onIdentity?.(msg.movie); } catch {} }
     } else if (msg.type === "movie") {
-      if (msg.movie) collected.push(msg.movie);
+      if (msg.movie) { collected.push(msg.movie); try { onMovie?.(msg.movie); } catch {} }
       const pct = Math.round(((Number(msg.index || 0) + 1) / Math.max(1, Number(msg.total || 0))) * 100);
       const movie = msg.movie || {};
       onProgress?.({ percent: pct, text: `${movie.original_title || movie.title || "Film"} tamamlandı` });

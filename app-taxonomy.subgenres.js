@@ -1,6 +1,6 @@
-// app-taxonomy.subgenres.js — 76 alt tür UI verisi
+// app-taxonomy.subgenres.js — 77 film alt türü UI verisi (76 mevcut + Konserler)
 // app-taxonomy.js birleştiricisi tarafından okunur.
-// TAXONOMY_VERSION 2.0.0
+// TAXONOMY_VERSION 2.3.0
 window.__TAXONOMY_SUBGENRES = [
   { id: "film_noir", parentGenre: "drama", label: "Kara film", label_en: "Film Noir" },
   { id: "neo_noir", parentGenre: "mystery", label: "Yeni kara film", label_en: "Neo-Noir" },
@@ -76,6 +76,7 @@ window.__TAXONOMY_SUBGENRES = [
   { id: "folk_musical", parentGenre: "music", label: "Halk müzikalı", label_en: "Folk Musical" },
   { id: "sports_drama", parentGenre: "drama", label: "Spor dramı", label_en: "Sports Drama" },
   { id: "dance_film", parentGenre: "music", label: "Dans filmi", label_en: "Dance Film" },
+  { id: "concerts", parentGenre: "music", label: "Konserler", label_en: "Concerts" },
   { id: "music_drama", parentGenre: "drama", label: "Müzik dramı", label_en: "Music Drama" },
   { id: "surrealist_film", parentGenre: "fantasy", label: "Gerçeküstü film", label_en: "Surrealist Film" },
   { id: "martial_arts_comedy", parentGenre: "action", label: "Dövüş sanatları komedisi", label_en: "Martial Arts Comedy" }

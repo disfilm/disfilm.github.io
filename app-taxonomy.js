@@ -1,10 +1,10 @@
-// app-taxonomy.js — Birleştirici (TAXONOMY_VERSION 2.1.0) + TMDB keyword map
+// app-taxonomy.js — Birleştirici (TAXONOMY_VERSION 2.3.0) + TMDB keyword map
 // Yükleme sırası: app-defs.js → app-taxonomy.subgenres.js → app-taxonomy.tropes.js
 //                 → app-taxonomy.themes.js → app-taxonomy.js → app-ms.js
 (function () {
   "use strict";
 
-  const TAXONOMY_VERSION = "2.1.0";
+  const TAXONOMY_VERSION = "2.3.0";
 
   const SUBGENRES_UI = Array.isArray(window.__TAXONOMY_SUBGENRES) ? window.__TAXONOMY_SUBGENRES : [];
   const TROPES_UI = Array.isArray(window.__TAXONOMY_TROPES) ? window.__TAXONOMY_TROPES : [];
@@ -287,20 +287,20 @@
   }
 
   const GENRE_CHILDREN = {
-    "imdb:action": ["heist", "gangster", "police_procedural", "spy_thriller", "revenge_thriller", "survival", "serial_killer", "superhero", "martial_arts", "kung_fu", "samurai", "martial_arts_comedy"],
+    "imdb:action": ["heist", "gangster", "police_procedural", "spy_thriller", "revenge_thriller", "survival", "serial_killer", "superhero", "martial_arts", "kung_fu", "samurai", "martial_arts_comedy", "film_noir"],
     "imdb:adventure": ["coming_of_age", "road_movie", "buddy_film", "survival", "disaster_film", "martial_arts", "kung_fu", "samurai"],
     "imdb:comedy": ["dark_comedy", "romantic_comedy", "absurdist_comedy", "political_satire", "mockumentary", "slapstick_comedy", "screwball_comedy", "musical_comedy", "martial_arts_comedy"],
-    "imdb:crime": ["heist", "gangster", "detective", "police_procedural", "serial_killer", "true_crime_documentary"],
+    "imdb:crime": ["heist", "gangster", "detective", "police_procedural", "serial_killer", "true_crime_documentary", "film_noir"],
     "imdb:documentary": ["music_documentary", "true_crime_documentary"],
     "imdb:drama": ["coming_of_age", "courtroom_drama", "prison_drama", "psychological_drama", "period_drama", "costume_drama", "biographical_drama", "family_drama", "workplace_drama", "medical_drama", "romantic_drama", "historical_drama", "war_drama", "anti_war_film", "sports_drama", "music_drama", "surrealist_film"],
     "imdb:horror": ["serial_killer", "slasher", "folk_horror", "body_horror", "found_footage_horror", "supernatural_horror", "vampire_horror", "zombie_horror", "werewolf_horror", "witch_horror", "monster_horror", "eco_horror", "gothic_horror", "cosmic_horror"],
-    "imdb:mystery": ["detective", "whodunit", "cozy_mystery", "giallo"],
+    "imdb:mystery": ["detective", "whodunit", "cozy_mystery", "giallo", "film_noir"],
     "imdb:romance": ["romantic_comedy", "romantic_drama"],
     "imdb:sci-fi": ["dystopian_scifi", "post_apocalyptic", "space_scifi", "cyberpunk", "steampunk", "time_travel"],
     "imdb:thriller": ["film_noir", "neo_noir", "political_thriller", "psychological_thriller", "conspiracy_thriller", "spy_thriller", "revenge_thriller", "legal_thriller"],
     "imdb:war": ["war_drama", "anti_war_film"],
     "imdb:western": ["spaghetti_western", "contemporary_western", "western_revisionist"],
-    "imdb:music": ["music_documentary", "folk_musical", "dance_film", "music_drama", "musical_comedy"],
+    "imdb:music": ["music_documentary", "folk_musical", "dance_film", "music_drama", "musical_comedy", "concerts"],
     "imdb:fantasy": ["steampunk"],
     "imdb:sport": ["sports_drama"],
     "imdb:history": ["historical_drama", "period_drama"],
@@ -320,13 +320,34 @@
     ["tv_western", "Western Dizisi", ["Western"]]
   ].map(([id, label, aliases]) => ({ id, label, parentId: "tv_series", extra: { aliases } }));
   const existingSubgenreIds = new Set(SUBGENRES_UI.map(item => String(item.id)));
+  const baseSubgenres = SUBGENRES_UI.map(item => ({ ...item, parentId: parentByChild.get(String(item.id)) || "imdb:other_genre" }));
+  const filmNoir = SUBGENRES_UI.find(item => String(item.id) === "film_noir");
+  const filmNoirParentCopies = filmNoir ? ["imdb:action", "imdb:crime", "imdb:mystery", "imdb:thriller"].map(parentId => ({
+    ...filmNoir,
+    id: `film_noir@${parentId}`,
+    parentId,
+    extra: { ...(filmNoir.extra || {}), canonicalId: "film_noir", aliases: ["Film Noir", "Noir", "Kara Film", "Kara film"] }
+  })) : [];
   const groupedSubgenres = [
-    ...SUBGENRES_UI.map(item => ({ ...item, parentId: parentByChild.get(String(item.id)) || "imdb:other_genre" })),
+    ...baseSubgenres,
+    ...filmNoirParentCopies,
     ...tvChildren.filter(item => !existingSubgenreIds.has(item.id))
   ];
-  const otherSubgenreOptions = Object.entries(GENRE_CHILDREN)
-    .filter(([, children]) => children.length > 0)
-    .map(([parentId]) => ({ id: `other_subgenre:${parentId}`, label: "Diğer (alt tür)", parentId, extra: { aliases: ["Other subgenre", "Unclassified subgenre"] } }));
+  const allMainParentIds = () => [...new Set([
+    ...Object.keys(GENRE_CHILDREN),
+    ...(Array.isArray(STATIC_OPTIONS.genres) ? STATIC_OPTIONS.genres.map(item => String(item.id || "")).filter(Boolean) : [])
+  ])];
+  const makeOtherSubgenreOptions = () => allMainParentIds().map(parentId => {
+    const parent = (STATIC_OPTIONS.genres || []).find(item => String(item.id) === parentId);
+    return {
+      id: `other_subgenre:${parentId}`, label: "Diğer (alt tür)", parentId,
+      parentLabel: parent?.label || parentId,
+      parentAliases: parent?.extra?.aliases || [],
+      parentTmdbId: parent?.extra?.tmdbId || null,
+      extra: { aliases: ["Other subgenre", "Unclassified subgenre"] }
+    };
+  });
+  const otherSubgenreOptions = makeOtherSubgenreOptions();
   const allSubgenreOptions = [...groupedSubgenres, ...otherSubgenreOptions];
   mergeInto(STATIC_OPTIONS, "subgenres", allSubgenreOptions);
   for (const option of STATIC_OPTIONS.subgenres) {
@@ -345,18 +366,30 @@
     tropes: TROPES_UI,
     themes: THEMES_UI,
     counts: {
-      subgenres: groupedSubgenres.length,
+      subgenres: new Set(groupedSubgenres.map(item => String(item.extra?.canonicalId || item.id))).size,
       tropes: TROPES_UI.length,
       themes: THEMES_UI.length,
-      total: groupedSubgenres.length + TROPES_UI.length + THEMES_UI.length
+      total: new Set(groupedSubgenres.map(item => String(item.extra?.canonicalId || item.id))).size + TROPES_UI.length + THEMES_UI.length
     },
     categories: [
-      { key: "subgenres", label: "Alt türler", count: groupedSubgenres.length },
+      { key: "subgenres", label: "Alt türler", count: new Set(groupedSubgenres.map(item => String(item.extra?.canonicalId || item.id))).size },
       { key: "tropes", label: "Klişeler / anlatı motifleri", count: TROPES_UI.length },
       { key: "themes", label: "Temalar", count: THEMES_UI.length }
     ],
     // ✅ FAZ E: Havuz A/B için keyword haritası
     _keywordMap: TMDB_KEYWORD_MAP
+  };
+
+  window.UserUI.refreshGenreHierarchy = () => {
+    const existing = new Set((STATIC_OPTIONS.subgenres || []).map(item => String(item.id)));
+    const additions = makeOtherSubgenreOptions().filter(item => !existing.has(String(item.id)));
+    if (additions.length) STATIC_OPTIONS.subgenres = [...(STATIC_OPTIONS.subgenres || []), ...additions];
+    if (window.UserUI.taxonomy) {
+      const uniqueCount = new Set(groupedSubgenres.map(item => String(item.extra?.canonicalId || item.id))).size;
+      window.UserUI.taxonomy.counts.subgenres = uniqueCount;
+      window.UserUI.taxonomy.counts.total = uniqueCount + TROPES_UI.length + THEMES_UI.length;
+    }
+    return additions.length;
   };
 
   if (SUBGENRES_UI.length === 0) console.error("[app-taxonomy] subgenres yüklenmedi");
@@ -367,6 +400,7 @@
   else if (THEMES_UI.length !== 75) console.warn(`[app-taxonomy] themes: ${THEMES_UI.length} (75 bekleniyor)`);
 
   if (SUBGENRES_UI.length && TROPES_UI.length && THEMES_UI.length) {
-    console.log(`[app-taxonomy] v${TAXONOMY_VERSION} yüklendi: ${groupedSubgenres.length}+${TROPES_UI.length}+${THEMES_UI.length} = ${groupedSubgenres.length + TROPES_UI.length + THEMES_UI.length} kavram, ${Object.keys(TMDB_KEYWORD_MAP).length} keyword eşleşmesi`);
+    const uniqueSubgenreCount = new Set(groupedSubgenres.map(item => String(item.extra?.canonicalId || item.id))).size;
+  console.log(`[app-taxonomy] v${TAXONOMY_VERSION} yüklendi: ${uniqueSubgenreCount}+${TROPES_UI.length}+${THEMES_UI.length} = ${uniqueSubgenreCount + TROPES_UI.length + THEMES_UI.length} kavram, ${Object.keys(TMDB_KEYWORD_MAP).length} keyword eşleşmesi`);
   }
 })();
