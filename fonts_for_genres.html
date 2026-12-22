@@ -4,9 +4,27 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>disfilm — %100 Türkçe Uyumlu Tipografi Vitrini</title>
-<link rel="preconnect" href="https://googleapis.com">
-<link rel="preconnect" href="https://gstatic.com" crossorigin>
-<link href="https://googleapis.com" rel="stylesheet">
+<script>
+  (function() {
+    const base = 'https:/' + '/https://googleapis.com?';
+    const fonts = [
+      'Abril+Fatface', 'Alfa+Slab+One', 'Anton', 'Arvo:wght@700',
+      'Barlow+Condensed:wght@800', 'Bebas+Neue', 'Black+Ops+One',
+      'Bodoni+Moda:wght@700', 'Chakra+Petch:wght@700', 'Cinzel:wght@800',
+      'Cormorant+Garamond:wght@700', 'Courier+Prime:wght@700', 'DM+Sans:wght@700',
+      'EB+Garamond:wght@700', 'Exo+2:wght@800', 'Fredoka:wght@700',
+      'Grenze+Gotisch:wght@800', 'Inter:wght@400;600;700', 'Itim',
+      'Libre+Baskerville:wght@700', 'Marcellus', 'Nunito:wght@900',
+      'Oswald:wght@700', 'Philosopher:wght@700', 'Playfair+Display:ital,wght@1,700',
+      'Plus+Jakarta+Sans:wght@800', 'Roboto+Mono:wght@700', 'Space+Grotesk:wght@700',
+      'Syne:wght@800', 'Yeseva+One', 'Zilla+Slab:wght@700'
+    ];
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = base + fonts.map(f => 'family=' + f).join('&') + '&display=swap';
+    document.head.appendChild(link);
+  })();
+</script>
 <style>
   :root { --bg:#0b0f17; --surface:#131926; --border:#232d42; --text:#f3f4f6; --muted:#9ca3af; --accent:#e52527; }
   * { box-sizing:border-box; margin:0; padding:0; }
@@ -54,7 +72,7 @@
   .f-space { font-family:'Space Grotesk',sans-serif; font-weight:700; letter-spacing:.04em; font-size:2.05rem; color:#e0f2fe; }
   .f-grenze { font-family:'Grenze Gotisch',serif; font-weight:800; letter-spacing:.03em; color:#f87171; font-size:2.35rem; }
   .f-syne { font-family:'Syne',sans-serif; font-weight:800; letter-spacing:.02em; color:#ef4444; font-size:2rem; }
-  .f-glitch { font-family:'Rubik Glitch',cursive; letter-spacing:.04em; color:#dc2626; font-size:2.15rem; }
+  .f-blackops { font-family:'Black Ops One',cursive; letter-spacing:.04em; color:#dc2626; font-size:2.1rem; }
   .f-cinzel { font-family:'Cinzel',serif; font-weight:800; letter-spacing:.06em; color:#fde68a; font-size:1.95rem; }
   .f-marcellus { font-family:'Marcellus',serif; letter-spacing:.08em; color:#fef3c7; font-size:2rem; }
   .f-philosopher { font-family:'Philosopher',sans-serif; font-weight:700; letter-spacing:.03em; color:#fcd34d; font-size:2.2rem; }
@@ -72,7 +90,7 @@
   .f-abril { font-family:'Abril Fatface',serif; letter-spacing:.02em; font-size:2.2rem; color:#fef08a; }
   .f-nunito { font-family:'Nunito',sans-serif; font-weight:900; letter-spacing:.01em; font-size:2.2rem; color:#93c5fd; }
   .f-fredoka { font-family:'Fredoka',sans-serif; font-weight:700; letter-spacing:.02em; font-size:2.25rem; color:#c4b5fd; }
-  .f-pangolin { font-family:'Pangolin',cursive; letter-spacing:.03em; font-size:2.25rem; color:#f9a8d4; }
+  .f-itim { font-family:'Itim',cursive; letter-spacing:.03em; font-size:2.35rem; color:#f9a8d4; }
   .f-yeseva { font-family:'Yeseva One',serif; letter-spacing:.04em; font-size:2.1rem; color:#e9d5ff; }
   .f-bodoni { font-family:'Bodoni Moda',serif; font-weight:700; letter-spacing:.03em; font-size:2.05rem; color:#f3e8ff; }
   .f-ebgaramond { font-family:'EB Garamond',serif; font-weight:700; letter-spacing:.04em; font-size:2.1rem; color:#ddd6fe; }
@@ -107,11 +125,11 @@
   </section>
 
   <section class="genre-section">
-    <div class="genre-header"><h2 class="genre-title">3. Korku (Horror)</h2><span class="genre-desc">Tam Türkçe: Grenze Gotisch, Syne, Rubik Glitch</span></div>
+    <div class="genre-header"><h2 class="genre-title">3. Korku (Horror)</h2><span class="genre-desc">Tam Türkçe: Grenze Gotisch, Syne, Black Ops One</span></div>
     <div class="cards-grid">
       <article class="movie-card"><div class="poster-box bg-horror"><span class="poster-kicker">GOTİK KORKU</span><div class="film-title f-grenze" data-default="Şeytanın İşi">Şeytanın İşi</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Grenze Gotisch</span><span class="font-ref">Klasik Gotik</span></div><p class="font-note">Ortaçağ gotik harf yapısını Ş, Ğ ve İ karakterleriyle eksiksiz sunar.</p></div></article>
       <article class="movie-card"><div class="poster-box bg-horror"><span class="poster-kicker">PSİKOLOJİK GERİLİM</span><div class="film-title f-syne" data-default="KARANLIK İŞARET">KARANLIK İŞARET</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Syne ExtraBold</span><span class="font-ref">Deneysel Gerilim</span></div><p class="font-note">Asimetrik ve rahatsız edici geniş oranlarıyla modern korku/gerilim estetiği yaratır.</p></div></article>
-      <article class="movie-card"><div class="poster-box bg-horror"><span class="poster-kicker">ANALOG &amp; SLASHER KORKU</span><div class="film-title f-glitch" data-default="LANETLİ ŞATO">LANETLİ ŞATO</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Rubik Glitch</span><span class="font-ref">Parçalı &amp; Analog Korku</span></div><p class="font-note">Parçalanmış hatlarıyla analog korku ve gerilim afişlerini tam Türkçe uyumlu yansıtır.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-horror"><span class="poster-kicker">HAYATTA KALMA &amp; GERİLİM</span><div class="film-title f-blackops" data-default="KARANTİNA BÖLGESİ">KARANTİNA BÖLGESİ</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Black Ops One</span><span class="font-ref">Parçalı Şablon</span></div><p class="font-note">Kesik blok yapısıyla salgın, zombi ve kıyamet gerilimi afişlerine uyar.</p></div></article>
     </div>
   </section>
 
@@ -160,11 +178,11 @@
   </section>
 
   <section class="genre-section">
-    <div class="genre-header"><h2 class="genre-title">9. Animasyon &amp; Aile</h2><span class="genre-desc">Tam Türkçe: Nunito, Fredoka, Pangolin</span></div>
+    <div class="genre-header"><h2 class="genre-title">9. Animasyon &amp; Aile</h2><span class="genre-desc">Tam Türkçe: Nunito, Fredoka, Itim</span></div>
     <div class="cards-grid">
       <article class="movie-card"><div class="poster-box bg-animation"><span class="poster-kicker">AİLE MACERASI</span><div class="film-title f-nunito" data-default="Oyuncak Dünyası">Oyuncak Dünyası</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Nunito Black</span><span class="font-ref">Yuvarlak Sans</span></div><p class="font-note">Yuvarlatılmış uçları ve dolgun gövdesiyle sıcak, davetkar bir aile filmi tonu sunar.</p></div></article>
       <article class="movie-card"><div class="poster-box bg-animation"><span class="poster-kicker">MODERN ANİMASYON</span><div class="film-title f-fredoka" data-default="Şirin Canavarlar">Şirin Canavarlar</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Fredoka Bold</span><span class="font-ref">Pixar Tarzı</span></div><p class="font-note">Eğlenceli ve şişkin hatlarıyla çocuk ve animasyon yapımlarının enerjisini yansıtır.</p></div></article>
-      <article class="movie-card"><div class="poster-box bg-animation"><span class="poster-kicker">2D EL ÇİZİMİ MASAL</span><div class="film-title f-pangolin" data-default="Rüzgarlı Vadi">Rüzgarlı Vadi</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Pangolin</span><span class="font-ref">El Yazısı Masal</span></div><p class="font-note">Çizgi roman ve 2D animasyon balonları için tasarlanmış tam Türkçe destekli el yazısıdır.</p></div></article>
+      <article class="movie-card"><div class="poster-box bg-animation"><span class="poster-kicker">2D EL ÇİZİMİ MASAL</span><div class="film-title f-itim" data-default="Rüzgarlı Vadi">Rüzgarlı Vadi</div></div><div class="card-meta"><div class="font-badge-row"><span class="font-name">Itim</span><span class="font-ref">El Yazısı Masal</span></div><p class="font-note">El yazısı formundaki yuvarlak hatlarıyla 2D animasyonların samimiyetini Türkçe uyumlu sunar.</p></div></article>
     </div>
   </section>
 
