@@ -43,7 +43,7 @@ const GENRE_LABEL_TR = new Map(Object.entries({
   "western":"Vahşi Batı", "вестерн":"Vahşi Batı", "game-show":"Yarışma Programı", "game show":"Yarışma Programı", "игра":"Yarışma Programı",
   "reality-tv":"Gerçeklik Programı", "reality tv":"Gerçeklik Programı", "реальное тв":"Gerçeklik Programı", "news":"Haber", "новости":"Haber",
   "sport":"Spor", "спорт":"Spor", "talk-show":"Söyleşi Programı", "talk show":"Söyleşi Programı", "ток-шоу":"Söyleşi Programı",
-  "adult":"Yetişkin", "эротика":"Yetişkin", "tv movie":"TV Filmi", "tv film":"TV Filmi", "телефильм":"TV Filmi",
+  "adult":"Yetişkin", "эротика":"Yetişkin", "для взрослых":"Yetişkin", "tv movie":"TV Filmi", "tv film":"TV Filmi", "телефильм":"TV Filmi",
   "eastern":"Doğu Sineması", "fan film":"Hayran Filmi", "indie":"Bağımsız Film", "special interest":"Özel İlgi",
   "ceremonies":"Törenler", "games":"Oyunlar", "superhero":"Süper Kahraman", "супергерой":"Süper Kahraman",
   "anime":"Anime", "аниме":"Anime", "disaster":"Felaket", "катастрофа":"Felaket",
@@ -85,7 +85,7 @@ function genreLabelTr(value) {
   const raw = String(value ?? "").trim();
   return GENRE_LABEL_TR.get(raw.toLocaleLowerCase("tr-TR")) || raw;
 }
-function sortGenreOptions(items) {
+function sortGenreOptions(items, keepParentSpecificOther = false) {
   const sorted = [...items].sort((a, b) => {
     const ao = String(a.id || "").startsWith("other_genre") || String(a.id || "").startsWith("other_subgenre:") || genreLabelTr(a.label) === "Diğer";
     const bo = String(b.id || "").startsWith("other_genre") || String(b.id || "").startsWith("other_subgenre:") || genreLabelTr(b.label) === "Diğer";
@@ -94,8 +94,9 @@ function sortGenreOptions(items) {
   const seen = new Set();
   return sorted.filter(item => {
     const label = genreLabelTr(item.label).normalize("NFKC").toLocaleLowerCase("tr-TR").replace(/[\s_-]+/g, " ").trim();
-    if (!label || seen.has(label)) return false;
-    seen.add(label);
+    const key = keepParentSpecificOther && String(item.id || "").startsWith("other_subgenre:") ? `${label}::${item.parentId || ""}` : label;
+    if (!label || seen.has(key)) return false;
+    seen.add(key);
     return true;
   });
 }
@@ -221,6 +222,7 @@ function msInit(root) {
 
   const name = root.dataset.name;
   const isDynamic = DYNAMIC_FIELDS.has(name);
+  const optionStateId = option => String(name === "subgenres" ? (option?.extra?.canonicalId || option?.id) : option?.id);
 
   let options = [...(STATIC_OPTIONS[name] || [])];
   let dynamicResults = [];
@@ -268,13 +270,13 @@ function msInit(root) {
       const childOptions = STATIC_OPTIONS.subgenres || [];
       const localizedParents = sortGenreOptions(options.map(o => ({ ...o, label: genreLabelTr(o.label) })));
       const parentOptions = q ? localizedParents.filter(o => norm(o.label).includes(q) || norm(window.disfilmTranslate?.(o.label) || o.label).includes(q)) : localizedParents;
-      const localizedChildren = sortGenreOptions(childOptions.map(o => ({ ...o, label: genreLabelTr(o.label) })));
+      const localizedChildren = sortGenreOptions(childOptions.map(o => ({ ...o, label: genreLabelTr(o.label) })), true);
       const matchingChildren = q ? localizedChildren.filter(o => [o.label, ...(o.extra?.aliases || [])].some(value => norm(genreLabelTr(value)).includes(q)) || norm(window.disfilmTranslate?.(o.label) || o.label).includes(q)) : localizedChildren;
       const parentsWithChildren = new Set(matchingChildren.map(o => String(o.parentId || "")));
       const parentMarkup = parentOptions.map(parent => {
         const parentId = String(parent.id);
         const parentState = state.selected.get(parentId) || "";
-        const children = sortGenreOptions(matchingChildren.filter(child => String(child.parentId || "") === parentId));
+        const children = sortGenreOptions(matchingChildren.filter(child => String(child.parentId || "") === parentId), true);
         const expanded = expandedGenreGroups.has(parentId);
         const childMarkup = children.map(child => {
           const displayId = String(child.id);
@@ -303,7 +305,7 @@ function msInit(root) {
     }
 
     optionsEl.innerHTML = filtered.map(o => {
-      const st = state.selected.get(String(o.id)) || "";
+      const st = state.selected.get(optionStateId(o)) || "";
 
       const flagUrl = getFlagUrl(name, o);
 
@@ -349,12 +351,18 @@ function msInit(root) {
   };
 
   const renderChips = () => {
+    if (selectAllBtn) {
+      const values = options.map(option => state.selected.get(optionStateId(option)) || "");
+      const nextState = values.length && values.every(value => value === "include") ? "include" : values.length && values.every(value => value === "exclude") ? "exclude" : "";
+      selectAllBtn.dataset.state = nextState;
+      selectAllBtn.textContent = nextState === "include" ? "Tümünü seç ✓" : nextState === "exclude" ? "Tümünü seç ×" : "Tümünü seç";
+    }
     const items = [];
 
     for (const [id, st] of state.selected) {
       const opt =
-        options.find(o => String(o.id) === String(id)) ||
-        dynamicResults.find(o => String(o.id) === String(id));
+        options.find(o => optionStateId(o) === String(id)) ||
+        dynamicResults.find(o => optionStateId(o) === String(id));
 
       const label =
         opt?.label ||
@@ -545,6 +553,13 @@ function msInit(root) {
           childState.selected.delete(id);
           childState.optionLabels.delete(id);
         }
+        const childSelectAll = childRoot.querySelector(".ms-select-all");
+        if (childSelectAll) {
+          const childValues = (STATIC_OPTIONS.subgenres || []).map(item => childState.selected.get(String(item.extra?.canonicalId || item.id)) || "");
+          const childAllState = childValues.length && childValues.every(value => value === "include") ? "include" : childValues.length && childValues.every(value => value === "exclude") ? "exclude" : "";
+          childSelectAll.dataset.state = childAllState;
+          childSelectAll.textContent = childAllState === "include" ? "Tümünü seç ✓" : childAllState === "exclude" ? "Tümünü seç ×" : "Tümünü seç";
+        }
         renderOptions();
         return;
       }
@@ -590,10 +605,11 @@ function msInit(root) {
       }
     }
 
-    if (opt?.label) state.optionLabels.set(id, opt.label);
-    const next = cycle(state.selected.get(id) || "");
-    if (next) state.selected.set(id, next);
-    else { state.selected.delete(id); state.optionLabels.delete(id); }
+    const stateId = optionStateId(opt || { id });
+    if (opt?.label) state.optionLabels.set(stateId, opt.label);
+    const next = cycle(state.selected.get(stateId) || "");
+    if (next) state.selected.set(stateId, next);
+    else { state.selected.delete(stateId); state.optionLabels.delete(stateId); }
     renderOptions();
     renderChips();
   });
@@ -644,7 +660,7 @@ function msInit(root) {
 
     } else {
       for (const o of options) {
-        const id = String(o.id);
+        const id = optionStateId(o);
 
         state.selected.set(id, next);
 
@@ -826,7 +842,7 @@ function msGetValues(root) {
   for (const [id, s] of st.selected) {
     const resolvedId = st.resolvedIds?.get(id) || id;
     const opt = options.find(
-      o => String(o.id) === resolvedId
+      o => String(o.id) === resolvedId || String(o.extra?.canonicalId || "") === resolvedId
     );
 
     const label =
