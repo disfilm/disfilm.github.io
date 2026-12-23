@@ -12,7 +12,7 @@ Aramanızı çok sayıda ölçüte göre daraltabilirsiniz;
 
 - Film türleri, alt türler, temalar, anlatı kalıpları ve anahtar kelimeler
 - Yapım yılı, süre, bütçe ve hasılat
-- IMDb, TMDB, Metascore, Rotten Tomatoes, Letterboxd, Trakt ve diğer mevcut puanlar
+- IMDb, TMDB, Metascore, Rotten Tomatoes, Letterboxd, Trakt ve diğer mevcut puanları
 - Oy ve değerlendirme sayıları
 - Yapım ülkeleri, orijinal dil ve konuşulan diller
 - Oyuncular, yönetmenler, yapım şirketleri ve ödüller
