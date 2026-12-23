@@ -8,7 +8,7 @@ Bazen aklınızda yalnızca bir tür vardır. Bazen belirli bir dönemde geçen,
 
 ### Gelişmiş film filtreleri
 
-Aramanızı çok sayıda ölçüte göre daraltabilirsiniz:
+Aramanızı çok sayıda ölçüte göre daraltabilirsiniz;
 
 - Film türleri, alt türler, temalar, anlatı kalıpları ve anahtar kelimeler
 - Yapım yılı, süre, bütçe ve hasılat
