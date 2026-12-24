@@ -1643,3 +1643,17 @@ header .disfilm-preferences select { width:100%!important; height:var(--df-heade
 
 /* df24-uptade-2: Must See occupies the left edge while the Metascore stays right-aligned. */
 .score-card-meta-score-row:has(.score-card-must-see){justify-content:space-between!important;width:100%;}
+
+/* DF24-uptade-5: per-source review pagination controls. */
+.rating-reviews-pagination{display:flex;align-items:center;justify-content:center;gap:12px;padding:8px 10px 12px;color:var(--text-muted);font-size:12px}.rating-reviews-pagination[hidden]{display:none}.rating-reviews-pagination button{padding:5px 10px;border:1px solid var(--card-border);border-radius:6px;background:var(--panel-bg);color:var(--text-main);cursor:pointer}.rating-reviews-pagination button:disabled{opacity:.45;cursor:default}
+
+.rating-review-source-section[data-open="0"] .rating-reviews-controls{display:none}.rating-review-source-section[data-open="1"] .rating-reviews-controls{display:flex}
+
+
+/* DF24-uptade-6: transparent Metacritic score-card bands and balanced score geometry. */
+.score-card-meta{background:transparent!important;}
+.score-card-meta .score-card-meta-logo,.score-card-meta .score-card-middle,.score-card-meta .score-card-footer,.score-card-meta .score-card-count{background:transparent!important;}
+.score-card-meta-logo.score-card-meta-logo-only{justify-content:center!important;padding-left:0!important;padding-right:0!important;gap:0!important;}
+.score-card-meta-logo.score-card-meta-logo-only .score-card-meta-source{height:84%!important;max-height:84%!important;max-width:84%!important;margin:0 auto!important;flex:0 1 auto!important;}
+.score-card-meta .score-card-metacritic{width:clamp(25px,7.2vw,45px)!important;height:clamp(25px,7.2vw,45px)!important;}
+.score-card-meta-score-row .score-card-must-see{width:clamp(25px,7.2vw,45px)!important;height:clamp(25px,7.2vw,45px)!important;flex:0 0 clamp(25px,7.2vw,45px)!important;}

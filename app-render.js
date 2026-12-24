@@ -564,7 +564,7 @@ function renderFilmCard(m, filters = {}) {
   const scoreCard = ({ key, label, logo, logoText = "", secondaryLogo = "", href, className, stateClass = "", scoreHtml, count, countColor = "#666666", countIcon = "🗳️", borderColor = null, refreshKey = key, reviewSource = "", reviewType = "", hideBrand = false }) => {
     const border = borderColor ? `border-color:${borderColor};` : "";
     const logoMarkup = logoText
-      ? `<a class="score-card-meta-logo" href="${href}" target="_blank" rel="noopener">${hideBrand ? "" : `<img class="score-card-metacritic-brand" src="${logo}" alt="Metacritic" loading="lazy">`}<img class="score-card-meta-source" src="${secondaryLogo}" alt="${esc(logoText)}" loading="lazy"></a>`
+      ? `<a class="score-card-meta-logo${hideBrand ? " score-card-meta-logo-only" : ""}" href="${href}" target="_blank" rel="noopener">${hideBrand ? "" : `<img class="score-card-metacritic-brand" src="${logo}" alt="Metacritic" loading="lazy">`}<img class="score-card-meta-source" src="${secondaryLogo}" alt="${esc(logoText)}" loading="lazy"></a>`
       : `<a class="score-card-logo" href="${href}" target="_blank" rel="noopener"><img src="${logo}" alt="${esc(label)}" loading="lazy"></a>`;
     const countText = count == null ? "?" : String(count);
     const countValue = count == null ? "" : `<span class="score-card-count-number">${esc(countText)}</span>`;
@@ -582,16 +582,81 @@ function renderFilmCard(m, filters = {}) {
   const rt = ratingState("rotten_tomatoes_tomatometer");
   const rtN = scoreNumber(rt.rating);
   const rtBorder = rtN == null ? "#E6E6E6" : rtN >= 75 ? "#F2C718" : rtN >= 60 ? "#FFE400" : "#0AC855";
-  const rtReviewCount = Number(rt.rating?.review_count ?? rt.rating?.reviews ?? rt.rating?.critic_reviews ?? 0);
-  const rtCertifiedFresh = rtN != null && rtN >= 75 && (rt.rating?.certified_fresh === true || (rt.rating?.certified_fresh !== false && rtReviewCount >= 80));
+  const asObject = value => value && typeof value === "object" ? value : null;
+  const mdRatingRoot = m.mdblist?.ratings || m.mdblist_ratings?.ratings || m.mdblist_ratings || {};
+  const rtDetail = m.crawlora_ratings?.rotten_tomatoes_detail || m.rotten_tomatoes_detail || {};
+  const rtAudience = rtDetail.audience_score || rtDetail.audience || {};
+  const rtCritics = rtDetail.critics_score || rtDetail.critics || {};
+  const rtScores = rtDetail.scores || {};
+  const rtRoots = [
+    rt.rating,
+    mdRatingRoot.rotten_tomatoes_tomatometer, mdRatingRoot.tomatometer, mdRatingRoot.tomatoes,
+    m.mdblist?.rotten_tomatoes_tomatometer, m.mdblist?.tomatometer,
+    m.trakt_ratings?.rotten_tomatoes_tomatometer, m.trakt_ratings?.tomatometer, m.trakt_ratings?.rotten_tomatoes?.critics,
+    m.omdb_ratings?.rotten_tomatoes_tomatometer, m.omdb_ratings?.tomatometer,
+    m.crawlora_ratings?.rotten_tomatoes_tomatometer, m.rotten_tomatoes_tomatometer,
+    rtCritics, rtDetail, m.crawlora_ratings?.rotten_tomatoes_search_result
+  ].map(asObject).filter(Boolean);
+  const sourceMetadataRoots = [mdRatingRoot, m.mdblist, m.mdblist_ratings, m.trakt_ratings, m.omdb_ratings, m.crawlora_ratings].map(asObject).filter(Boolean);
+  const popRoots = [
+    mdRatingRoot.rotten_tomatoes_popcornmeter, mdRatingRoot.popcornmeter,
+    m.mdblist?.rotten_tomatoes_popcornmeter, m.mdblist?.popcornmeter,
+    m.trakt_ratings?.rotten_tomatoes_popcornmeter, m.trakt_ratings?.popcornmeter, m.trakt_ratings?.rotten_tomatoes?.audience,
+    m.omdb_ratings?.rotten_tomatoes_popcornmeter, m.omdb_ratings?.popcornmeter,
+    m.crawlora_ratings?.rotten_tomatoes_popcornmeter, m.rotten_tomatoes_popcornmeter,
+    rtAudience, rtDetail, rtScores.audience_verified, rtScores.audience_all
+  ].map(asObject).filter(Boolean);
+  const hasTrueFlag = (roots, keys) => {
+    const seen = new Set();
+    const visit = (value, depth = 0) => {
+      if (!value || typeof value !== "object" || depth > 4 || seen.has(value)) return false;
+      seen.add(value);
+      for (const [key, child] of Object.entries(value)) {
+        if (keys.includes(key) && child === true) return true;
+        if (child && typeof child === "object" && visit(child, depth + 1)) return true;
+      }
+      return false;
+    };
+    return roots.some(root => visit(root));
+  };
+  const maxNumber = values => {
+    const numbers = values.map(value => Number(value)).filter(value => Number.isFinite(value) && value >= 0);
+    return numbers.length ? Math.max(...numbers) : null;
+  };
+  const releaseKinds = roots => roots.flatMap(root => [root.release_type, root.releaseType, root.theatrical_release_type, root.release_category, root.distribution_type, root.release?.type, root.theatrical_release?.type]).filter(value => typeof value === "string").map(value => value.toLowerCase());
+  const releaseThreshold = roots => {
+    const kinds = releaseKinds(roots);
+    if (kinds.some(value => /limited|platform|streaming/.test(value))) return 40;
+    return 80;
+  };
+  const rtReviewCount = maxNumber([
+    rt.rating?.review_count, rt.rating?.reviews, rt.rating?.critic_reviews, rt.rating?.votes, ...rtRoots.flatMap(root => [root.review_count, root.reviews, root.critic_reviews, root.critics_review_count, root.votes, root.count]),
+    rtScores.critics_all?.review_count, rtScores.critics_all?.count, rtScores.all_critics?.review_count
+  ]) ?? 0;
+  const rtTopCriticCount = maxNumber([
+    ...[...rtRoots, ...sourceMetadataRoots].flatMap(root => [root.top_critic_review_count, root.top_critics_review_count, root.top_critics_reviews, root.top_critics_count, root.top_critics?.review_count, root.top_critics?.count, root.top_critics?.reviews, root.top_critics]),
+    rtScores.top_critics?.review_count, rtScores.top_critics?.count, rtDetail.top_critics?.review_count
+  ]);
+  const rtCertifiedDirect = hasTrueFlag([...rtRoots, mdRatingRoot, m.mdblist, m.mdblist_ratings, m.trakt_ratings, m.omdb_ratings, m.crawlora_ratings], ["certified_fresh", "certifiedFresh", "certified"]);
+  const rtCertifiedFallback = rtN != null && rtN >= 75 && rtReviewCount >= releaseThreshold([...rtRoots, ...sourceMetadataRoots]) && (rtTopCriticCount == null || rtTopCriticCount >= 5);
+  const rtCertifiedFresh = rtN != null && (rtCertifiedDirect || rtCertifiedFallback);
   const rtIcon = rtN == null ? "" : rtCertifiedFresh ? "certified_fresh.svg" : rtN >= 60 ? "rt_rt.svg" : "rt_gt.svg";
   const rtScore = `<div class="score-card-rt-row">${rtIcon ? `<img class="score-card-rt-icon${rtCertifiedFresh ? " score-card-special-badge" : ""}" src="/assets/source-logos/${rtIcon}" alt="${rtCertifiedFresh ? "Certified Fresh" : ""}">` : ""}<strong class="score-card-rt-value${rtN === 100 ? " score-card-perfect-100" : ""}">${scoreDisplay(rt.rating, scoreText(rt.rating, "%"), "rotten_tomatoes_tomatometer", "Tomatometer")}</strong></div><span class="score-card-label">Tomatometer</span>`;
 
   const popcorn = ratingState("rotten_tomatoes_popcornmeter");
+  if (popcorn.rating) popRoots.unshift(popcorn.rating);
   const popN = scoreNumber(popcorn.rating);
   const popBorder = popN == null ? "#E6E6E6" : popN >= 90 ? "#22A7A1" : popN >= 60 ? "#FFE400" : "#516464";
-  const popVotes = Number(popcorn.rating?.votes ?? popcorn.rating?.rating_count ?? popcorn.rating?.vote_count ?? 0);
-  const popVerifiedHot = popN != null && (popcorn.rating?.verified_hot === true || (popN >= 90 && popVotes >= 500));
+  const popVerifiedDirect = hasTrueFlag([...popRoots, mdRatingRoot, m.mdblist, m.mdblist_ratings, m.trakt_ratings, m.omdb_ratings, m.crawlora_ratings], ["verified_hot", "verifiedHot"]);
+  const popVerifiedVotes = maxNumber([
+    popcorn.rating?.verified_votes, popcorn.rating?.verified_rating_count, popcorn.rating?.verified_ratings,
+    ...[...popRoots, ...sourceMetadataRoots].flatMap(root => [root.verified_votes, root.verified_vote_count, root.verified_rating_count, root.verified_ratings, root.audience_verified?.rating_count, root.audience_verified?.votes]),
+    rtScores.audience_verified?.rating_count, rtScores.audience_verified?.votes
+  ]);
+  const popVerifiedSignal = [...popRoots, ...sourceMetadataRoots].some(root => root.verified === true || root.score_type === "VERIFIED" || root.rating_type === "VERIFIED") || rtAudience.score_type === "VERIFIED";
+  const popFallbackVotes = popVerifiedVotes ?? (popVerifiedSignal ? maxNumber([...popRoots, ...sourceMetadataRoots].flatMap(root => [root.votes, root.rating_count, root.vote_count])) : null);
+  const popVoteThreshold = releaseThreshold([...popRoots, ...sourceMetadataRoots]) === 40 ? 250 : 500;
+  const popVerifiedHot = popVerifiedDirect || (popN != null && popN >= 90 && popFallbackVotes != null && popFallbackVotes >= popVoteThreshold);
   const popIcon = popN == null ? "" : popVerifiedHot ? "verified_hot.png" : popN >= 60 ? "rt_rp.svg" : "rt_gp.svg";
   const popScore = `<div class="score-card-rt-row">${popIcon ? `<img class="score-card-rt-icon${popVerifiedHot ? " score-card-special-badge" : ""}" src="/assets/source-logos/${popIcon}" alt="${popVerifiedHot ? "Verified Hot" : ""}">` : ""}<strong class="score-card-rt-value${popN === 100 ? " score-card-perfect-100" : ""}">${scoreDisplay(popcorn.rating, scoreText(popcorn.rating, "%"), "rotten_tomatoes_popcornmeter", "Popcornmeter")}</strong></div><span class="score-card-label">Popcornmeter</span>`;
 
@@ -615,7 +680,19 @@ function renderFilmCard(m, filters = {}) {
   const userN = scoreNumber(userScore.rating);
   const userTone = userN == null ? "score-neutral" : userN >= 7.5 ? "score-green" : userN >= 5 ? "score-yellow" : "score-red";
   const userSentiment = sentimentText(userN, 10, userScore.rating?.votes);
-  const mustSee = metaN != null && metaN >= 81 && popN != null && popN >= 81 && Number(meta.rating?.votes || 0) >= 15;
+  const metaRoots = [
+    meta.rating,
+    mdRatingRoot.metacritic_metascore, mdRatingRoot.metascore, mdRatingRoot.metacritic,
+    m.mdblist?.metacritic_metascore, m.mdblist?.metascore,
+    m.trakt_ratings?.metacritic_metascore, m.trakt_ratings?.metascore,
+    m.omdb_ratings?.metacritic_metascore, m.omdb_ratings?.metascore,
+    m.crawlora_ratings?.metacritic_metascore, m.metacritic_metascore,
+    m.crawlora_ratings?.metacritic_detail, m.metacritic_detail,
+    m.mdblist?.metacritic_detail, m.mdblist_ratings?.metacritic_detail, m.trakt_ratings?.metacritic_detail, m.omdb_ratings?.metacritic_detail
+  ].map(asObject).filter(Boolean);
+  const mustSeeDirect = hasTrueFlag([...metaRoots, mdRatingRoot, m.mdblist, m.mdblist_ratings, m.trakt_ratings, m.omdb_ratings, m.crawlora_ratings], ["must_see", "mustSee"]);
+  const metaReviewCount = maxNumber([meta.rating?.review_count, meta.rating?.votes, ...metaRoots.flatMap(root => [root.review_count, root.reviews, root.critic_reviews, root.votes, root.count, root.metascore_review_count])]);
+  const mustSee = mustSeeDirect || (metaN != null && metaN >= 81 && metaReviewCount != null && metaReviewCount >= 15);
   const metaScore = `<div class="score-card-meta-score-row">${mustSee ? `<img class="score-card-must-see" src="/assets/source-logos/must_see.svg" alt="Must See" title="Must See">` : ""}<strong class="score-card-metacritic ${metaTone}">${scoreDisplay(meta.rating, scoreText(meta.rating), "metacritic_metascore", "Metascore")}</strong></div>${metaSentiment ? `<span class="metacritic-sentiment">${esc(metaSentiment)}</span>` : ""}`;
   const userScoreHtml = `<strong class="score-card-metacritic score-card-user ${userTone}">${scoreDisplay(userScore.rating, scoreTextOneDecimal(userScore.rating), "metacritic_user_score", "User Score")}</strong>${userSentiment ? `<span class="metacritic-sentiment">${esc(userSentiment)}</span>` : ""}`;
 
@@ -802,7 +879,7 @@ function renderFilmCard(m, filters = {}) {
   const identityStatus = m._identity_match_status && m._identity_match_status !== "matched" ? `<div class="identity-match-status" role="status"><span>${esc(m._identity_match_status)}</span><button type="button" data-identity-retry="1">Yeniden dene</button></div>` : "";
   const filterMismatchStatus = m._filter_mismatch_message ? `<div class="identity-match-status filter-mismatch-status" role="status">${esc(m._filter_mismatch_message)}</div>` : "";
   const posterOnError = `this.onerror=null;this.src='${POSTER_PLACEHOLDER_SVG}';`;
-  return `<article class="film-card" data-movie-id="${esc(m.id)}" data-imdb-id="${esc(imdbIdForLink)}"><button type="button" class="film-refresh" data-refresh-id="${esc(m.id)}" title="Yenile" aria-label="Yenile"><span class="icon">⟳</span></button><div class="film-title-block"><h3 class="film-title"><a href="${esc(gUrl)}" target="_blank" rel="noopener">${esc(original)}</a> ${refreshIcon("original_title", "Özgün ad")}</h3>${trTitle ? `<div class="film-title-tr">${esc(trTitle)} ${refreshIcon("title", "Türkçe ad")}</div>` : `<div class="film-title-tr film-title-tr-empty">${refreshIcon("title", "Türkçe ad")}</div>`}</div><div class="film-body"><div class="film-poster-wrap">${poster ? `<img class="film-poster" src="${esc(poster)}" alt="" loading="lazy" data-full-src="${esc(posterFull)}" data-poster="1" onerror="${posterOnError}">` : `<div class="film-poster" aria-hidden="true"></div>`}${refreshIcon("poster_path", "Poster")}</div><div class="film-info">${topRows.map(row => `<div class="film-meta-line">${row}</div>`).join("")}${countriesRow}${listBadges || csvBadge ? `<div class="film-badges-row">${listBadges}${csvBadge}</div>` : ""}</div></div>${identityStatus}${filterMismatchStatus}<div class="mdblist-rating-row rating-strip">${ratingStripHtml}</div><div class="film-bottom"><div class="film-rating-vote-row"></div><div class="film-actions"><div class="film-actions-secondary"></div><div class="film-actions-primary"><button type="button" data-toggle="details" data-target="det-${esc(m.id)}">Daha fazla</button><button type="button" data-rating-reviews="all" data-rating-label="Yorumlar">Yorumlar</button><button type="button" data-images-id="${esc(m.id)}" data-images-title="${esc(original)}" data-images-original="${esc(m.original_title || original)}" data-images-imdb="${esc(imdbIdForLink || "")}" data-images-kp="${esc(m.kinopoisk_info?.kinopoiskId || "")}">Görseller</button></div></div><div class="film-gallery" id="gal-${esc(m.id)}"></div><div class="film-details" id="det-${esc(m.id)}">${detailHtml}${overviewHtml}${backdropHtml}${renderImdbExtraControls(imdbIdForLink, m.id, original, String(m.release_date || "").slice(0,4) || m.year || "", m)}</div></div></article>`;
+  return `<article class="film-card" data-movie-id="${esc(m.id)}" data-imdb-id="${esc(imdbIdForLink)}"><button type="button" class="film-refresh" data-refresh-id="${esc(m.id)}" title="Yenile" aria-label="Yenile"><span class="icon">⟳</span></button><div class="film-title-block"><h3 class="film-title"><a href="${esc(gUrl)}" target="_blank" rel="noopener">${esc(original)}</a> ${refreshIcon("original_title", "Özgün ad")}</h3>${trTitle ? `<div class="film-title-tr">${esc(trTitle)} ${refreshIcon("title", "Türkçe ad")}</div>` : `<div class="film-title-tr film-title-tr-empty">${refreshIcon("title", "Türkçe ad")}</div>`}</div><div class="film-body"><div class="film-poster-wrap">${poster ? `<img class="film-poster" src="${esc(poster)}" alt="" loading="lazy" data-full-src="${esc(posterFull)}" data-poster="1" onerror="${posterOnError}">` : `<div class="film-poster" aria-hidden="true"></div>`}${refreshIcon("poster_path", "Poster")}</div><div class="film-info">${topRows.map(row => `<div class="film-meta-line">${row}</div>`).join("")}${countriesRow}${listBadges || csvBadge ? `<div class="film-badges-row">${listBadges}${csvBadge}</div>` : ""}</div></div>${identityStatus}${filterMismatchStatus}<div class="mdblist-rating-row rating-strip">${ratingStripHtml}</div><div class="film-bottom"><div class="film-rating-vote-row"></div><div class="film-actions"><div class="film-actions-secondary"></div><div class="film-actions-primary"><button type="button" data-toggle="details" data-target="det-${esc(m.id)}">Daha fazla</button><button type="button" data-rating-reviews="all" data-rating-label="Yorum">Yorum</button><button type="button" data-images-id="${esc(m.id)}" data-images-title="${esc(original)}" data-images-original="${esc(m.original_title || original)}" data-images-imdb="${esc(imdbIdForLink || "")}" data-images-kp="${esc(m.kinopoisk_info?.kinopoiskId || "")}">Görseller</button></div></div><div class="film-gallery" id="gal-${esc(m.id)}"></div><div class="film-details" id="det-${esc(m.id)}">${detailHtml}${overviewHtml}${backdropHtml}${renderImdbExtraControls(imdbIdForLink, m.id, original, String(m.release_date || "").slice(0,4) || m.year || "", m)}</div></div></article>`;
 }
 window.renderFilmCard = renderFilmCard;
 
@@ -2017,7 +2094,7 @@ function bindFilmCardEvents(container) {
           const activeSource = availableSources.includes(data?.activeSource) ? data.activeSource : (availableSources.includes("crawlora") ? "crawlora" : availableSources[0]);
           const activeCategory = data?.activeCategory || galleryCategories(sourceGroups[activeSource], activeSource)[0] || "unknown";
           gallery._gallerySourceGroups = sourceGroups; gallery._galleryPaging = currentMovie._visual_paging || {}; gallery._galleryLoadedSources = new Set([`${activeSource}:${activeCategory}`]);
-          gallery._galleryAnalysisEligibility = { [`${activeSource}:${activeCategory}`]: { crawlora: data.analysisEligible === true, fallback: data.analysisFallbackEligible === true } };
+          gallery._galleryAnalysisEligibility = { [`${activeSource}:${activeCategory}`]: { crawlora: data?.analysisEligible === true, fallback: data?.analysisFallbackEligible === true } };
           gallery.innerHTML = `${galleryToolbarHtml(activeSource, sourceGroups, activeCategory)}<div class="gallery-source-content"></div>`;
           const galleryContent = gallery.querySelector(".gallery-source-content"); galleryContent._galleryPaging = gallery._galleryPaging;
           await renderGallerySourceView(galleryContent, activeSource, sourceGroups, 1, String(currentMovie.id || currentMovie.imdb_id || currentMovie.imdbID || card.dataset.movieId || ""), activeCategory);
@@ -2047,11 +2124,23 @@ function ratingReviewSortOptions(provider, type = "") {
 }
 function renderRatingReviews(modal, payload, provider, target = null) {
   target = target || modal.querySelector(".rating-reviews-list");
-  const rows = Array.isArray(payload?.reviews) ? payload.reviews : Array.isArray(payload?.comments) ? payload.comments : [];
+  const allRows = Array.isArray(payload?.reviews) ? payload.reviews : Array.isArray(payload?.comments) ? payload.comments : [];
+  const section = target.closest(".rating-review-source-section");
+  const page = Math.max(1, Number(section?.dataset.page || 1));
+  const rows = provider === "rottentomatoes" ? allRows.slice((page - 1) * 10, page * 10) : allRows.slice(0, 10);
   if (!rows.length) { target.textContent = payload?.notFound ? "Bu kaynakta eşleşen film bulunamadı." : (payload?.error || "Bu kaynakta gösterilebilecek yorum bulunamadı."); return; }
   target.innerHTML = rows.map((row, index) => {
-    const text = String(row.review || row.quote || row.text || row.comment || row.content || row.body || "");
-    const author = String(row.display_name || row.author || row.user?.name || row.user?.username || row.publication || row.username || "Kullanıcı");
+    const reviewValue = row.review ?? row.review_text ?? row.reviewText ?? row.quote ?? row.text ?? row.comment ?? row.comment_text ?? row.content ?? row.content_html ?? row.body ?? row.entry ?? row.description ?? "";
+    const nestedText = value => {
+      if (typeof value === "string" || typeof value === "number") return String(value);
+      if (!value || typeof value !== "object") return "";
+      for (const key of ["text", "content", "body", "review", "review_text", "reviewText", "quote", "excerpt", "description", "html", "content_html"]) {
+        const candidate = nestedText(value[key]); if (candidate.trim()) return candidate;
+      }
+      return "";
+    };
+    const text = nestedText(reviewValue).replace(/<\/?(?:p|br|div|span|a|strong|em|i|b)[^>]*>/gi, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
+    const author = String(row.display_name || row.author?.name || row.author?.display_name || row.author || row.user?.name || row.user?.username || row.publication || row.username || "Kullanıcı");
     const date = String(row.created_at || row.date || "").slice(0, 10);
     const score = row.score ?? row.original_score ?? row.rating ?? row.user_rating;
     const spoiler = row.spoiler === true || row.contains_spoilers === true;
@@ -2068,8 +2157,22 @@ function renderRatingReviews(modal, payload, provider, target = null) {
 async function loadRatingReviews(modal, providerOverride = "", targetOverride = null) {
   const provider = providerOverride || modal.dataset.provider; const movie = modal.__movie || {};
   const type = provider === "rottentomatoes" ? (providerOverride === "rottentomatoes" ? (targetOverride?.dataset.reviewType || "critics") : (modal.dataset.type || "critics")) : (modal.dataset.type || "");
-  const sort = provider === "trakt" ? "likes" : provider === "letterboxd" ? "activity" : "";
+  const section = targetOverride?.closest(".rating-review-source-section") || null;
+  const page = Math.max(1, Number(section?.dataset.page || 1));
+  const sort = section?.querySelector("[data-review-sort]")?.value || (provider === "trakt" ? "likes" : provider === "letterboxd" ? "entry-rating" : "");
   const target = targetOverride || modal.querySelector(".rating-reviews-list");
+  if (provider === "rottentomatoes" && section?.__reviewPayload) {
+    renderRatingReviews(modal, section.__reviewPayload, provider, target);
+    const pagination = section.querySelector(".rating-reviews-pagination");
+    if (pagination) {
+      const hasMore = section.__reviewPayload.reviews.length > page * 10;
+      pagination.hidden = !hasMore && page <= 1;
+      pagination.querySelector("span").textContent = `Sayfa ${page}`;
+      pagination.querySelector('[data-review-page="-1"]').disabled = page <= 1;
+      pagination.querySelector('[data-review-page="1"]').disabled = !hasMore;
+    }
+    return;
+  }
   target.textContent = "Yorumlar yükleniyor…";
   try {
     let url;
@@ -2079,12 +2182,26 @@ async function loadRatingReviews(modal, providerOverride = "", targetOverride = 
       const params = new URLSearchParams({ id: String(traktId), sort, limit: "10" });
       url = `${API_BASE}/trakt/comments?${params}`;
     } else {
-      const params = new URLSearchParams({ provider, type, title: movie.title || "", original_title: movie.original_title || "", year: String(movie.release_date || movie.year || "").slice(0, 4), imdb_id: movie.imdb_id || movie.imdbID || "", sort, rt_path: movie.crawlora_ratings?.rotten_tomatoes_tomatometer?.path || "", letterboxd_slug: movie.crawlora_ratings?.letterboxd?.slug || "", metacritic_slug: movie.crawlora_ratings?.metacritic_metascore?.slug || movie.crawlora_ratings?.metacritic_user_score?.slug || "" });
+      const params = new URLSearchParams({ provider, type, title: movie.title || "", original_title: movie.original_title || "", year: String(movie.release_date || movie.year || "").slice(0, 4), imdb_id: movie.imdb_id || movie.imdbID || "", sort, page: provider === "letterboxd" ? String(page) : "", limit: provider === "letterboxd" ? "10" : "", rt_path: movie.crawlora_ratings?.rotten_tomatoes_tomatometer?.path || "", letterboxd_slug: movie.crawlora_ratings?.letterboxd?.slug || "", metacritic_slug: movie.crawlora_ratings?.metacritic_metascore?.slug || movie.crawlora_ratings?.metacritic_user_score?.slug || "" });
       url = `${API_BASE}/ratings/reviews?${params}`;
     }
     const response = await fetch(url, { credentials: "include" }); const payload = await response.json();
     if (!response.ok || payload.ok === false) throw new Error(payload.error || `Yorumlar HTTP ${response.status}`);
+    if (section && provider === "rottentomatoes") section.__reviewPayload = payload;
     renderRatingReviews(modal, payload, provider, target);
+    if (section) {
+      const pagination = section.querySelector(".rating-reviews-pagination");
+      const hasMore = provider === "rottentomatoes" ? (Array.isArray(payload.reviews) && payload.reviews.length > page * 10) : (payload.hasMore === true || Number(payload.total) > page * 10);
+      const canPage = provider !== "imdb" && provider !== "trakt" && (hasMore || page > 1);
+      if (pagination) {
+        pagination.hidden = !canPage;
+        const previous = pagination.querySelector('[data-review-page="-1"]');
+        const next = pagination.querySelector('[data-review-page="1"]');
+        pagination.querySelector("span").textContent = `Sayfa ${page}`;
+        previous.disabled = page <= 1;
+        next.disabled = !hasMore;
+      }
+    }
   } catch (error) { target.textContent = String(error?.message || error); const status = target.parentElement?.querySelector(".rating-reviews-status"); if (status) status.textContent = ""; }
 }
 function openRatingReviewsModal(movie, provider, type, label) {
@@ -2093,6 +2210,12 @@ function openRatingReviewsModal(movie, provider, type, label) {
     modal = document.createElement("div"); modal.id = "ratingReviewsModal"; modal.className = "lightbox"; modal.style.zIndex = "100003";
     modal.addEventListener("click", event => {
       if (event.target === modal || event.target.classList.contains("lightbox-close")) modal.classList.remove("open");
+      const pageButton = event.target.closest("[data-review-page]");
+      if (pageButton) {
+        const section = pageButton.closest(".rating-review-source-section");
+        if (section) { section.dataset.page = String(Math.max(1, Number(section.dataset.page || 1) + Number(pageButton.dataset.reviewPage))); loadRatingReviews(modal, section.dataset.provider, section.querySelector(".rating-reviews-list")); }
+        return;
+      }
       const sourceButton = event.target.closest("[data-review-source]");
       if (sourceButton) {
         const section = sourceButton.closest(".rating-review-source-section"); const target = section?.querySelector(".rating-reviews-list");
@@ -2110,15 +2233,21 @@ function openRatingReviewsModal(movie, provider, type, label) {
         finally { translateButton.disabled = false; }
       })();
     });
+    modal.addEventListener("change", event => {
+      const sortSelect = event.target.closest("[data-review-sort]");
+      if (!sortSelect) return;
+      const section = sortSelect.closest(".rating-review-source-section");
+      if (section) { section.dataset.page = "1"; section.dataset.loaded = "1"; loadRatingReviews(modal, section.dataset.provider, section.querySelector(".rating-reviews-list")); }
+    });
     document.body.appendChild(modal);
   }
   modal.__movie = movie; modal.dataset.provider = provider; modal.dataset.type = type || "";
   const sources = [
-    ["imdb", "IMDb (Crawlora)", ""], ["trakt", "Trakt", ""],
-    ["rottentomatoes", "Tomatometer", "critics"], ["rottentomatoes", "Popcornmeter", "audience"],
-    ["letterboxd", "Letterboxd", ""]
+    ["imdb", "IMDb", "", false], ["rottentomatoes", "Tomatometer", "critics", false],
+    ["rottentomatoes", "Popcornmeter", "audience", false], ["trakt", "Trakt", "", false],
+    ["letterboxd", "Letterboxd", "", true]
   ];
-  modal.innerHTML = `<div class="source-info-modal rating-reviews-modal"><div class="source-info-header"><strong>Yorumlar</strong><button type="button" class="lightbox-close" aria-label="Kapat">✕</button></div><div class="rating-review-source-list">${sources.map(([source, title, reviewType], index) => `<section class="rating-review-source-section" data-open="0" data-loaded="0"><button type="button" data-review-source="${source}" data-review-type="${reviewType}" aria-expanded="false">${title} <span>＋</span></button><div class="rating-reviews-status"></div><div class="rating-reviews-list" data-review-type="${reviewType}" hidden></div></section>`).join("")}</div></div>`;
+  modal.innerHTML = `<div class="source-info-modal rating-reviews-modal"><div class="source-info-header"><strong>Yorum</strong><button type="button" class="lightbox-close" aria-label="Kapat">✕</button></div><div class="rating-review-source-list">${sources.map(([source, title, reviewType, sortable]) => `<section class="rating-review-source-section" data-provider="${source}" data-page="1" data-open="0" data-loaded="0"><button type="button" data-review-source="${source}" data-review-type="${reviewType}" aria-expanded="false">${title} <span>＋</span></button>${sortable ? `<div class="rating-reviews-controls"><label>Sıralama <select data-review-sort><option value="entry-rating" selected>En yüksek puan</option><option value="activity">Etkinlik</option><option value="added">En yeni</option><option value="added-earliest">En eski</option><option value="entry-rating-lowest">En düşük puan</option></select></label></div>` : ""}<div class="rating-reviews-status"></div><div class="rating-reviews-list" data-review-type="${reviewType}" hidden></div><div class="rating-reviews-pagination" hidden><button type="button" data-review-page="-1" disabled>Önceki</button><span>1</span><button type="button" data-review-page="1">Sonraki</button></div></section>`).join("")}</div></div>`;
   modal.classList.add("open"); bringOverlayToFront(modal);
 }
 
