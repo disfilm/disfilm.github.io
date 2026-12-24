@@ -1538,8 +1538,8 @@ header .disfilm-preferences select { width:100%; min-width:0; height:28px; font-
 
 
 /* df18/df24: header controls sized to 60%; logo remains anchored at the upper left. */
-:root { --df-header-control-width:163px; --df-header-control-height:28px; --df-header-control-gap:4px; --df-header-logo-width:288px; --df-header-logo-height:72px; }
-header .brand-logo { width:calc(100% - var(--df-header-control-width) - 24px)!important; max-width:calc(100% - var(--df-header-control-width) - 24px)!important; min-height:var(--df-header-logo-height); justify-content:flex-start!important; margin-left:0!important; margin-right:0!important; }
+:root { --df-header-control-width:196px; --df-header-control-height:28px; --df-header-control-gap:4px; --df-header-logo-width:331px; --df-header-logo-height:83px; }
+header .brand-logo { transform:translateX(-6px); width:calc(100% - var(--df-header-control-width) - 24px)!important; max-width:calc(100% - var(--df-header-control-width) - 24px)!important; min-height:var(--df-header-logo-height); justify-content:flex-start!important; margin-left:0!important; margin-right:0!important; }
 header .brand-logo img { width:var(--df-header-logo-width); height:var(--df-header-logo-height); max-width:100%; object-fit:contain; }
 header .disfilm-preferences { top:8px!important; right:12px!important; width:var(--df-header-control-width)!important; height:var(--df-header-control-height)!important; box-sizing:border-box; display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; grid-template-rows:1fr!important; gap:var(--df-header-control-gap)!important; padding:0!important; }
 header .disfilm-preferences select { width:100%!important; height:var(--df-header-control-height)!important; min-height:var(--df-header-control-height)!important; box-sizing:border-box; padding:2px 3px!important; }
@@ -1551,14 +1551,14 @@ header .disfilm-preferences select { width:100%!important; height:var(--df-heade
 .related-films-accordion>summary { text-align:right; }
 .imdb-box-office-refresh { border-radius:50%; }
 @media(max-width:600px) {
-  :root { --df-header-control-width:139px; --df-header-control-height:25px; --df-header-control-gap:3px; --df-header-logo-width:222px; --df-header-logo-height:46px; }
+  :root { --df-header-control-width:167px; --df-header-control-height:25px; --df-header-control-gap:3px; --df-header-logo-width:255px; --df-header-logo-height:53px; }
   header { padding-top:10px!important; }
-  header .brand-logo { width:calc(100% - var(--df-header-control-width) - 16px)!important; max-width:calc(100% - var(--df-header-control-width) - 16px)!important; min-height:var(--df-header-logo-height); display:flex!important; justify-content:flex-start!important; margin:0 0 8px!important; }
+  header .brand-logo { transform:translateX(-6px); width:calc(100% - var(--df-header-control-width) - 16px)!important; max-width:calc(100% - var(--df-header-control-width) - 16px)!important; min-height:var(--df-header-logo-height); display:flex!important; justify-content:flex-start!important; margin:0 0 8px!important; }
   header .brand-logo img { width:var(--df-header-logo-width); height:var(--df-header-logo-height); max-width:100%; }
   header .disfilm-preferences { top:7px!important; right:7px!important; }
   #uui-user-bar { right:7px!important; top:35px!important; }
 }
-@media(max-width:360px) { :root { --df-header-control-width:130px; --df-header-control-height:23px; --df-header-control-gap:2px; --df-header-logo-width:192px; --df-header-logo-height:42px; } }
+@media(max-width:360px) { :root { --df-header-control-width:156px; --df-header-control-height:23px; --df-header-control-gap:2px; --df-header-logo-width:221px; --df-header-logo-height:48px; } }
 
 .related-film-poster-preview{display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 0 12px}.related-film-poster-preview>img{display:block;width:min(260px,68vw);max-height:62vh;object-fit:contain;border-radius:8px}.related-film-poster-placeholder{display:flex;align-items:center;justify-content:center;width:min(260px,68vw);height:300px;border:1px solid var(--card-border);border-radius:8px;color:var(--text-muted)}.related-film-open-title{border:1px solid var(--card-border);border-radius:8px;padding:8px 14px;background:var(--panel-bg);color:var(--text-main);font:inherit;font-weight:700;cursor:pointer}.related-film-back{display:block;margin:0 0 9px auto;border:1px solid var(--card-border);border-radius:7px;padding:6px 10px;background:var(--panel-bg);color:var(--text-main);cursor:pointer}.imdb-person-images{margin-top:12px}.imdb-person-images .people-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.imdb-person-images .gallery-item{min-width:0}.imdb-person-images .gallery-item img{width:100%;height:150px;object-fit:cover;border-radius:6px;cursor:zoom-in}.person-images-more{margin-top:7px;border:1px solid var(--card-border);border-radius:7px;padding:6px 10px;background:var(--panel-bg);color:var(--text-main);cursor:pointer}.imdb-person-card{overflow-anchor:none;overscroll-behavior:contain}
 
@@ -1577,7 +1577,7 @@ header .disfilm-preferences select { width:100%!important; height:var(--df-heade
 .source-info-error { padding:10px 12px; }
 
 /* DF23-1: IMDb vote count uses the same yellow fill as the IMDb badge; its outline remains visible. */
-.imdb-rating .imdb-votes { background:#F5C518!important; color:#000!important; border-color:rgba(0,0,0,.62)!important; }
+.imdb-rating .imdb-votes { background:#F5C518!important; color:#1A73E8!important; border-color:#1A73E8!important; }
 .imdb-vote-row>div { background:var(--surface-2,rgba(127,127,127,.15))!important; }
 
 /* DF23-1: source-aware, touch-scrollable image gallery. */
@@ -1595,7 +1595,7 @@ header .disfilm-preferences select { width:100%!important; height:var(--df-heade
 .score-card-meta-score-row { display:flex; align-items:center; justify-content:center; gap:5px; min-height:42px; }
 .score-card-must-see { width:42px; height:42px; object-fit:contain; flex:0 0 42px; }
 .score-card-special-badge { width:32px!important; height:32px!important; object-fit:contain; }
-.metacritic-sentiment { display:block; margin-top:3px; color:#111!important; font-family:Metropolis,Arial,sans-serif; font-size:9px; font-weight:600; letter-spacing:-.02em; line-height:1.2; text-align:center; }
+.metacritic-sentiment { display:block; margin-top:3px; color:#111!important; font-family:Metropolis,Arial,sans-serif; font-size:5.4px; font-weight:500; letter-spacing:-.02em; line-height:1.2; text-align:center; }
 .rating-reviews-modal { max-height:min(82vh,760px); overflow:auto; }
 .rating-reviews-controls { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; color:var(--text-muted); font-size:12px; }
 .rating-reviews-controls select { max-width:150px; padding:5px 7px; }
@@ -1631,3 +1631,15 @@ header .disfilm-preferences select { width:100%!important; height:var(--df-heade
 .imdb-person-images.gallery-host .gallery-item{flex:0 0 170px;}
 .imdb-person-images.gallery-host.gallery-collapsed .gallery-source-content{display:none;}
 .person-gallery-load{margin:4px 0 8px;border:1px solid var(--card-border);border-radius:7px;padding:6px 12px;background:var(--panel-bg);color:var(--text-main);cursor:pointer;}
+
+/* DF24-uptade-1: source-by-source lazy review accordions. */
+.rating-review-source-list{display:flex;flex-direction:column;gap:7px}.rating-review-source-section{border:1px solid var(--card-border);border-radius:8px;overflow:hidden}.rating-review-source-section>[data-review-source]{display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 12px;border:0;background:var(--surface-2,rgba(127,127,127,.1));color:var(--text-main);font:600 .86rem/1.3 Inter,Arial,sans-serif;text-align:left;cursor:pointer}.rating-review-source-section>[data-review-source][aria-expanded="true"]{border-bottom:1px solid var(--card-border)}.rating-review-source-section .rating-reviews-status{padding:5px 10px;color:var(--text-muted);font-size:.7rem}.rating-review-source-section .rating-reviews-list{padding:0 10px 8px}.rating-review-source-section .rating-reviews-list[hidden]{display:none}
+
+/* df24-uptade-2: one entry point per related-film source. */
+.related-source-group{margin:6px 0;padding:7px;border:1px solid var(--card-border);border-radius:7px}
+.related-source-open{display:block;width:100%;padding:8px 10px;border:1px solid var(--card-border);border-radius:6px;background:var(--panel-bg);color:var(--link-color);font:inherit;font-weight:650;text-align:left;cursor:pointer}
+.related-source-open:hover{filter:brightness(1.08)}
+.related-source-group .related-film-list{margin-top:6px}
+
+/* df24-uptade-2: Must See occupies the left edge while the Metascore stays right-aligned. */
+.score-card-meta-score-row:has(.score-card-must-see){justify-content:space-between!important;width:100%;}

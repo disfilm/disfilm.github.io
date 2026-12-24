@@ -278,11 +278,26 @@ function renderFamilyGuide() {
   const detailedHtml = `<div class="family-detailed-assessment"><p class="family-detail-note">Alkol, tütün ve uyuşturucu alt filtreleri ayrı ayrı değerlendirilir.</p>${FAMILY_DETAILED_TRAITS.map(renderTrait).join("")}</div>`;
   list.innerHTML = combinedHtml + detailedHtml + remainingHtml;
   list.querySelectorAll("[data-ms]").forEach(root => { if (typeof msInit === "function" && !MS_STATE.get(root)) msInit(root); });
-  list.querySelectorAll('input[type="radio"][data-radio="1"]').forEach(r => { r.addEventListener("click", () => { if (r.dataset.wasChecked === "1") { r.checked = false; r.dataset.wasChecked = ""; } else r.dataset.wasChecked = "1"; const name = r.name; list.querySelectorAll(`input[name="${name}"]`).forEach(o => { if (o !== r) o.dataset.wasChecked = ""; }); syncSexDetails(); }); });
-  syncSexDetails();
+  list.querySelectorAll('input[type="radio"][data-radio="1"]').forEach(r => { r.addEventListener("click", () => { if (r.dataset.wasChecked === "1") { r.checked = false; r.dataset.wasChecked = ""; } else r.dataset.wasChecked = "1"; const name = r.name; list.querySelectorAll(`input[name="${name}"]`).forEach(o => { if (o !== r) o.dataset.wasChecked = ""; }); syncFamilyContentControls(); }); });
+  syncFamilyContentControls();
 }
 
-function syncSexDetails() { document.querySelectorAll('[data-family-key="sex_nudity"]').forEach(el => { const noneRadio = el.querySelector('input[name="int_sex_nudity"][value="none"]'); const ms = el.querySelector('[data-ms][data-name="sex_details"]'); const disabled = !!noneRadio?.checked; if (ms) { ms.style.pointerEvents = disabled ? "none" : ""; ms.style.opacity = disabled ? "0.45" : ""; if (disabled) { const panel = ms.querySelector(".ms-panel"); if (panel) panel.classList.remove("open"); } } }); }
+function syncFamilyContentControls() {
+  document.querySelectorAll("[data-family-key]").forEach(el => {
+    const key = el.dataset.familyKey;
+    const noneRadio = el.querySelector(`input[name="int_${key}"][value="none"]`);
+    const noContent = !!noneRadio?.checked;
+    const approach = el.querySelector(`input[name="app_${key}"]`)?.closest("fieldset");
+    if (approach) {
+      approach.style.opacity = noContent ? "0.45" : "";
+      approach.querySelectorAll("input").forEach(input => { input.disabled = noContent; if (noContent) input.checked = false; });
+    }
+    if (key === "sex_nudity") {
+      const ms = el.querySelector('[data-ms][data-name="sex_details"]');
+      if (ms) { ms.style.pointerEvents = noContent ? "none" : ""; ms.style.opacity = noContent ? "0.45" : ""; if (noContent) { const panel = ms.querySelector(".ms-panel"); if (panel) panel.classList.remove("open"); } }
+    }
+  });
+}
 
 // Aile Rehberi DOM'u HTML ayrıştırması tamamlandığında hazırdır. İçeriği boot'a
 // bırakmak yerine burada da oluştur; böylece boot sırasındaki başka bir hata
