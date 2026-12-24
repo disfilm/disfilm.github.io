@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Metropolis";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://cdn.jsdelivr.net/fontsource/fonts/metropolis@5.3.1/latin-600-normal.woff2") format("woff2");
+}
+
 :root {
   --card-bg: #1f2937;
   --card-border: #374151;
@@ -1530,7 +1538,7 @@ header .disfilm-preferences select { width:100%; min-width:0; height:28px; font-
 
 
 /* df18: header control dimensions are centrally adjustable; four equal boxes form a 2x2 block. */
-:root { --df-header-control-width:136px; --df-header-control-height:28px; --df-header-control-gap:4px; --df-header-logo-width:240px; --df-header-logo-height:72px; }
+:root { --df-header-control-width:272px; --df-header-control-height:28px; --df-header-control-gap:4px; --df-header-logo-width:288px; --df-header-logo-height:72px; }
 header .brand-logo { width:calc(100% - var(--df-header-control-width) - 24px)!important; max-width:calc(100% - var(--df-header-control-width) - 24px)!important; min-height:var(--df-header-logo-height); }
 header .brand-logo img { width:var(--df-header-logo-width); height:var(--df-header-logo-height); max-width:100%; object-fit:contain; }
 header .disfilm-preferences { top:8px!important; right:12px!important; width:var(--df-header-control-width)!important; height:var(--df-header-control-height)!important; box-sizing:border-box; display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; grid-template-rows:1fr!important; gap:var(--df-header-control-gap)!important; padding:0!important; }
@@ -1543,12 +1551,83 @@ header .disfilm-preferences select { width:100%!important; height:var(--df-heade
 .related-films-accordion>summary { text-align:right; }
 .imdb-box-office-refresh { border-radius:50%; }
 @media(max-width:600px) {
-  :root { --df-header-control-width:116px; --df-header-control-height:25px; --df-header-control-gap:3px; --df-header-logo-width:185px; --df-header-logo-height:46px; }
-  header .brand-logo { width:calc(100% - var(--df-header-control-width) - 16px)!important; max-width:calc(100% - var(--df-header-control-width) - 16px)!important; min-height:var(--df-header-logo-height); }
-  header .brand-logo img { width:var(--df-header-logo-width); height:var(--df-header-logo-height); }
+  :root { --df-header-control-width:232px; --df-header-control-height:25px; --df-header-control-gap:3px; --df-header-logo-width:222px; --df-header-logo-height:46px; }
+  header { padding-top:68px!important; }
+  header .brand-logo { width:100%!important; max-width:100%!important; min-height:var(--df-header-logo-height); display:flex!important; justify-content:center!important; margin:0 auto 8px!important; }
+  header .brand-logo img { width:var(--df-header-logo-width); height:var(--df-header-logo-height); max-width:100%; }
   header .disfilm-preferences { top:7px!important; right:7px!important; }
-  #uui-user-bar { right:7px!important; }
+  #uui-user-bar { right:7px!important; top:35px!important; }
 }
-@media(max-width:360px) { :root { --df-header-control-width:108px; --df-header-control-height:23px; --df-header-control-gap:2px; --df-header-logo-width:160px; --df-header-logo-height:42px; } }
+@media(max-width:360px) { :root { --df-header-control-width:216px; --df-header-control-height:23px; --df-header-control-gap:2px; --df-header-logo-width:192px; --df-header-logo-height:42px; } header { padding-top:64px!important; } }
 
 .related-film-poster-preview{display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 0 12px}.related-film-poster-preview>img{display:block;width:min(260px,68vw);max-height:62vh;object-fit:contain;border-radius:8px}.related-film-poster-placeholder{display:flex;align-items:center;justify-content:center;width:min(260px,68vw);height:300px;border:1px solid var(--card-border);border-radius:8px;color:var(--text-muted)}.related-film-open-title{border:1px solid var(--card-border);border-radius:8px;padding:8px 14px;background:var(--panel-bg);color:var(--text-main);font:inherit;font-weight:700;cursor:pointer}.related-film-back{display:block;margin:0 0 9px auto;border:1px solid var(--card-border);border-radius:7px;padding:6px 10px;background:var(--panel-bg);color:var(--text-main);cursor:pointer}.imdb-person-images{margin-top:12px}.imdb-person-images .people-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.imdb-person-images .gallery-item{min-width:0}.imdb-person-images .gallery-item img{width:100%;height:150px;object-fit:cover;border-radius:6px;cursor:zoom-in}.person-images-more{margin-top:7px;border:1px solid var(--card-border);border-radius:7px;padding:6px 10px;background:var(--panel-bg);color:var(--text-main);cursor:pointer}.imdb-person-card{overflow-anchor:none;overscroll-behavior:contain}
+
+/* DF23-1: main genre rows use the same full-height square controls as child rows. */
+.genre-filter-group { border:0!important; border-radius:0!important; padding:0!important; }
+.genre-hierarchy .ms-parent-option { min-height:34px; height:34px; padding:0 8px; border:0!important; border-radius:0; box-shadow:none; }
+.genre-hierarchy .ms-parent-option .ms-check { width:34px; height:34px; min-width:34px; flex:0 0 34px; align-self:stretch; aspect-ratio:1; border-radius:0; }
+.genre-hierarchy .ms-hier-group { border:0!important; }
+
+/* DF23-1: touch navigation for existing horizontal galleries and source information. */
+.film-image-gallery,.people-gallery,.imdb-person-images .people-gallery,.filmography-list,.related-film-list,.related-films-content,.imdb-image-categories { overflow-x:auto; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; touch-action:pan-x pan-y; scrollbar-width:thin; }
+.imdb-image-categories { display:flex; flex-wrap:nowrap; gap:6px; }
+.imdb-image-categories button { flex:0 0 auto; }
+.source-info-modal { z-index:100001; }
+.source-info-text { font:13px/1.65 Inter,Arial,sans-serif; letter-spacing:0; }
+.source-info-error { padding:10px 12px; }
+
+/* DF23-1: IMDb vote count uses the same yellow fill as the IMDb badge; its outline remains visible. */
+.imdb-rating .imdb-votes { background:#F5C518!important; color:#000!important; border-color:rgba(0,0,0,.62)!important; }
+.imdb-vote-row>div { background:var(--surface-2,rgba(127,127,127,.15))!important; }
+
+/* DF23-1: source-aware, touch-scrollable image gallery. */
+.gallery-source-toolbar { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin:0 0 10px; min-width:0; }
+.gallery-source-tabs { display:flex; gap:6px; overflow-x:auto; max-width:calc(100% - 82px); padding:2px 1px 6px; scrollbar-width:thin; -webkit-overflow-scrolling:touch; }
+.gallery-source-tabs button,.gallery-source-picker button { flex:0 0 auto; border:1px solid var(--card-border); border-radius:7px; padding:6px 9px; background:var(--surface-2,rgba(127,127,127,.12)); color:var(--text-main); font-size:12px; white-space:nowrap; }
+.gallery-source-tabs button.is-active { border-color:var(--accent,#5799ef); background:rgba(87,153,239,.14); }
+.gallery-source-picker { position:relative; flex:0 0 auto; }
+.gallery-source-picker select { display:none; position:absolute; right:0; top:calc(100% + 5px); z-index:5; min-width:150px; padding:8px; border:1px solid var(--card-border); border-radius:8px; background:var(--card-bg,#fff); color:var(--text-main); }
+.gallery-source-picker.open select { display:block; }
+.gallery-source-content { min-width:0; }
+.gallery-more { margin:10px auto; display:block; }
+.score-card-reviews { border:0; background:transparent; color:var(--text-muted); font:600 10px/1.2 Inter,Arial,sans-serif; padding:3px 4px; cursor:pointer; }
+.score-card-reviews:hover { color:var(--accent,#5799ef); text-decoration:underline; }
+.score-card-meta-score-row { display:flex; align-items:center; justify-content:center; gap:5px; min-height:42px; }
+.score-card-must-see { width:42px; height:42px; object-fit:contain; flex:0 0 42px; }
+.score-card-special-badge { width:32px!important; height:32px!important; object-fit:contain; }
+.metacritic-sentiment { display:block; margin-top:3px; color:#111!important; font-family:Metropolis,Arial,sans-serif; font-size:9px; font-weight:600; letter-spacing:-.02em; line-height:1.2; text-align:center; }
+.rating-reviews-modal { max-height:min(82vh,760px); overflow:auto; }
+.rating-reviews-controls { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; color:var(--text-muted); font-size:12px; }
+.rating-reviews-controls select { max-width:150px; padding:5px 7px; }
+.rating-reviews-list { color:var(--text-main); font-size:13px; line-height:1.5; }
+.rating-review-item { padding:10px 0; border-bottom:1px solid var(--card-border); }
+.rating-review-meta { display:flex; flex-wrap:wrap; gap:8px; color:var(--text-muted); font-size:11px; }
+.rating-review-meta strong { color:var(--text-main); }
+.rating-review-translate { margin:6px 0 3px; padding:3px 8px; font-size:11px; }
+.rating-review-text { white-space:normal; overflow-wrap:anywhere; }
+
+/* DF23-1: horizontal touch swiping for all existing button-navigated collections. */
+.film-image-gallery,.people-gallery,.imdb-person-filmography,.related-film-list { display:flex!important; flex-wrap:nowrap!important; gap:8px; overflow-x:auto!important; overflow-y:hidden; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; touch-action:pan-x pan-y; scroll-snap-type:x proximity; scrollbar-width:thin; padding-bottom:5px; }
+.film-image-gallery .gallery-item { flex:0 0 170px; scroll-snap-align:start; }
+.people-gallery .gallery-item { flex:0 0 140px; scroll-snap-align:start; }
+.imdb-person-filmography .related-film-link,.related-film-list .related-film-link { flex:0 0 170px; min-width:0; scroll-snap-align:start; }
+.imdb-person-content,.related-film-content,.related-films-content,.person-photo-preview-content { touch-action:pan-x pan-y; }
+.imdb-person-images .people-gallery { grid-template-columns:none!important; }
+.score-card-meta-score-row { min-height:clamp(28px,8vw,50px); }
+.score-card-must-see { width:clamp(28px,8vw,50px); height:clamp(28px,8vw,50px); flex:0 0 clamp(28px,8vw,50px); }
+.score-card-special-badge { width:clamp(19px,4.8vw,38px)!important; height:clamp(19px,4.8vw,38px)!important; max-width:40%; }
+
+.person-photo-preview,.related-film-content { touch-action:pan-y; }
+
+/* DF23-3: image category tabs and source picker */
+.gallery-source-toolbar{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0;width:100%;}
+.gallery-category-tabs{display:flex;flex:1 1 auto;min-width:0;gap:6px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding:2px 0 7px;}
+.gallery-category-tabs button{flex:0 0 auto;white-space:nowrap;}
+.gallery-source-picker{display:flex;flex:0 0 auto;align-items:center;gap:5px;position:sticky;right:0;background:var(--panel-bg);z-index:2;}
+.gallery-source-picker select{max-width:min(34vw,170px);}
+.gallery-source-content-inner{min-width:0;}
+.imdb-person-images.gallery-host .gallery-source-toolbar{margin-top:8px;}
+.imdb-person-images.gallery-host .gallery-source-content-inner .film-image-gallery{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;}
+.imdb-person-images.gallery-host .gallery-item{flex:0 0 170px;}
+.imdb-person-images.gallery-host.gallery-collapsed .gallery-source-content{display:none;}
+.person-gallery-load{margin:4px 0 8px;border:1px solid var(--card-border);border-radius:7px;padding:6px 12px;background:var(--panel-bg);color:var(--text-main);cursor:pointer;}

@@ -403,6 +403,8 @@ function msInit(root) {
     `).join("");
   };
 
+  state.render = () => { renderOptions(); renderChips(); };
+
   const cycle = c =>
     c === "" ? "include" :
     c === "include" ? "exclude" :
@@ -610,6 +612,20 @@ function msInit(root) {
     const next = cycle(state.selected.get(stateId) || "");
     if (next) state.selected.set(stateId, next);
     else { state.selected.delete(stateId); state.optionLabels.delete(stateId); }
+    if (name === "genres") {
+      const childRoot = root.querySelector('[data-ms][data-name="subgenres"]');
+      const childState = childRoot && MS_STATE.get(childRoot);
+      if (childState) {
+        const parentId = String(stateId);
+        for (const child of STATIC_OPTIONS.subgenres || []) {
+          if (String(child.parentId || "") !== parentId) continue;
+          const childId = String(child.extra?.canonicalId || child.id);
+          childState.selected.delete(childId);
+          childState.optionLabels.delete(childId);
+        }
+        childState.render?.();
+      }
+    }
     renderOptions();
     renderChips();
   });
@@ -657,16 +673,25 @@ function msInit(root) {
       state.selected.clear();
       state.optionLabels.clear();
       state.resolvedIds.clear();
-
+      if (name === "genres") {
+        const childRoot = root.querySelector('[data-ms][data-name="subgenres"]');
+        const childState = childRoot && MS_STATE.get(childRoot);
+        childState?.selected.clear();
+        childState?.optionLabels.clear();
+        childState?.render?.();
+      }
     } else {
       for (const o of options) {
         const id = optionStateId(o);
-
         state.selected.set(id, next);
-
-        if (o.label) {
-          state.optionLabels.set(id, o.label);
-        }
+        if (o.label) state.optionLabels.set(id, o.label);
+      }
+      if (name === "genres") {
+        const childRoot = root.querySelector('[data-ms][data-name="subgenres"]');
+        const childState = childRoot && MS_STATE.get(childRoot);
+        childState?.selected.clear();
+        childState?.optionLabels.clear();
+        childState?.render?.();
       }
     }
 

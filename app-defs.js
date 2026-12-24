@@ -234,9 +234,7 @@ const FILTER_INFO = {
 };
 const DYNAMIC_FIELDS = new Set(["director", "writers", "cast", "company", "keywords"]);
 
-// IMDb Parents Guide ile doğrudan eşleşen beş ana kategori.
-const IMDB_FAMILY_KEYS = new Set(["sex_nudity", "violence", "profanity", "alcohol_tobacco_drugs", "disturbing"]);
-const IMDB_INTENSITY = [["none", "Yok"], ["mild", "Hafif"], ["moderate", "Orta"], ["severe", "Şiddetli"]];
+// Search-time Family Guide uses one consistent AI intensity scale for every trait.
 const FAMILY_TRAITS = [
   { key: "alcohol_tobacco_drugs", label: "Alkol, tütün ve uyuşturucu" },
   { key: "sex_nudity", label: "Cinsel sahneler ve çıplaklık" }, { key: "violence", label: "Şiddet ve kan" },
@@ -266,14 +264,14 @@ function renderFamilyGuide() {
   const renderTrait = t => {
     const isPropaganda = t.key === "propaganda";
     const isSex = t.key === "sex_nudity";
-    const levels = IMDB_FAMILY_KEYS.has(t.key) ? IMDB_INTENSITY : INTENSITY;
+    const levels = INTENSITY;
     const baseFields = `<fieldset class="family-levels-group"><legend class="family-subtitle">İçerik</legend><div class="family-levels">${levels.map(([v, l]) => `<label><input type="radio" name="int_${esc(t.key)}" value="${v}" data-radio="1"> ${esc(l)}</label>`).join("")}</div></fieldset><fieldset class="family-levels-group"><legend class="family-subtitle">Yaklaşım</legend><div class="family-levels">${APPROACH.map(([v, l]) => `<label><input type="radio" name="app_${esc(t.key)}" value="${v}" data-radio="1"> ${esc(l)}</label>`).join("")}</div></fieldset>`;
     const adultExtras = isSex ? `<fieldset class="family-levels-group"><legend class="family-subtitle">Yetişkin içerik</legend><div class="family-levels"><label><input type="radio" name="adult_filter" value="true" data-radio="1"> Var</label><label><input type="radio" name="adult_filter" value="false" data-radio="1"> Yok</label></div></fieldset>` : "";
-    const sexDetails = isSex ? `<div class="ms" data-ms data-name="sex_details"><span class="ms-label">Cinsellik ve çıplaklık düzeyi</span><div class="ms-box"><div class="ms-chips"></div><input class="ms-input" type="text" placeholder="Ayrıntı ara veya yaz..." aria-label="Cinsel içerik ayrıntısı"><button type="button" class="ms-arrow" aria-label="Seçenekleri aç/kapat" aria-expanded="false">▼</button></div><div class="ms-panel"><div class="ms-panel-head"><button type="button" class="ms-select-all" data-state="">Tümünü seç</button></div><div class="ms-options"></div><div class="ms-suggestions"></div></div><div class="ms-extra"><label><input type="checkbox" class="ms-conflict"> Çakışan filmleri dahil et</label></div></div>` : "";
+    const sexDetails = isSex ? `<div class="ms" data-ms data-name="sex_details"><span class="ms-label">Düzey (özel içerik)</span><div class="ms-box"><div class="ms-chips"></div><input class="ms-input" type="text" placeholder="Ayrıntı ara veya yaz..." aria-label="Cinsel içerik ayrıntısı"><button type="button" class="ms-arrow" aria-label="Seçenekleri aç/kapat" aria-expanded="false">▼</button></div><div class="ms-panel"><div class="ms-panel-head"><button type="button" class="ms-select-all" data-state="">Tümünü seç</button></div><div class="ms-options"></div><div class="ms-suggestions"></div></div><div class="ms-extra"><label><input type="checkbox" class="ms-conflict"> Çakışan filmleri dahil et</label></div></div>` : "";
     const propagandaExtras = isPropaganda ? `<fieldset class="family-levels-group"><legend class="family-subtitle">Propaganda Türü (çok seçim)</legend><div class="family-levels">${PROPAGANDA_TYPES.map(o => `<label><input type="checkbox" data-propaganda-type="${esc(o.id)}" value="${esc(o.id)}"> ${esc(o.label)}</label>`).join("")}</div></fieldset><div class="family-propaganda-freetext" style="margin-top:8px;"><label style="display:block;font-size:0.75rem;color:var(--text-muted);margin-bottom:4px;">Ek açıklama (isteğe bağlı)</label><textarea data-propaganda-freetext maxlength="100" placeholder="Propaganda türü veya açıklama (isteğe bağlı)" rows="2" style="width:100%;padding:6px 8px;border:1px solid var(--card-border);border-radius:6px;background:var(--card-bg);color:var(--text-main);font-size:0.8rem;resize:vertical;"></textarea></div>` : "";
     return `<div class="family-item" data-family-key="${esc(t.key)}"><p class="family-title">${esc(t.label)}<button type="button" class="info-btn" data-info="filter_info.family_${esc(t.key)}" aria-label="Bilgi">ℹ️</button></p>${adultExtras}${baseFields}${sexDetails}${propagandaExtras}<label class="family-invisible"><input type="checkbox" class="family-invisible-check"> Gösterilmeyen içeriği değerlendirme</label></div>`;
   };
-  // Üç ayrı alt filtre, birleşik IMDb kategorisinin hemen altında görünür.
+  // Üç ayrı alt filtre, birleşik AI aile rehberi kategorisinin hemen altında görünür.
   // Diğer aile rehberi filtrelerinin sırası ve içerikleri korunur.
   const combinedHtml = FAMILY_TRAITS.length ? renderTrait(FAMILY_TRAITS[0]) : "";
   const remainingHtml = FAMILY_TRAITS.slice(1).map(renderTrait).join("");
