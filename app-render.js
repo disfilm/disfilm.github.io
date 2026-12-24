@@ -24,8 +24,8 @@ if (typeof document !== "undefined") {
 }
 const GALLERY_SOURCE_LABELS = { crawlora: "Crawlora", tmdb: "TMDB", kinopoisk: "Kinopoisk", commons: "Wikimedia Commons", wikidata: "Wikidata", artwork: "Diğer görseller", internet: "İnternet", tavily: "İnternet", europeana: "Europeana" };
 const GALLERY_SOURCE_ORDER = ["crawlora", "tmdb", "kinopoisk", "commons", "wikidata", "artwork", "internet"];
-const GALLERY_SOURCE_CATEGORIES = { crawlora: GALLERY_CATEGORY_ORDER, tmdb: ["still_frame", "poster", "unknown"], kinopoisk: ["still_frame", "unknown"], commons: ["still_frame"], wikidata: ["still_frame"], artwork: ["poster", "unknown"], internet: ["still_frame"] };
 const GALLERY_CATEGORY_ORDER = ["still_frame", "behind_the_scenes", "event", "publicity", "poster", "product", "production_art", "unknown"];
+const GALLERY_SOURCE_CATEGORIES = { crawlora: GALLERY_CATEGORY_ORDER, tmdb: ["still_frame", "poster", "unknown"], kinopoisk: ["still_frame", "unknown"], commons: ["still_frame"], wikidata: ["still_frame"], artwork: ["poster", "unknown"], internet: ["still_frame"] };
 const GALLERY_CATEGORY_LABELS = { still_frame: "Sahne", behind_the_scenes: "Sahne Arkası", event: "Etkinlik", publicity: "Tanıtım", poster: "Poster", product: "Ürün", production_art: "Yapım", unknown: "Diğer" };
 function galleryImageType(item) {
   const raw = String(item?.image_type || item?.type || item?.category || item?.source_type || "unknown").toLowerCase().replace(/[\s-]+/g, "_");

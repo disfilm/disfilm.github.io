@@ -1537,9 +1537,9 @@ header .disfilm-preferences select { width:100%; min-width:0; height:28px; font-
 @media(max-width:420px) { .person-photo-preview-card { min-height:240px; gap:5px; padding-left:7px; padding-right:7px; } .person-photo-preview-image { width:min(210px,56vw); height:210px; } .person-photo-preview-nav { flex-basis:28px; width:28px; } }
 
 
-/* df18: header control dimensions are centrally adjustable; four equal boxes form a 2x2 block. */
-:root { --df-header-control-width:272px; --df-header-control-height:28px; --df-header-control-gap:4px; --df-header-logo-width:288px; --df-header-logo-height:72px; }
-header .brand-logo { width:calc(100% - var(--df-header-control-width) - 24px)!important; max-width:calc(100% - var(--df-header-control-width) - 24px)!important; min-height:var(--df-header-logo-height); }
+/* df18/df24: header controls sized to 60%; logo remains anchored at the upper left. */
+:root { --df-header-control-width:163px; --df-header-control-height:28px; --df-header-control-gap:4px; --df-header-logo-width:288px; --df-header-logo-height:72px; }
+header .brand-logo { width:calc(100% - var(--df-header-control-width) - 24px)!important; max-width:calc(100% - var(--df-header-control-width) - 24px)!important; min-height:var(--df-header-logo-height); justify-content:flex-start!important; margin-left:0!important; margin-right:0!important; }
 header .brand-logo img { width:var(--df-header-logo-width); height:var(--df-header-logo-height); max-width:100%; object-fit:contain; }
 header .disfilm-preferences { top:8px!important; right:12px!important; width:var(--df-header-control-width)!important; height:var(--df-header-control-height)!important; box-sizing:border-box; display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; grid-template-rows:1fr!important; gap:var(--df-header-control-gap)!important; padding:0!important; }
 header .disfilm-preferences select { width:100%!important; height:var(--df-header-control-height)!important; min-height:var(--df-header-control-height)!important; box-sizing:border-box; padding:2px 3px!important; }
@@ -1551,14 +1551,14 @@ header .disfilm-preferences select { width:100%!important; height:var(--df-heade
 .related-films-accordion>summary { text-align:right; }
 .imdb-box-office-refresh { border-radius:50%; }
 @media(max-width:600px) {
-  :root { --df-header-control-width:232px; --df-header-control-height:25px; --df-header-control-gap:3px; --df-header-logo-width:222px; --df-header-logo-height:46px; }
-  header { padding-top:68px!important; }
-  header .brand-logo { width:100%!important; max-width:100%!important; min-height:var(--df-header-logo-height); display:flex!important; justify-content:center!important; margin:0 auto 8px!important; }
+  :root { --df-header-control-width:139px; --df-header-control-height:25px; --df-header-control-gap:3px; --df-header-logo-width:222px; --df-header-logo-height:46px; }
+  header { padding-top:10px!important; }
+  header .brand-logo { width:calc(100% - var(--df-header-control-width) - 16px)!important; max-width:calc(100% - var(--df-header-control-width) - 16px)!important; min-height:var(--df-header-logo-height); display:flex!important; justify-content:flex-start!important; margin:0 0 8px!important; }
   header .brand-logo img { width:var(--df-header-logo-width); height:var(--df-header-logo-height); max-width:100%; }
   header .disfilm-preferences { top:7px!important; right:7px!important; }
   #uui-user-bar { right:7px!important; top:35px!important; }
 }
-@media(max-width:360px) { :root { --df-header-control-width:216px; --df-header-control-height:23px; --df-header-control-gap:2px; --df-header-logo-width:192px; --df-header-logo-height:42px; } header { padding-top:64px!important; } }
+@media(max-width:360px) { :root { --df-header-control-width:130px; --df-header-control-height:23px; --df-header-control-gap:2px; --df-header-logo-width:192px; --df-header-logo-height:42px; } }
 
 .related-film-poster-preview{display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 0 12px}.related-film-poster-preview>img{display:block;width:min(260px,68vw);max-height:62vh;object-fit:contain;border-radius:8px}.related-film-poster-placeholder{display:flex;align-items:center;justify-content:center;width:min(260px,68vw);height:300px;border:1px solid var(--card-border);border-radius:8px;color:var(--text-muted)}.related-film-open-title{border:1px solid var(--card-border);border-radius:8px;padding:8px 14px;background:var(--panel-bg);color:var(--text-main);font:inherit;font-weight:700;cursor:pointer}.related-film-back{display:block;margin:0 0 9px auto;border:1px solid var(--card-border);border-radius:7px;padding:6px 10px;background:var(--panel-bg);color:var(--text-main);cursor:pointer}.imdb-person-images{margin-top:12px}.imdb-person-images .people-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.imdb-person-images .gallery-item{min-width:0}.imdb-person-images .gallery-item img{width:100%;height:150px;object-fit:cover;border-radius:6px;cursor:zoom-in}.person-images-more{margin-top:7px;border:1px solid var(--card-border);border-radius:7px;padding:6px 10px;background:var(--panel-bg);color:var(--text-main);cursor:pointer}.imdb-person-card{overflow-anchor:none;overscroll-behavior:contain}
 
