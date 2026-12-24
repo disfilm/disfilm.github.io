@@ -1657,3 +1657,44 @@ header .disfilm-preferences select { width:100%!important; height:var(--df-heade
 .score-card-meta-logo.score-card-meta-logo-only .score-card-meta-source{height:84%!important;max-height:84%!important;max-width:84%!important;margin:0 auto!important;flex:0 1 auto!important;}
 .score-card-meta .score-card-metacritic{width:clamp(25px,7.2vw,45px)!important;height:clamp(25px,7.2vw,45px)!important;}
 .score-card-meta-score-row .score-card-must-see{width:clamp(25px,7.2vw,45px)!important;height:clamp(25px,7.2vw,45px)!important;flex:0 0 clamp(25px,7.2vw,45px)!important;}
+
+/* DF24-uptade-8: score-card frame stays white; only logo/count bands are transparent. */
+.score-card-meta{background:#fff!important;}
+.score-card-meta .score-card-meta-logo,.score-card-meta .score-card-footer,.score-card-meta .score-card-count{background:transparent!important;}
+.score-card-meta .score-card-middle{background:#fff!important;}
+.score-card-meta .score-card-metacritic{width:clamp(25px,7.2vw,45px)!important;height:clamp(25px,7.2vw,45px)!important;transform:translateY(2px)!important;}
+.score-card-meta-score-row .score-card-must-see{width:clamp(25px,7.2vw,45px)!important;height:clamp(25px,7.2vw,45px)!important;flex:0 0 clamp(25px,7.2vw,45px)!important;transform:translateY(2px)!important;}
+.score-card-meta .metacritic-sentiment{transform:translateY(-2px)!important;}
+
+/* DF24-uptade-8: nested, on-demand source/category/image gallery windows. */
+.gallery-step-modal{background:rgba(0,0,0,.72)!important;}
+.gallery-step-panel{width:min(760px,96vw);max-height:90vh!important;}
+.gallery-source-choice-list,.gallery-category-choice-list{display:flex;flex-direction:column;gap:7px;max-height:70vh;overflow-y:auto;}
+.gallery-source-choice-list button,.gallery-category-choice-list button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 12px;border:1px solid var(--card-border);border-radius:8px;background:var(--panel-bg);color:var(--text-main);font:600 .88rem/1.3 Inter,Arial,sans-serif;text-align:left;cursor:pointer;}
+.gallery-source-choice-list button:hover,.gallery-category-choice-list button:hover{border-color:var(--link-color);}
+.gallery-source-choice-list button span,.gallery-category-choice-list button span{font-size:1.25rem;color:var(--text-muted);}
+.gallery-modal-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;max-height:62vh;overflow-y:auto!important;overflow-x:hidden!important;flex-wrap:initial!important;padding:2px 3px 8px;}
+.gallery-modal-grid .gallery-item{min-width:0;flex:none!important;scroll-snap-align:none!important;}
+.gallery-modal-grid .gallery-item img{width:100%;height:auto!important;aspect-ratio:4/3;object-fit:cover;}
+.gallery-step-status{padding:4px 2px 8px;color:var(--text-muted);font-size:.75rem;}
+.gallery-step-panel .gallery-more{margin:9px auto 2px;}
+@media(max-width:420px){.gallery-modal-grid{gap:5px!important;}.gallery-modal-grid .gallery-item img{aspect-ratio:4/3;}}
+
+/* DF24-uptade-8: unified comments window with explicit per-source lazy accordions. */
+.uui-review-accordions{display:flex;flex-direction:column;gap:7px;margin-bottom:14px;}
+.uui-review-source{border:1px solid var(--card-border);border-radius:9px;overflow:hidden;background:var(--card-bg);}
+.uui-review-source-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 12px;border:0;background:var(--panel-bg);color:var(--text-main);font:650 .88rem/1.3 Inter,Arial,sans-serif;text-align:left;cursor:pointer;}
+.uui-review-source-toggle[aria-expanded="true"]{border-bottom:1px solid var(--card-border);}
+.uui-review-source-toggle span{font-size:1.1rem;color:var(--text-muted);}
+.uui-review-body{padding:5px 11px 10px;color:var(--text-main);font-size:.84rem;line-height:1.5;}
+.uui-review-body[hidden]{display:none;}
+.uui-review-controls,.uui-trakt-controls{display:flex;flex-wrap:wrap;gap:8px;padding:8px 10px 2px;}
+.uui-review-controls[hidden],.uui-trakt-controls[hidden]{display:none;}
+.uui-review-controls label{font-size:.72rem;color:var(--text-muted);}
+.uui-review-controls select{margin-left:5px;max-width:180px;}
+.uui-review-pagination{display:flex;align-items:center;justify-content:center;gap:12px;padding:7px 10px 10px;color:var(--text-muted);font-size:.74rem;}
+.uui-review-pagination[hidden]{display:none;}
+.uui-review-pagination button{padding:5px 10px;border:1px solid var(--card-border);border-radius:6px;background:var(--panel-bg);color:var(--text-main);cursor:pointer;}
+.uui-review-pagination button:disabled{opacity:.45;cursor:default;}
+.gallery-category-choice-list{flex-direction:row;flex-wrap:wrap;}
+.gallery-category-choice-list button{flex:1 1 calc(33.333% - 7px);justify-content:center;min-width:100px;}

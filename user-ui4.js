@@ -450,11 +450,55 @@
     const imdbMovieId = movieData?.imdb_id || movieData?.imdbID || movieData?.ids?.imdb || movieData?.imdb || (/^tt\d+$/i.test(String(movieId || "")) ? movieId : "");
     const tmdbMovieId = movieData?.id || (/^\d+$/.test(String(movieId || "")) ? movieId : "");
     const traktMovieId = movieData?.trakt_id || movieData?.ids?.trakt || imdbMovieId;
-    const root = ui.modal(`"${ui.esc(originalTitle)}" — ${tr("Yorumlar")}`, `<section style="margin-bottom:14px;padding:10px;background:#111827;border:1px solid #334155;border-radius:9px;"><h3 style="font-size:.95rem;margin:0 0 8px;color:#f3f4f6;">IMDb kullanıcı yorumları</h3><div id="uui-imdb-reviews" style="color:#9ca3af;font-size:.84rem;">IMDb yorumları yükleniyor…</div><small style="display:block;margin-top:8px;color:#64748b;font-size:.68rem;">Sıralama, Crawlora/IMDb yanıtının döndürdüğü örneklem içindeki faydalılık sinyallerine göredir; IMDb genelindeki tüm yorumların küresel ilk 10'u değildir.</small></section><section style="margin-bottom:14px;padding:10px;background:#0b1220;border:1px solid #263244;border-radius:9px;"><h3 style="font-size:.95rem;margin:0 0 8px;color:#f3f4f6;">Trakt yorumları</h3><div class="uui-trakt-controls"><label style="font-size:.72rem;color:#cbd5e1;min-width:0;">Sıralama <select id="uui-trakt-sort" style="${ui.inputStyle}padding:5px 7px;"><option value="likes">En beğenilen</option><option value="highest">En yüksek puanlı</option><option value="lowest">En düşük puanlı</option><option value="newest">En yeni</option><option value="oldest">En eski</option></select></label><label style="font-size:.72rem;color:#cbd5e1;min-width:0;">Dil <select id="uui-trakt-language" style="${ui.inputStyle}padding:5px 7px;"><option value="">Tüm diller</option><option value="tr">Türkçe</option><option value="en">İngilizce</option><option value="fr">Fransızca</option><option value="de">Almanca</option><option value="es">İspanyolca</option><option value="it">İtalyanca</option><option value="ja">Japonca</option><option value="ko">Korece</option><option value="pt">Portekizce</option><option value="ru">Rusça</option></select></label><label style="font-size:.72rem;color:#cbd5e1;min-width:0;">Diğer dil kodu <input id="uui-trakt-language-custom" maxlength="3" placeholder="ör. nl" style="${ui.inputStyle}width:64px;padding:5px 7px;"></label></div><div id="uui-trakt-comments" style="margin-top:10px;color:#9ca3af;font-size:.84rem;">Yorumlar yükleniyor...</div></section><div id="uui-comments-list" style="margin-bottom:12px;"><p style="color:#9ca3af;font-size:0.85rem;">${ui.esc(tr("Yükleniyor..."))}</p></div>${me ? `<textarea id="uui-comment-input" placeholder="Yorumunuz (3-2000 karakter)." rows="3" style="${ui.inputStyle}resize:vertical;margin-bottom:6px;"></textarea><button type="button" id="uui-comment-submit" style="${ui.btnStyle}">Yorumu Gönder</button>` : `<p style="color:#9ca3af;">Yorum için giriş yapın.</p>`}`);
+    const year = String(movieData?.release_date || movieData?.year || "").slice(0, 4);
+    const reviewSections = [
+      ["imdb", "IMDb"], ["rt-critics", "Tomatometer"], ["rt-audience", "Popcornmeter"], ["trakt", "Trakt"], ["letterboxd", "Letterboxd"]
+    ];
+    const root = ui.modal(`"${ui.esc(originalTitle)}" — ${tr("Yorumlar")}`, `<div class="uui-review-accordions">${reviewSections.map(([key, label]) => `<section class="uui-review-source" data-uui-review-source="${key}" data-open="0" data-loaded="0" data-page="1"><button type="button" class="uui-review-source-toggle" data-uui-review-toggle="${key}" aria-expanded="false">${label}<span aria-hidden="true">＋</span></button>${key === "trakt" ? `<div class="uui-trakt-controls" hidden><label style="font-size:.72rem;color:#cbd5e1;min-width:0;">Sıralama <select id="uui-trakt-sort" style="${ui.inputStyle}padding:5px 7px;"><option value="likes">En beğenilen</option><option value="highest">En yüksek puanlı</option><option value="lowest">En düşük puanlı</option><option value="newest">En yeni</option><option value="oldest">En eski</option></select></label><label style="font-size:.72rem;color:#cbd5e1;min-width:0;">Dil <select id="uui-trakt-language" style="${ui.inputStyle}padding:5px 7px;"><option value="">Tüm diller</option><option value="tr">Türkçe</option><option value="en">İngilizce</option><option value="fr">Fransızca</option><option value="de">Almanca</option><option value="es">İspanyolca</option><option value="it">İtalyanca</option><option value="ja">Japonca</option><option value="ko">Korece</option><option value="pt">Portekizce</option><option value="ru">Rusça</option></select></label><label style="font-size:.72rem;color:#cbd5e1;min-width:0;">Diğer dil kodu <input id="uui-trakt-language-custom" maxlength="3" placeholder="ör. nl" style="${ui.inputStyle}width:64px;padding:5px 7px;"></label></div>` : key === "rt-critics" ? `<div class="uui-review-controls" hidden><label>Yorum grubu <select data-uui-review-type><option value="critics" selected>Tüm eleştirmenler</option><option value="top-critics">Top Critics</option></select></label></div>` : key === "rt-audience" ? `<div class="uui-review-controls" hidden><label>Yorum grubu <select data-uui-review-type><option value="audience" selected>Tüm izleyici yorumları</option><option value="verified-audience">Doğrulanmış izleyici</option></select></label></div>` : key === "letterboxd" ? `<div class="uui-review-controls" hidden><label>Sıralama <select data-uui-review-sort><option value="likes" selected>En beğenilenler</option><option value="activity">Etkinlik</option><option value="entry-rating">En yüksek puan</option><option value="added">En yeni</option><option value="added-earliest">En eski</option><option value="entry-rating-lowest">En düşük puan</option></select></label><label>Puan filtresi <select data-uui-review-rating><option value="">Tüm puanlar</option><option value="none">Puan vermeyenler</option><option value="0.5">0,5 yıldız</option><option value="1">1 yıldız</option><option value="1.5">1,5 yıldız</option><option value="2">2 yıldız</option><option value="2.5">2,5 yıldız</option><option value="3">3 yıldız</option><option value="3.5">3,5 yıldız</option><option value="4">4 yıldız</option><option value="4.5">4,5 yıldız</option><option value="5">5 yıldız</option><option value="3-4.5">3–4,5 yıldız</option></select></label></div>` : ""}<div class="uui-review-body" data-uui-review-body="${key}" hidden>Bu kaynağın yorumları henüz yüklenmedi.</div>${key === "imdb" ? `<small style="display:block;padding:0 11px 10px;color:#64748b;font-size:.68rem;">Sıralama, Crawlora/IMDb yanıtının döndürdüğü örneklem içindeki faydalılık sinyallerine göredir; IMDb genelindeki tüm yorumların küresel ilk 10'u değildir.</small>` : ""}<div class="uui-review-pagination" data-uui-review-pagination hidden><button type="button" data-uui-review-page="-1" disabled>Önceki</button><span>Sayfa 1</span><button type="button" data-uui-review-page="1">Sonraki</button></div></section>`).join("")}</div><div id="uui-comments-list" style="margin:14px 0 12px;"><p style="color:#9ca3af;font-size:.85rem;">${ui.esc(tr("Yükleniyor..."))}</p></div>${me ? `<textarea id="uui-comment-input" placeholder="Yorumunuz (3-2000 karakter)." rows="3" style="${ui.inputStyle}resize:vertical;margin-bottom:6px;"></textarea><button type="button" id="uui-comment-submit" style="${ui.btnStyle}">Yorumu Gönder</button>` : `<p style="color:#9ca3af;">Yorum için giriş yapın.</p>`}`);
     root.style.zIndex = Z.modal;
 
-    const loadImdbReviews = async () => {
-      const target = root.querySelector("#uui-imdb-reviews"); if (!target) return;
+    const textFrom = value => {
+      if (typeof value === "string" || typeof value === "number") return String(value);
+      if (!value || typeof value !== "object") return "";
+      if (Array.isArray(value)) return value.map(textFrom).filter(Boolean).join(" ");
+      const keys = ["text", "review_text", "reviewText", "review_body", "review_content", "body_text", "body", "content_text", "content", "quote", "excerpt", "summary", "description", "html", "content_html", "body_html", "comment", "message", "note", "entry", "review"];
+      for (const key of keys) { const candidate = textFrom(value[key]); if (candidate.trim()) return candidate; }
+      return "";
+    };
+    const reviewMarkup = (rows, source) => {
+      if (!rows.length) return `<p style="color:#9ca3af;">Bu kaynakta gösterilebilecek yorum bulunamadı.</p>`;
+      return rows.slice(0, 10).map((row, index) => {
+        const reviewNode = source === "trakt" ? row.comment : source === "imdb" ? (row.text ?? row.content ?? row.review ?? row.body ?? row) : ([row.review, row.entry, row.comment, row.review_text, row.review_body, row.content, row.text, row.body, row].find(candidate => textFrom(candidate).trim()) ?? row);
+        const text = textFrom(reviewNode).replace(/<\/?(?:p|br|div|span|a|strong|em|i|b)[^>]*>/gi, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
+        const authorNode = row.author || row.user || row.reviewer || row.member || {};
+        const author = typeof authorNode === "string" ? authorNode : (authorNode.display_name || authorNode.name || authorNode.username || row.display_name || row.username || row.name || "Kullanıcı");
+        const date = String(row.created_at || row.date || row.published_at || row.updated_at || "").slice(0, 10);
+        const score = row.score ?? row.original_score ?? row.rating ?? row.user_rating ?? row.entry?.rating;
+        const likes = row.like_count ?? row.likes ?? row.likeCount;
+        const spoiler = row.spoiler === true || row.contains_spoilers === true;
+        const safeId = `uui-${source}-review-${index}`;
+        const translate = text ? `<button type="button" class="uui-review-translate" data-uui-review-translate="${safeId}" data-review-text="${ui.esc(text)}" style="margin:7px 0 3px;padding:3px 8px;font-size:.7rem;">Çevir</button>` : "";
+        const body = text ? `<div id="${safeId}" style="margin-top:4px;color:#e2e8f0;line-height:1.5;white-space:pre-wrap;">${ui.esc(text).replace(/\n/g, "<br>")}</div>` : `<div style="margin-top:4px;color:#9ca3af;">Kaynak yanıtında yorum metni bulunamadı.</div>`;
+        return `<article style="padding:9px 0;border-bottom:1px solid #334155;"><div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;color:#94a3b8;font-size:.74rem;"><strong style="color:#e2e8f0;">${ui.esc(author)}</strong>${score != null ? `<span>${ui.esc(score)}</span>` : ""}${likes != null ? `<span>♥ ${ui.esc(likes)}</span>` : ""}${date ? `<span>${ui.esc(date)}</span>` : ""}</div>${translate}${spoiler ? `<details style="margin-top:7px;"><summary style="cursor:pointer;color:#fbbf24;">Spoiler içeriyor — görüntülemek için açın</summary>${body}</details>` : body}</article>`;
+      }).join("");
+    };
+    const bindTranslations = target => target.querySelectorAll("[data-uui-review-translate]").forEach(button => {
+      if (button.dataset.bound === "1") return; button.dataset.bound = "1";
+      const output = target.querySelector(`#${CSS.escape(button.dataset.uuiReviewTranslate)}`);
+      button.addEventListener("click", () => translateReviewText(button.dataset.reviewText || "", button, output));
+    });
+    const updatePager = (section, hasMore) => {
+      const pager = section.querySelector("[data-uui-review-pagination]");
+      if (!pager) return;
+      const page = Math.max(1, Number(section.dataset.page || 1));
+      pager.hidden = !(hasMore || page > 1);
+      pager.querySelector("span").textContent = `Sayfa ${page}`;
+      pager.querySelector('[data-uui-review-page="-1"]').disabled = page <= 1;
+      pager.querySelector('[data-uui-review-page="1"]').disabled = !hasMore;
+    };
+
+    const loadImdbReviews = async (section, page = 1) => {
+      const target = section.querySelector('[data-uui-review-body="imdb"]');
       if (!/^tt\d{5,12}$/i.test(String(imdbMovieId || ""))) { target.textContent = "IMDb kimliği bulunamadı; IMDb yorumları yüklenemiyor."; return; }
       target.textContent = "IMDb yorumları yükleniyor…";
       try {
@@ -473,9 +517,8 @@
       } catch (error) { target.textContent = error?.message || "IMDb yorumları yüklenemedi."; }
     };
 
-    const loadTrakt = async () => {
-      const target = root.querySelector("#uui-trakt-comments");
-      if (!target) return;
+    const loadTrakt = async (section, page = 1) => {
+      const target = section.querySelector('[data-uui-review-body="trakt"]');
       if (!traktMovieId) { target.textContent = "Trakt film kimliği bulunamadı; yorumlar yüklenemiyor."; return; }
       target.textContent = "Trakt yorumları yükleniyor...";
       const sort = root.querySelector("#uui-trakt-sort")?.value || "likes";
@@ -498,40 +541,77 @@
           return `<article style="padding:9px 0;border-bottom:1px solid #263244;"><div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;color:#94a3b8;font-size:.74rem;"><strong style="color:#e2e8f0;">${ui.esc(user)}</strong><span>${kind}</span>${rating}<span>${Number(comment.likes || 0)} ♥</span><span>${ui.esc(date)}</span></div>${translateButton}${isSpoiler ? `<details style="margin-top:7px;"><summary style="cursor:pointer;color:#fbbf24;">Spoiler içeriyor — görüntülemek için açın</summary><div id="${safeId}" style="margin-top:6px;color:#e2e8f0;white-space:normal;">${body}</div></details>` : `<div id="${safeId}" style="margin-top:3px;color:#e2e8f0;white-space:normal;line-height:1.5;">${body}</div>`}</article>`;
         }).join("") + `<p style="margin:8px 0 0;color:#64748b;font-size:.68rem;">DISFILM uses Trakt but is not endorsed or certified by Trakt.</p>`;
         target.querySelectorAll("[data-review-translate]").forEach(button => { const review = comments[Number(button.dataset.reviewTranslate?.replace("trakt-review-", ""))]; const text = String(review?.comment || ""); const output = target.querySelector(`#${CSS.escape(button.dataset.reviewTranslate)}`); button.addEventListener("click", () => translateReviewText(text, button, output)); });
-      } catch (error) {
-        target.textContent = error?.message || "Trakt yorumları yüklenemedi.";
-      }
+      } catch (error) { target.textContent = error?.message || "Trakt yorumları yüklenemedi."; }
     };
-    loadImdbReviews();
-    root.querySelector("#uui-trakt-sort")?.addEventListener("change", loadTrakt);
-    root.querySelector("#uui-trakt-language")?.addEventListener("change", () => { const custom = root.querySelector("#uui-trakt-language-custom"); if (custom) custom.value = ""; loadTrakt(); });
-    root.querySelector("#uui-trakt-language-custom")?.addEventListener("change", loadTrakt);
+
+    const loadCrawloraReviews = async (section, provider, type, page = 1) => {
+      const target = section.querySelector(`[data-uui-review-body="${section.dataset.uuiReviewSource}"]`);
+      target.textContent = "Yorumlar yükleniyor…";
+      const selectedType = provider === "rottentomatoes" ? (section.querySelector("[data-uui-review-type]")?.value || type) : type;
+      const sort = provider === "letterboxd" ? (section.querySelector("[data-uui-review-sort]")?.value || "likes") : "";
+      const rating = provider === "letterboxd" ? (section.querySelector("[data-uui-review-rating]")?.value || "") : "";
+      const apiSort = provider === "letterboxd" && sort === "likes" ? "activity" : sort;
+      const params = new URLSearchParams({ provider, type: selectedType, title: String(originalTitle || ""), original_title: String(movieData?.original_title || originalTitle || ""), year, imdb_id: String(imdbMovieId || ""), sort: apiSort, limit: "10", rt_path: movieData?.crawlora_ratings?.rotten_tomatoes_tomatometer?.path || "", letterboxd_slug: movieData?.crawlora_ratings?.letterboxd?.slug || "" });
+      if (provider === "letterboxd") { params.set("page", String(page)); if (rating) params.set("rating", rating); }
+      if (provider === "rottentomatoes") { const cursor = section._uuiReviewCursors?.[page] || ""; if (cursor) params.set("after", cursor); }
+      try {
+        const result = await ui.API(`/ratings/reviews?${params.toString()}`); let rows = Array.isArray(result?.reviews) ? result.reviews : Array.isArray(result?.items) ? result.items : [];
+        if (provider === "letterboxd" && sort === "likes") rows = [...rows].sort((a,b) => Number(b.like_count || b.likes || 0) - Number(a.like_count || a.likes || 0));
+        target.innerHTML = reviewMarkup(rows, section.dataset.uuiReviewSource); bindTranslations(target);
+        if (provider === "rottentomatoes" && result?.nextCursor) { section._uuiReviewCursors = section._uuiReviewCursors || { 1: "" }; section._uuiReviewCursors[page + 1] = result.nextCursor; }
+        updatePager(section, provider === "rottentomatoes" ? (result?.hasMore === true && Boolean(result?.nextCursor)) : (result?.hasMore === true || result?.has_more === true || Number(result?.total || 0) > page * 10));
+      } catch (error) { target.textContent = error?.message || "Yorumlar alınamadı."; updatePager(section, false); }
+    };
+
+    const loadSource = async section => {
+      const key = section.dataset.uuiReviewSource; const page = Math.max(1, Number(section.dataset.page || 1));
+      if (key === "imdb") return loadImdbReviews(section, page);
+      if (key === "trakt") return loadTrakt(section, page);
+      if (key === "rt-critics") return loadCrawloraReviews(section, "rottentomatoes", "critics", page);
+      if (key === "rt-audience") return loadCrawloraReviews(section, "rottentomatoes", "audience", page);
+      if (key === "letterboxd") return loadCrawloraReviews(section, "letterboxd", "", page);
+    };
+
+    root.addEventListener("click", event => {
+      const toggle = event.target.closest("[data-uui-review-toggle]");
+      if (toggle) {
+        const section = toggle.closest(".uui-review-source"); if (!section) return;
+        const opening = section.dataset.open !== "1"; section.dataset.open = opening ? "1" : "0"; toggle.setAttribute("aria-expanded", opening ? "true" : "false");
+        const body = section.querySelector("[data-uui-review-body]"); if (body) body.hidden = !opening;
+        const controls = section.querySelector(".uui-trakt-controls, .uui-review-controls"); if (controls) controls.hidden = !opening;
+        toggle.querySelector("span").textContent = opening ? "－" : "＋";
+        if (opening && section.dataset.loaded !== "1") { section.dataset.loaded = "1"; loadSource(section); }
+        return;
+      }
+      const pageButton = event.target.closest("[data-uui-review-page]");
+      if (pageButton) {
+        const section = pageButton.closest(".uui-review-source"); if (!section) return;
+        section.dataset.page = String(Math.max(1, Number(section.dataset.page || 1) + Number(pageButton.dataset.uuiReviewPage)));
+        loadSource(section); return;
+      }
+    });
+    root.querySelector("[data-uui-review-sort]")?.addEventListener("change", () => { const section = root.querySelector('[data-uui-review-source="letterboxd"]'); if (section?.dataset.loaded === "1") { section.dataset.page = "1"; loadSource(section); } });
+    root.querySelector("[data-uui-review-rating]")?.addEventListener("change", () => { const section = root.querySelector('[data-uui-review-source="letterboxd"]'); if (section?.dataset.loaded === "1") { section.dataset.page = "1"; loadSource(section); } });
+    root.querySelectorAll("[data-uui-review-type]").forEach(control => control.addEventListener("change", () => { const section = control.closest(".uui-review-source"); if (section?.dataset.loaded === "1") { section.dataset.page = "1"; section._uuiReviewCursors = { 1: "" }; loadSource(section); } }));
+    root.querySelector("#uui-trakt-sort")?.addEventListener("change", () => { const section = root.querySelector('[data-uui-review-source="trakt"]'); if (section?.dataset.loaded === "1") { section.dataset.page = "1"; loadSource(section); } });
+    root.querySelector("#uui-trakt-language")?.addEventListener("change", () => { const custom = root.querySelector("#uui-trakt-language-custom"); if (custom) custom.value = ""; const section = root.querySelector('[data-uui-review-source="trakt"]'); if (section?.dataset.loaded === "1") { section.dataset.page = "1"; loadSource(section); } });
+    root.querySelector("#uui-trakt-language-custom")?.addEventListener("change", () => { const section = root.querySelector('[data-uui-review-source="trakt"]'); if (section?.dataset.loaded === "1") { section.dataset.page = "1"; loadSource(section); } });
+
     const load = async () => {
-      const userResult = await Promise.allSettled([
-        ui.API(`/social/comments/${encodeURIComponent(movieId)}`)
-      ]).then(results => results[0]);
-      const listEl = root.querySelector("#uui-comments-list");
-      if (!listEl) return;
+      const userResult = await Promise.allSettled([ui.API(`/social/comments/${encodeURIComponent(movieId)}`)]).then(results => results[0]);
+      const listEl = root.querySelector("#uui-comments-list"); if (!listEl) return;
       let userHtml = "";
       if (userResult.status === "fulfilled") {
         const list = userResult.value?.comments || [];
-        userHtml = list.length
-          ? list.map(c => `<div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;margin-bottom:6px;"><div style="color:#9ca3af;font-size:0.75rem;"><strong style="color:#f3f4f6;">${ui.esc(c.username)}</strong> · ${new Date(c.created_at * 1000).toLocaleString("tr-TR")}</div><div style="color:#f3f4f6;font-size:0.85rem;white-space:pre-wrap;">${ui.esc(c.content)}</div></div>`).join("")
-          : `<p style="color:#9ca3af;">${ui.esc(tr("Henüz yorum yok."))}</p>`;
-      } else {
-        userHtml = `<p style="color:#f87171;">${ui.esc(userResult.reason?.message || "Yorumlar yüklenemedi.")}</p>`;
-      }
+        userHtml = list.length ? list.map(c => `<div style="background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;margin-bottom:6px;"><div style="color:#9ca3af;font-size:0.75rem;"><strong style="color:#f3f4f6;">${ui.esc(c.username)}</strong> · ${new Date(c.created_at * 1000).toLocaleString("tr-TR")}</div><div style="color:#f3f4f6;font-size:0.85rem;white-space:pre-wrap;">${ui.esc(c.content)}</div></div>`).join("") : `<p style="color:#9ca3af;">${ui.esc(tr("Henüz yorum yok."))}</p>`;
+      } else userHtml = `<p style="color:#f87171;">${ui.esc(userResult.reason?.message || "Yorumlar yüklenemedi.")}</p>`;
       listEl.innerHTML = `<section class="disfilm-user-comments"><h3 style="font-size:1rem;margin:0 0 10px;">${ui.esc(tr("Disfilm kullanıcı yorumları"))}</h3>${userHtml}${eksiLinks}</section>`;
     };
     root.querySelector("#uui-comment-submit")?.addEventListener("click", async () => {
-      try {
-        await ui.API(`/social/comments/${encodeURIComponent(movieId)}`, { method: "POST", body: { content: root.querySelector("#uui-comment-input").value } });
-        root.querySelector("#uui-comment-input").value = "";
-        await load();
-      } catch (e) { alert(e.message); }
+      try { await ui.API(`/social/comments/${encodeURIComponent(movieId)}`, { method: "POST", body: { content: root.querySelector("#uui-comment-input").value } }); root.querySelector("#uui-comment-input").value = ""; await load(); }
+      catch (error) { alert(error.message); }
     });
     load();
-    loadTrakt();
   }
 
   async function showRatingDistribution(tmdbId, imdbId) {
