@@ -518,7 +518,7 @@ function collectFilters() {
   const includeUnknownEl = document.getElementById("includeUnknown");
   if (includeUnknownEl?.checked === true) filters.includeUnknown = true;
   const scanCacheFirstEl = document.getElementById("scanCacheFirst");
-  filters.scanCacheFirst = scanCacheFirstEl?.checked !== false;
+  filters.scanCacheFirst = scanCacheFirstEl?.checked === true;
   return filters;
 }
 

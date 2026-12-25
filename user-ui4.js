@@ -523,12 +523,12 @@
       target.textContent = "Trakt yorumları yükleniyor...";
       const sort = root.querySelector("#uui-trakt-sort")?.value || "likes";
       const language = (root.querySelector("#uui-trakt-language-custom")?.value || root.querySelector("#uui-trakt-language")?.value || "").trim().toLowerCase();
-      const query = new URLSearchParams({ id: String(traktMovieId), sort, limit: "10" });
+      const query = new URLSearchParams({ id: String(traktMovieId), sort, limit: "10", page: String(Math.max(1, Number(page) || 1)) });
       if (language) query.set("language", language);
       try {
         const result = await ui.API(`/trakt/comments?${query.toString()}`);
         const comments = Array.isArray(result?.comments) ? result.comments : [];
-        if (!comments.length) { target.innerHTML = `<p>Bu tercihlerle eşleşen Trakt yorumu bulunamadı.</p>`; return; }
+        if (!comments.length) { target.innerHTML = `<p>Bu tercihlerle eşleşen Trakt yorumu bulunamadı.</p>`; updatePager(section, false); return; }
         target.innerHTML = comments.map((comment, index) => {
           const user = comment.user?.name || comment.user?.username || "Trakt kullanıcısı";
           const date = comment.created_at ? new Date(comment.created_at).toLocaleDateString() : "";
@@ -541,7 +541,8 @@
           return `<article style="padding:9px 0;border-bottom:1px solid #263244;"><div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;color:#94a3b8;font-size:.74rem;"><strong style="color:#e2e8f0;">${ui.esc(user)}</strong><span>${kind}</span>${rating}<span>${Number(comment.likes || 0)} ♥</span><span>${ui.esc(date)}</span></div>${translateButton}${isSpoiler ? `<details style="margin-top:7px;"><summary style="cursor:pointer;color:#fbbf24;">Spoiler içeriyor — görüntülemek için açın</summary><div id="${safeId}" style="margin-top:6px;color:#e2e8f0;white-space:normal;">${body}</div></details>` : `<div id="${safeId}" style="margin-top:3px;color:#e2e8f0;white-space:normal;line-height:1.5;">${body}</div>`}</article>`;
         }).join("") + `<p style="margin:8px 0 0;color:#64748b;font-size:.68rem;">DISFILM uses Trakt but is not endorsed or certified by Trakt.</p>`;
         target.querySelectorAll("[data-review-translate]").forEach(button => { const review = comments[Number(button.dataset.reviewTranslate?.replace("trakt-review-", ""))]; const text = String(review?.comment || ""); const output = target.querySelector(`#${CSS.escape(button.dataset.reviewTranslate)}`); button.addEventListener("click", () => translateReviewText(text, button, output)); });
-      } catch (error) { target.textContent = error?.message || "Trakt yorumları yüklenemedi."; }
+        updatePager(section, comments.length >= 10);
+      } catch (error) { target.textContent = error?.message || "Trakt yorumları yüklenemedi."; updatePager(section, false); }
     };
 
     const loadCrawloraReviews = async (section, provider, type, page = 1) => {

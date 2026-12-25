@@ -2,7 +2,7 @@
 // ✅ FAZ H: formatFamilyContent — propaganda details + freeText gösterimi.
 function bringOverlayToFront(modal) {
   if (!modal || typeof document === "undefined") return;
-  const selector = "body > *, .imdb-person-modal, .imdb-vote-modal, .modal-overlay, .lightbox";
+  const selector = ".imdb-person-modal, .imdb-vote-modal, .modal-overlay, .lightbox";
   let maxZ = 999;
   for (const item of document.querySelectorAll(selector)) {
     if (item === modal) continue;
@@ -691,7 +691,7 @@ function renderFilmCard(m, filters = {}) {
       if (!value || typeof value !== "object" || depth > 4 || seen.has(value)) return false;
       seen.add(value);
       for (const [key, child] of Object.entries(value)) {
-        if (keys.includes(key) && child === true) return true;
+        if (keys.includes(key) && (child === true || child === 1 || ["true", "1", "yes"].includes(String(child || "").trim().toLowerCase()))) return true;
         if (child && typeof child === "object" && visit(child, depth + 1)) return true;
       }
       return false;
@@ -732,7 +732,7 @@ function renderFilmCard(m, filters = {}) {
     ...[...popRoots, ...sourceMetadataRoots].flatMap(root => [root.verified_votes, root.verified_vote_count, root.verified_rating_count, root.verified_ratings, root.audience_verified?.rating_count, root.audience_verified?.votes]),
     rtScores.audience_verified?.rating_count, rtScores.audience_verified?.votes
   ]);
-  const popVerifiedSignal = [...popRoots, ...sourceMetadataRoots].some(root => root.verified === true || root.score_type === "VERIFIED" || root.rating_type === "VERIFIED") || rtAudience.score_type === "VERIFIED";
+  const popVerifiedSignal = [...popRoots, ...sourceMetadataRoots].some(root => root.verified === true || root.verified === 1 || ["true", "1", "yes"].includes(String(root.verified || "").trim().toLowerCase()) || root.score_type === "VERIFIED" || root.rating_type === "VERIFIED") || rtAudience.score_type === "VERIFIED" || (popVerifiedVotes != null && popVerifiedVotes > 0);
   const popFallbackVotes = popVerifiedVotes ?? (popVerifiedSignal ? maxNumber([...popRoots, ...sourceMetadataRoots].flatMap(root => [root.votes, root.rating_count, root.vote_count])) : null);
   const popVoteThreshold = releaseThreshold([...popRoots, ...sourceMetadataRoots]) === 40 ? 250 : 500;
   const popVerifiedHot = popVerifiedDirect || (popN != null && popN >= 90 && popFallbackVotes != null && popFallbackVotes >= popVoteThreshold);

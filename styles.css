@@ -1698,3 +1698,8 @@ header .disfilm-preferences select { width:100%!important; height:var(--df-heade
 .uui-review-pagination button:disabled{opacity:.45;cursor:default;}
 .gallery-category-choice-list{flex-direction:row;flex-wrap:wrap;}
 .gallery-category-choice-list button{flex:1 1 calc(33.333% - 7px);justify-content:center;min-width:100px;}
+
+
+/* DF24-uptade-9: Metascore, Must See and User Score reduced by one size step. */
+.score-card-meta .score-card-metacritic{width:clamp(22px,6.2vw,40px)!important;height:clamp(22px,6.2vw,40px)!important;font-size:clamp(.8rem,3vw,1.3rem)!important;transform:translateY(2px)!important;}
+.score-card-meta-score-row .score-card-must-see{width:clamp(22px,6.2vw,40px)!important;height:clamp(22px,6.2vw,40px)!important;flex:0 0 clamp(22px,6.2vw,40px)!important;transform:translateY(2px)!important;}
