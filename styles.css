@@ -1713,3 +1713,14 @@ header .disfilm-preferences select { width:100%!important; height:var(--df-heade
 .score-card-metacritic.score-card-user{border-radius:50%!important;font-size:clamp(.64rem,2.3vw,.96rem)!important;transform:translateY(-1px)!important;}
 .score-card-meta .metacritic-sentiment{transform:translateY(-4px)!important;}
 .score-card-meta-logo .score-card-metacritic-brand,.score-card-meta-logo .score-card-meta-source{transform:translateY(-2px)!important;}
+
+/* DF28 follow-up: score priority, exact centering and stable label/count layers. */
+.rating-strip .score-card-middle .score-card-label,
+.rating-strip .score-card-middle .metacritic-sentiment{position:relative;z-index:8;}
+.rating-strip .score-card-count{z-index:2;}
+.score-card-meta .score-card-middle{position:relative;z-index:4;}
+.score-card-meta .score-card-metacritic{position:relative;z-index:20;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;line-height:1!important;padding:0!important;box-sizing:border-box!important;}
+.score-card-meta .score-card-metacritic.score-card-user{border-radius:50%!important;transform:translateY(2px)!important;font-size:clamp(.64rem,2.3vw,.96rem)!important;}
+.score-card-meta .score-card-user+.metacritic-sentiment{position:relative;z-index:8;transform:translateY(2px)!important;}
+.score-card-meta .score-card-meta-score-row:has(.score-card-must-see){gap:3px!important;}
+.score-card-rt .score-card-rt-row .score-card-special-badge{display:block!important;visibility:visible!important;opacity:1!important;position:relative;z-index:20;flex:0 0 clamp(16px,4.35vw,33px)!important;width:clamp(16px,4.35vw,33px)!important;height:clamp(16px,4.35vw,33px)!important;max-width:none!important;object-fit:contain!important;}
