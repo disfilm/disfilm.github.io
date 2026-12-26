@@ -157,7 +157,8 @@ async function resumeSavedSearch(id) {
   bindSearchPauseButton();
   try { await loadNextPage(signal); }
   catch (error) {
-    if (error?.name === "AbortError") { searchState.paused = true; const button = document.getElementById("searchPauseBtn"); if (button) button.textContent = "Aramayı sürdür"; const notice = document.getElementById("searchPendingNotice"); if (notice) notice.textContent = "Arama duraklatıldı. Kaldığı yerden sürdürmek için düğmeye basın."; }
+    if (error?.name === "AbortError" && searchState.paused) { const button = document.getElementById("searchPauseBtn"); if (button) { button.disabled = false; button.textContent = "Aramayı sürdür"; } const notice = document.getElementById("searchPendingNotice"); if (notice) notice.textContent = "Arama sizin isteğinizle duraklatıldı. Kaldığı yerden sürdürmek için düğmeye basın."; }
+    else if (error?.name === "AbortError") { console.warn("[search-resume] Kullanıcı duraklatması dışındaki istek iptali:", error?.searchAbortCause || error?.message || error); document.getElementById("progressBox")?.remove(); const notice = document.getElementById("searchPendingNotice"); if (notice) notice.textContent = "Bir arama isteği tamamlanamadı; arama duraklatılmadı. Devam etmek için Aramayı sürdür düğmesine basın."; const moreWrap = document.getElementById("moreWrap"); if (moreWrap && !document.getElementById("moreBtn")) { moreWrap.innerHTML = `<button type="button" id="moreBtn" class="more-btn">Aramayı sürdür</button>`; bindMoreBtn(); } }
     else throw error;
   } finally { searchState.running = false; }
 }
@@ -898,8 +899,16 @@ async function performSearch() {
     bindSearchPauseButton();
     await loadNextPage(signal);
   } catch (e) {
-    if (e.name === "AbortError") { searchState.paused = true; const pauseButton = document.getElementById("searchPauseBtn"); if (pauseButton) pauseButton.textContent = "Aramayı sürdür"; const notice = document.getElementById("searchPendingNotice"); if (notice) notice.textContent = "Arama duraklatıldı. Kaldığı yerden sürdürmek için düğmeye basın."; }
-    else throw e;
+    if (e.name === "AbortError" && searchState.paused) {
+      const pauseButton = document.getElementById("searchPauseBtn"); if (pauseButton) { pauseButton.disabled = false; pauseButton.textContent = "Aramayı sürdür"; }
+      const notice = document.getElementById("searchPendingNotice"); if (notice) notice.textContent = "Arama sizin isteğinizle duraklatıldı. Kaldığı yerden sürdürmek için düğmeye basın.";
+    } else if (e.name === "AbortError") {
+      console.warn("[search] Kullanıcı duraklatması dışındaki istek iptali:", e?.searchAbortCause || e?.message || e);
+      document.getElementById("progressBox")?.remove();
+      const notice = document.getElementById("searchPendingNotice"); if (notice) notice.textContent = "Bir arama isteği tamamlanamadı; arama duraklatılmadı. Devam etmek için aşağıdaki Aramayı sürdür düğmesine basın.";
+      const moreWrap = document.getElementById("moreWrap");
+      if (moreWrap && !document.getElementById("moreBtn")) { moreWrap.innerHTML = `<button type="button" id="moreBtn" class="more-btn">Aramayı sürdür</button>`; bindMoreBtn(); }
+    } else throw e;
   } finally { searchState.running = false; }
 }
 
@@ -1251,9 +1260,15 @@ async function loadNextPage(signal) {
             const abortCause = e?.searchAbortCause ? `; iptal nedeni=${e.searchAbortCause}` : "";
             recordSearchDiagnostic(`Küresel arşiv hatası (${globalResult.durationMs ?? "?"} ms${abortCause}): ${searchState.searchDiagnostics.globalError}`);
           }
-          if (signal?.aborted || e?.name === "AbortError") throw e;
+          // Yalnızca arama oturumunun sinyali iptal edildiyse kullanıcı duraklatmasıdır.
+          // searchGlobalMovies içindeki bağımsız 15 sn. zaman aşımı da AbortError üretir;
+          // bu durum aramayı duraklatmamalı, küresel arşivi devre dışı bırakıp diğer
+          // kaynaklarla aramayı sürdürmelidir.
+          if (signal?.aborted) throw e;
+          const globalTimedOut = e?.name === "AbortError" && String(e?.searchAbortCause || "").includes("zaman aşımı");
+          if (e?.name === "AbortError" && !globalTimedOut) throw e;
           searchState.globalExhausted = true;
-          researchText = e?.name === "AbortError"
+          researchText = globalTimedOut
             ? "Küresel arşiv isteği zaman aşımına uğradı; diğer kaynaklarda arama sürüyor."
             : `Küresel arşiv hatası: ${String(e?.message || e).slice(0, 120)}; diğer kaynaklarda arama sürüyor.`;
         } else {
