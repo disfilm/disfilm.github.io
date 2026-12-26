@@ -1709,6 +1709,7 @@ header .disfilm-preferences select { width:100%!important; height:var(--df-heade
 .score-card-meta-score-row:has(.score-card-must-see){justify-content:center!important;gap:2px!important;}
 .score-card-meta .score-card-metacritic{width:clamp(19px,5.4vw,34px)!important;height:clamp(19px,5.4vw,34px)!important;font-size:clamp(.72rem,2.7vw,1.12rem)!important;transform:translateY(1px)!important;}
 .score-card-meta-score-row .score-card-must-see{width:clamp(19px,5.4vw,34px)!important;height:clamp(19px,5.4vw,34px)!important;flex:0 0 clamp(19px,5.4vw,34px)!important;transform:translateY(1px)!important;}
-.score-card-metacritic.score-card-user{border-radius:5px!important;font-size:clamp(.68rem,2.45vw,1.02rem)!important;}
+/* User Score only: restore circular frame, lift slightly, and reduce digits one further step. */
+.score-card-metacritic.score-card-user{border-radius:50%!important;font-size:clamp(.64rem,2.3vw,.96rem)!important;transform:translateY(-1px)!important;}
 .score-card-meta .metacritic-sentiment{transform:translateY(-4px)!important;}
 .score-card-meta-logo .score-card-metacritic-brand,.score-card-meta-logo .score-card-meta-source{transform:translateY(-2px)!important;}

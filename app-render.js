@@ -731,11 +731,17 @@ function renderFilmCard(m, filters = {}) {
   if (popcorn.rating) popRoots.unshift(popcorn.rating);
   const popN = scoreNumber(popcorn.rating);
   const popBorder = popN == null ? "#E6E6E6" : popN >= 90 ? "#22A7A1" : popN >= 60 ? "#FFE400" : "#516464";
-  const popVerifiedDirect = hasTrueFlag([...popRoots, mdRatingRoot, m.mdblist, m.mdblist_ratings, m.trakt_ratings, m.omdb_ratings, m.crawlora_ratings], ["verified_hot", "verifiedHot"]);
+  const popVerifiedDirect = hasTrueFlag([
+    ...popRoots, mdRatingRoot, m.mdblist, m.mdblist_ratings, m.trakt_ratings, m.omdb_ratings,
+    m.crawlora_ratings, m.crawlora_ratings?.rotten_tomatoes_detail,
+    m.crawlora_ratings?.rotten_tomatoes_detail?.audience_score,
+    m.crawlora_ratings?.rotten_tomatoes_detail?.scores?.audience_verified
+  ], ["verified_hot", "verifiedHot"]);
   const popVerifiedVotes = maxNumber([
-    popcorn.rating?.verified_votes, popcorn.rating?.verified_rating_count, popcorn.rating?.verified_ratings,
-    ...[...popRoots, ...sourceMetadataRoots].flatMap(root => [root.verified_votes, root.verified_vote_count, root.verified_rating_count, root.verified_ratings, root.banded_rating_count, root.review_count, root.audience_verified?.banded_rating_count, root.audience_verified?.review_count, root.audience_verified?.rating_count, root.audience_verified?.votes]),
-    rtScores.audience_verified?.banded_rating_count, rtScores.audience_verified?.review_count, rtScores.audience_verified?.rating_count, rtScores.audience_verified?.votes
+    popcorn.rating?.verified_votes, popcorn.rating?.verified_vote_count, popcorn.rating?.verified_rating_count, popcorn.rating?.verified_ratings,
+    ...[...popRoots, ...sourceMetadataRoots].flatMap(root => [root.verified_votes, root.verified_vote_count, root.verified_rating_count, root.verified_ratings, root.banded_rating_count, root.audience_verified?.banded_rating_count, root.audience_verified?.verified_votes, root.audience_verified?.verified_vote_count, root.audience_verified?.review_count, root.audience_verified?.rating_count, root.audience_verified?.votes]),
+    rtAudience.banded_rating_count, rtAudience.verified_votes, rtAudience.verified_vote_count, rtAudience.verified_rating_count, rtAudience.verified_ratings,
+    rtScores.audience_verified?.banded_rating_count, rtScores.audience_verified?.verified_votes, rtScores.audience_verified?.verified_vote_count, rtScores.audience_verified?.review_count, rtScores.audience_verified?.rating_count, rtScores.audience_verified?.votes
   ]);
   const popVerifiedSignal = [...popRoots, ...sourceMetadataRoots].some(root => root.verified === true || root.verified === 1 || ["true", "1", "yes"].includes(String(root.verified || "").trim().toLowerCase()) || root.score_type === "VERIFIED" || root.rating_type === "VERIFIED") || rtAudience.score_type === "VERIFIED" || (popVerifiedVotes != null && popVerifiedVotes > 0);
   const popFallbackVotes = popVerifiedVotes ?? (popVerifiedSignal ? maxNumber([...popRoots, ...sourceMetadataRoots].flatMap(root => [root.votes, root.rating_count, root.vote_count])) : null);
