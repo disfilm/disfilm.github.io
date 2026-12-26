@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#111827">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="assets/pwa/disfilm-192.png">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Film keşif motoru — gelişmiş filtrelerle film arayın.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'unsafe-hashes' 'sha256-kujQV68mP6+g1TkjOnVvO1f95g6Xpo4xB5WzC9bqrxE=' 'sha256-pwQduWxX3Cm7lLbQmAos7n73RLP4QrsCDFejmsBdZ78='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' blob: https: https://image.tmdb.org https://www.themoviedb.org https://upload.wikimedia.org https://thumb.wikimedia.org https://commons.wikimedia.org https://static.opensubtitles.org https://subsource.net https://www.tavily.com https://m.media-amazon.com https://ia.media-imdb.com https://flagcdn.com data:; connect-src 'self' https://*.vercel.app https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com https://eksisozluk.com; font-src 'self' https://fonts.gstatic.com; base-uri 'none'; form-action 'none'">
@@ -12,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&family=Roboto+Condensed:wght@400;500;600;700&family=Libre+Franklin:wght@400;500;600;700&family=DM+Sans:wght@400;500;700&family=Montserrat:wght@400;500;700&family=Nunito:wght@400;700;900&family=Oswald:wght@700&family=Plus+Jakarta+Sans:wght@400;600;700&family=PT+Sans:wght@400;700&family=Amiri:wght@400;700&family=Cinzel+Decorative:wght@700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=EB+Garamond:wght@500;700&family=Forum&family=Inter:wght@400;500;600;700&family=Lora:wght@400;500;600&family=Marcellus&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261224-1">
+<link rel="stylesheet" href="styles.css?v=20261226-data-saver-1">
 </head>
 <body>
 <noscript><p style="padding:20px;color:#f87171;font-family:system-ui,sans-serif;">Film Keşif Motoru için JavaScript gereklidir.</p></noscript>
@@ -24,6 +29,18 @@
     <select id="disfilm-language" aria-label="Dil seçimi" title="Dil seçimi"></select>
     <select id="disfilm-theme" aria-label="Tasarım seçimi" title="Tasarım seçimi"></select>
   </div>
+  <details class="data-saver-control" id="dataSaverControl">
+    <summary aria-label="Veri tasarrufu ayarları">Veri tasarrufu</summary>
+    <div class="data-saver-panel" role="group" aria-label="Veri tasarrufu seviyesi">
+      <strong>Mobil veri kullanımı</strong>
+      <label><input type="radio" name="disfilm-data-saver" value="off"> Normal</label>
+      <label><input type="radio" name="disfilm-data-saver" value="balanced"> Tasarruf</label>
+      <label><input type="radio" name="disfilm-data-saver" value="max"> Maksimum tasarruf</label>
+      <p id="dataSaverDescription" aria-live="polite">Normal görsel yükleme davranışı.</p>
+      <p class="data-saver-stats" id="dataSaverStats">Önbellek tasarrufu: henüz ölçüm yok.</p>
+      <button type="button" id="dataSaverInstall" hidden>Disfilm'i yükle</button>
+    </div>
+  </details>
   <form class="top-search" id="topSearchForm" role="search">
     <input type="text" id="searchQuery" maxlength="100" placeholder="Film adı girin" aria-label="Film adı girin" enterkeyhint="search" autocomplete="off">
     <button type="submit" id="topSearchBtn">Keşfet</button>
@@ -397,7 +414,7 @@
 <script src="app-taxonomy.themes.js?v=20261204" defer></script>
 <script src="app-taxonomy.js?v=20261221-genre-1" defer></script>
 <script src="app-ms.js?v=20261221-genre-1" defer></script>
-<script src="app-render.js?v=20261224-1" defer></script>
+<script src="app-render.js?v=20261226-data-saver-1" defer></script>
 
 <script src="app-2.js?v=20261221-genre-1" defer></script>
 <script src="user-ui1.js?v=20261204" defer></script>
@@ -405,5 +422,6 @@
 <script src="user-ui3.js?v=20261217-2" defer></script>
 <script src="user-ui4.js?v=20261217-5" defer></script>
 <script src="diagnostics.js?v=20261205-2" defer></script>
+<script src="data-saver.js?v=20261226-1" defer></script>
 </body>
   </html>

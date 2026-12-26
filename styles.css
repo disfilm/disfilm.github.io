@@ -1724,3 +1724,27 @@ header .disfilm-preferences select { width:100%!important; height:var(--df-heade
 .score-card-meta .score-card-user+.metacritic-sentiment{position:relative;z-index:8;transform:translateY(2px)!important;}
 .score-card-meta .score-card-meta-score-row:has(.score-card-must-see){gap:3px!important;}
 .score-card-rt .score-card-rt-row .score-card-special-badge{display:block!important;visibility:visible!important;opacity:1!important;position:relative;z-index:20;flex:0 0 clamp(16px,4.35vw,33px)!important;width:clamp(16px,4.35vw,33px)!important;height:clamp(16px,4.35vw,33px)!important;max-width:none!important;object-fit:contain!important;}
+
+/* DF28 follow-up: gallery windows use the available mobile viewport without causing horizontal page scroll. */
+.gallery-step-panel{width:min(760px,calc(100vw - 2px))!important;max-width:calc(100vw - 2px)!important;box-sizing:border-box;}
+.gallery-step-modal{overflow-x:hidden!important;}
+.gallery-modal-grid{min-width:0;max-width:100%;}
+.gallery-modal-grid .gallery-item img{cursor:zoom-in;}
+
+
+/* PWA / data saver controls — isolated from existing filter and card layouts. */
+.data-saver-control{position:relative;z-index:80;font-size:.78rem;color:var(--text,#e5e7eb);}
+.data-saver-control>summary{list-style:none;cursor:pointer;border:1px solid var(--card-border,#374151);border-radius:8px;padding:7px 9px;white-space:nowrap;background:rgba(31,41,55,.72);}
+.data-saver-control>summary::-webkit-details-marker{display:none;}
+.data-saver-control>summary:before{content:"◉";margin-right:6px;color:#60a5fa;}
+.data-saver-panel{position:absolute;right:0;top:calc(100% + 7px);width:min(270px,calc(100vw - 24px));padding:12px;background:#111827;border:1px solid #374151;border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.38);display:grid;gap:9px;}
+.data-saver-panel>strong{font-size:.84rem;}
+.data-saver-panel label{display:flex;align-items:center;gap:8px;padding:5px 0;}
+.data-saver-panel input{accent-color:#5799ef;}
+.data-saver-panel p{margin:0;color:#9ca3af;font-size:.7rem;line-height:1.4;}
+.data-saver-panel button{border:1px solid #5799ef;border-radius:7px;background:#1d4ed8;color:#fff;padding:8px 10px;font-weight:600;}
+.data-saver-control[open]>summary{border-color:#5799ef;}
+@media(max-width:600px){.data-saver-control{font-size:.72rem}.data-saver-control>summary{padding:6px 7px}.data-saver-panel{right:-4px}}
+
+header .data-saver-control{position:absolute;top:40px;right:12px;z-index:121;}
+@media(max-width:600px){header .data-saver-control{top:38px;right:8px;}}

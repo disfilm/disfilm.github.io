@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "Disfilm — Film Keşif Motoru",
+  "short_name": "Disfilm",
+  "description": "Film keşif ve filtreleme uygulaması",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111827",
+  "theme_color": "#111827",
+  "icons": [
+    {"src": "assets/pwa/disfilm-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "assets/pwa/disfilm-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
