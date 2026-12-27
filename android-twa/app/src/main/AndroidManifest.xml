@@ -12,6 +12,9 @@
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="https" />
         </intent>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
     </queries>
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -68,6 +71,48 @@
             </intent-filter>
 
         </activity>
+
+        <!-- Each alias launches the same TWA activity but pins ABH to the selected provider. -->
+        <activity-alias
+            android:name=".ChromeTwaLauncherActivity"
+            android:targetActivity=".DisfilmTwaLauncherActivity"
+            android:exported="false">
+            <meta-data
+                android:name="android.support.customtabs.trusted.LAUNCHING_BROWSER"
+                android:value="com.android.chrome" />
+        </activity-alias>
+        <activity-alias
+            android:name=".FirefoxTwaLauncherActivity"
+            android:targetActivity=".DisfilmTwaLauncherActivity"
+            android:exported="false">
+            <meta-data
+                android:name="android.support.customtabs.trusted.LAUNCHING_BROWSER"
+                android:value="org.mozilla.firefox" />
+        </activity-alias>
+        <activity-alias
+            android:name=".OperaTwaLauncherActivity"
+            android:targetActivity=".DisfilmTwaLauncherActivity"
+            android:exported="false">
+            <meta-data
+                android:name="android.support.customtabs.trusted.LAUNCHING_BROWSER"
+                android:value="com.opera.browser" />
+        </activity-alias>
+        <activity-alias
+            android:name=".OperaMiniTwaLauncherActivity"
+            android:targetActivity=".DisfilmTwaLauncherActivity"
+            android:exported="false">
+            <meta-data
+                android:name="android.support.customtabs.trusted.LAUNCHING_BROWSER"
+                android:value="com.opera.mini.native" />
+        </activity-alias>
+        <activity-alias
+            android:name=".TorTwaLauncherActivity"
+            android:targetActivity=".DisfilmTwaLauncherActivity"
+            android:exported="false">
+            <meta-data
+                android:name="android.support.customtabs.trusted.LAUNCHING_BROWSER"
+                android:value="org.torproject.torbrowser" />
+        </activity-alias>
 
         <activity
             android:name=".BrowserChooserActivity"
