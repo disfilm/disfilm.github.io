@@ -120,6 +120,9 @@ public class BrowserChooserActivity extends Activity {
         try {
             Intent intent = new Intent();
             intent.setComponent(component);
+            // Start the TWA launcher in its own task. Android Browser Helper 2.8.0
+            // otherwise restarts LauncherActivity with NEW_TASK from onCreate().
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
         } catch (ActivityNotFoundException exception) {
             Toast.makeText(this, "Disfilm tam ekran açılamadı. TWA sağlayıcısını kontrol edin.",
