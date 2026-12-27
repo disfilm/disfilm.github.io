@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
@@ -12,23 +13,43 @@
         <meta-data
             android:name="android.support.customtabs.trusted.DEFAULT_URL"
             android:value="https://disfilm.github.io/" />
+
         <meta-data
             android:name="asset_statements"
             android:resource="@string/asset_statements" />
+
         <meta-data
             android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR"
             android:resource="@color/splash_background" />
 
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="@string/file_provider_authority"
+            android:grantUriPermissions="true"
+            android:exported="false">
+
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/filepaths" />
+        </provider>
+
         <activity
             android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
             android:exported="true">
+
             <meta-data
                 android:name="android.support.customtabs.trusted.SPLASH_IMAGE_DRAWABLE"
                 android:resource="@drawable/disfilm_splash" />
+
+            <meta-data
+                android:name="android.support.customtabs.trusted.FILE_PROVIDER_AUTHORITY"
+                android:value="@string/file_provider_authority" />
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -37,6 +58,7 @@
                     android:scheme="https"
                     android:host="disfilm.github.io" />
             </intent-filter>
+
         </activity>
     </application>
 </manifest>
