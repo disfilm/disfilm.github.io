@@ -37,9 +37,6 @@ jobs:
           mkdir -p _site
 
           rsync -av ./ _site/ \
-            --include='/.well-known/' \
-            --include='/.well-known/assetlinks.json' \
-            --exclude='/.well-known/***' \
             --exclude='.*' \
             --exclude='.git/' \
             --exclude='.github/' \
@@ -47,6 +44,11 @@ jobs:
             --exclude='README.md' \
             --exclude='LICENSE' \
             --exclude='.gitignore'
+
+          mkdir -p _site/.well-known
+          cp .well-known/assetlinks.json _site/.well-known/assetlinks.json
+          test -s _site/.well-known/assetlinks.json
+          cmp .well-known/assetlinks.json _site/.well-known/assetlinks.json
 
       - name: Upload frontend files
         uses: actions/upload-pages-artifact@v4
