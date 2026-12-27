@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
@@ -16,12 +17,18 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Lets the user open Disfilm in its TWA or in any installed app that handles
- * HTTPS browser navigation (including Opera Mini when installed).
- */
+/** Lets the user open Disfilm in the TWA or an installed browser. */
 public class BrowserChooserActivity extends Activity {
     private static final String DISFILM_URL = "https://disfilm.github.io/";
+
+    // Explicit package checks make detection independent of broad intent-query results.
+    private static final String[] KNOWN_BROWSER_PACKAGES = {
+            "com.android.chrome",
+            "org.mozilla.firefox",
+            "com.opera.browser",
+            "com.opera.mini.native",
+            "org.torproject.torbrowser"
+    };
 
     private static final class BrowserOption {
         final String packageName;
@@ -68,26 +75,43 @@ public class BrowserChooserActivity extends Activity {
     }
 
     private List<BrowserOption> findBrowsers() {
-        Intent query = new Intent(Intent.ACTION_VIEW, Uri.parse(DISFILM_URL));
-        query.addCategory(Intent.CATEGORY_BROWSABLE);
-
         PackageManager packageManager = getPackageManager();
-        List<ResolveInfo> handlers =
-                packageManager.queryIntentActivities(query, PackageManager.MATCH_DEFAULT_ONLY);
-
         Map<String, BrowserOption> unique = new LinkedHashMap<>();
+
+        // First detect the browser packages confirmed on the target device.
+        for (String packageName : KNOWN_BROWSER_PACKAGES) {
+            if (packageName.equals(getPackageName())) {
+                continue;
+            }
+            try {
+                ApplicationInfo appInfo = packageManager.getApplicationInfo(packageName, 0);
+                CharSequence appLabel = packageManager.getApplicationLabel(appInfo);
+                String label = appLabel == null ? packageName : appLabel.toString();
+                unique.put(packageName, new BrowserOption(packageName, label));
+            } catch (PackageManager.NameNotFoundException ignored) {
+                // This browser is not installed; continue with the remaining packages.
+            }
+        }
+
+        // Keep generic HTTPS discovery as a fallback for other installed browsers.
+        Intent query = new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com/"));
+        query.addCategory(Intent.CATEGORY_BROWSABLE);
+        List<ResolveInfo> handlers = packageManager.queryIntentActivities(
+                query, PackageManager.MATCH_DEFAULT_ONLY);
+
         for (ResolveInfo info : handlers) {
             if (info.activityInfo == null) {
                 continue;
             }
             String packageName = info.activityInfo.packageName;
-            if (packageName == null || packageName.equals(getPackageName())) {
+            if (packageName == null || packageName.equals(getPackageName())
+                    || unique.containsKey(packageName)) {
                 continue;
             }
 
             CharSequence appLabel = info.loadLabel(packageManager);
             String label = appLabel == null ? packageName : appLabel.toString();
-            unique.putIfAbsent(packageName, new BrowserOption(packageName, label));
+            unique.put(packageName, new BrowserOption(packageName, label));
         }
 
         List<BrowserOption> result = new ArrayList<>(unique.values());
