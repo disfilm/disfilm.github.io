@@ -27,10 +27,6 @@
         android:theme="@android:style/Theme.Translucent.NoTitleBar">
 
         <meta-data
-            android:name="android.support.customtabs.trusted.DEFAULT_URL"
-            android:value="https://disfilm.github.io/" />
-
-        <meta-data
             android:name="asset_statements"
             android:resource="@string/asset_statements" />
 
@@ -52,6 +48,10 @@
         <activity
             android:name=".DisfilmTwaLauncherActivity"
             android:exported="true">
+
+            <meta-data
+                android:name="android.support.customtabs.trusted.DEFAULT_URL"
+                android:value="https://disfilm.github.io/" />
 
             <meta-data
                 android:name="android.support.customtabs.trusted.SPLASH_IMAGE_DRAWABLE"
