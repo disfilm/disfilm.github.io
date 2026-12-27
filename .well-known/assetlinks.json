@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.disfilm.app",
+      "sha256_cert_fingerprints": [
+        "3C:04:C4:F8:52:2C:D9:1E:AF:73:DA:16:E2:5B:DB:A1:F0:A8:01:B7:26:14:E5:A8:EF:3D:B7:F4:5B:E9:BC:69"
+      ]
+    }
+  }
+]
