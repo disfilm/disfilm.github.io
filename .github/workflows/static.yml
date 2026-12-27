@@ -37,6 +37,10 @@ jobs:
           mkdir -p _site
 
           rsync -av ./ _site/ \
+            --include='/.well-known/' \
+            --include='/.well-known/assetlinks.json' \
+            --exclude='/.well-known/***' \
+            --exclude='.*' \
             --exclude='.git/' \
             --exclude='.github/' \
             --exclude='_site/' \
@@ -48,6 +52,7 @@ jobs:
         uses: actions/upload-pages-artifact@v4
         with:
           path: './_site'
+          include-hidden-files: true
 
       - name: Deploy to GitHub Pages
         id: deployment
