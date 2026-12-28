@@ -159,8 +159,12 @@ async function openGalleryBrowser(identityInput, title = "Görseller", isPerson 
   const dedupeKey = `${identityKey}:${modalId}`;
   const modal = galleryModal(`${title} · Görseller`, sourceBody, modalId);
   modal.classList.add("gallery-host", isPerson ? "gallery-step-person" : "gallery-step-film");
-  const referenceWidth = Number(referenceElement?.getBoundingClientRect?.().width || 0);
-  if (referenceWidth > 2) modal.style.setProperty("--gallery-step-width", `${referenceWidth - 2}px`);
+  const referenceNode = referenceElement?.closest?.(".film-card, .imdb-person-card") || referenceElement;
+  const referenceWidth = Number(referenceNode?.getBoundingClientRect?.().width || 0);
+  const viewportWidth = Number(window.visualViewport?.width || document.documentElement.clientWidth || window.innerWidth || 0);
+  const targetWidth = Math.max(1, Math.floor(Math.min(referenceWidth > 2 ? referenceWidth - 2 : viewportWidth - 2, viewportWidth - 2)));
+  const panel = modal.querySelector(".gallery-step-panel");
+  if (panel) panel.style.setProperty("--gallery-step-width", `${targetWidth}px`);
   const body = modal.querySelector(".gallery-step-body");
   const titleNode = modal.querySelector("[data-gallery-step-title]");
   const backButton = modal.querySelector("[data-gallery-step-back]");
@@ -169,12 +173,20 @@ async function openGalleryBrowser(identityInput, title = "Görseller", isPerson 
   let currentIndex = 0;
   let closed = false;
   const historyKey = "__disfilmGallery";
+  let historyEnabled = true;
   const writeHistory = index => {
-    const next = { ...(history.state || {}), [historyKey]: { id: modalId, index } };
-    history.pushState(next, "", location.href);
+    const next = { ...(history.state && typeof history.state === "object" ? history.state : {}), [historyKey]: { id: modalId, index } };
+    try {
+      history.pushState(next, "", location.href);
+      return true;
+    } catch (error) {
+      historyEnabled = false;
+      console.warn("[gallery-history] Tarayıcı geçmişi kaydı oluşturulamadı; pencere içi gezinme korunuyor.", error);
+      return false;
+    }
   };
   const updateNavigation = () => {
-    backButton.disabled = currentIndex < 0;
+    backButton.disabled = currentIndex <= 0;
     forwardButton.disabled = currentIndex >= states.length - 1;
   };
   const closeModal = () => { if (closed) return; closed = true; modal.remove(); };
@@ -256,10 +268,46 @@ async function openGalleryBrowser(identityInput, title = "Görseller", isPerson 
     } finally { state.loading = false; }
   };
   modal.addEventListener("click", async event => {
-    if (event.target === modal) { if (history.state?.[historyKey]?.id === modalId) history.go(-(currentIndex + 1)); else closeModal(); return; }
-    if (event.target.closest(".lightbox-close")) { if (history.state?.[historyKey]?.id === modalId) history.go(-(currentIndex + 1)); else closeModal(); return; }
-    if (event.target.closest("[data-gallery-step-back]")) { history.back(); return; }
-    if (event.target.closest("[data-gallery-step-forward]")) { history.forward(); return; }
+    const galleryImage = event.target.closest?.("[data-gallery-step-grid] img[data-thumb-url]");
+    if (galleryImage) {
+      const grid = galleryImage.closest("[data-gallery-step-grid]");
+      const images = [...(grid?.querySelectorAll("img[data-thumb-url]") || [])];
+      const items = images.map(image => ({
+        src: image.dataset.fullSrc || image.dataset.thumbUrl || image.src,
+        alt: image.alt || ""
+      }));
+      const index = images.indexOf(galleryImage);
+      if (items.length && index >= 0) {
+        event.preventDefault();
+        event.stopPropagation();
+        ensureLightbox().open(items, index);
+      }
+      return;
+    }
+    if (event.target === modal) {
+      if (historyEnabled && history.state?.[historyKey]?.id === modalId) history.go(-(currentIndex + 1));
+      else closeModal();
+      return;
+    }
+    if (event.target.closest(".lightbox-close")) {
+      if (historyEnabled && history.state?.[historyKey]?.id === modalId) history.go(-(currentIndex + 1));
+      else closeModal();
+      return;
+    }
+    if (event.target.closest("[data-gallery-step-back]")) {
+      if (currentIndex > 0) {
+        if (historyEnabled) history.back();
+        else renderState(currentIndex - 1);
+      } else closeModal();
+      return;
+    }
+    if (event.target.closest("[data-gallery-step-forward]")) {
+      if (currentIndex < states.length - 1) {
+        if (historyEnabled) history.forward();
+        else renderState(currentIndex + 1);
+      }
+      return;
+    }
     const sourceButton = event.target.closest("[data-gallery-step-source]");
     if (sourceButton) {
       const source = sourceButton.dataset.galleryStepSource;
@@ -284,10 +332,12 @@ async function openGalleryBrowser(identityInput, title = "Görseller", isPerson 
   });
   const onPopState = event => {
     const marker = event.state?.[historyKey];
-    if (marker?.id === modalId) {
+    if (marker?.id === modalId && Number.isInteger(marker.index)) {
       if (closed) { closed = false; document.body.appendChild(modal); modal.classList.add("open"); bringOverlayToFront(modal); }
       renderState(marker.index);
-    } else closeModal();
+      return;
+    }
+    closeModal();
   };
   window.addEventListener("popstate", onPopState);
   writeHistory(0);

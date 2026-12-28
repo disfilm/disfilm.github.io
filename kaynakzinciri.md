@@ -2,7 +2,7 @@
 
 Bu belge, Disfilm frontend ve backend depolarında aynı içerikle tutulması gereken güncel ve ortak kaynak zincirini kaydeder. Her yeni kaynak sürümü veya yama hazırlandığında bu belge **zorunlu olarak güncellenmeli**; frontend ve backend depolarının ana dizinlerindeki kopyalar birebir aynı tutulmalıdır.
 
-## Yedi aşamalı kaynak zinciri
+## Sekiz aşamalı kaynak zinciri
 
 Aşamalar aşağıdaki sırayla uygulanır. Her aşama, kendisinden önceki aşamanın birleşik çıktısını temel alır. Beşinci aşama frontend ve backend dosyalarını tek ZIP içinde taşıyan birleşik teslimattır. Altıncı aşama yalnızca Android TWA başlatma akışını düzeltir.
 
@@ -47,6 +47,7 @@ Altıncı aşamada kaynak zinciri beş önceki arşiv/yama sırasıyla yeniden o
 ## Yedinci aşama: görsel galerisi, benzer görsel eleme ve görsel analiz
 
 7. `df29-images-patch.zip` — altıncı aşamanın (`df29-android-twa-launcher-new-task-fix-patch.zip`) ve onun dayandığı beş önceki aşamanın birleşik çıktısına uygulanır. Bu aşama yalnızca aşağıdaki frontend/backend dosyalarını ve iki depodaki bu belgenin eş içerikli kopyalarını değiştirir.
+8. `df29-images-fix-patch.zip` — yedinci aşamanın (`df29-images-patch.zip`) ve önceki altı aşamanın birleşik çıktısına uygulanır. Yalnızca galeri pencerelerindeki lightbox tıklama bağlantısı, tarayıcı geçmişi gezinmesi ve film/kişi kartına göre pencere genişliği düzeltilir.
 
 ### Yedinci aşamanın tek ZIP içindeki yapısı
 
@@ -89,3 +90,41 @@ Aşağıdaki talimat, kullanıcının verdiği biçimiyle aynen korunur ve sonra
 ### Test ve doğrulama durumu
 
 Yedinci aşama için `node --check` ile değiştirilen JavaScript dosyalarının sözdizimi kontrol edilir. Yeni `df29-images-patch.test.mjs` testleri; 50 örnek sınırını, benzer kare eleme sırasını, ilk sayfada örnek kaydını ve sayfa önbelleği/geçmiş akışını denetler. Galeriyle ilgili seçilmiş regresyon testleri 22/22 başarılıdır. Daha geniş test grubunda ayrıca, değiştirilmeyen `user-ui4.js` dosyasındaki beş kaynak bölümüyle ilgili eski bir beklenti testinin başarısız olduğu görülmüştür; bu test görsel galerisi değişiklikleriyle ilgili değildir ve değiştirilmemiştir. Gerçek tarayıcıda görsel görünümü, mobil dokunmatik etkileşim ve gerçek sağlayıcılarla canlı API davranışı bu paket hazırlanırken uçtan uca cihaz testiyle doğrulanmamıştır; bu nedenle bu çalışma zamanı testleri tamamlanmış sayılmaz.
+
+## Sekizinci aşama: görsel penceresi düzeltmeleri
+
+8. `df29-images-fix-patch.zip` — yedinci aşama olan `df29-images-patch.zip` üzerine uygulanır.
+
+### Sekizinci aşamanın tek ZIP içindeki yapısı
+
+```text
+df29-images-fix-patch.zip
+├── frontend/
+│   ├── app-render.js
+│   ├── styles.css
+│   └── kaynakzinciri.md
+└── backend/
+    └── kaynakzinciri.md
+```
+
+### Teknik değişiklikler
+
+- `frontend/app-render.js`: Görsel pencereleri `document.body` altına eklendiğinden film kartına bağlı tıklama dinleyicisinin bu görsellere ulaşmaması sorunu giderilir. Galeri penceresinin kendi olay dinleyicisi, `[data-gallery-step-grid] img[data-thumb-url]` tıklamasını yakalar; aynı ızgaradaki görselleri sıralı lightbox öğelerine dönüştürür ve tıklanan görselin indeksinden `ensureLightbox().open()` çağırır. Böylece lightbox mevcut sağ/sol düğmelerini, klavye oklarını ve pointer tabanlı dokunmatik kaydırmayı kullanır.
+- `frontend/app-render.js`: Kaynak, kategori ve görsel adımlarının her biri `history.pushState` ile ayrı kayıt olarak tutulur. Geri/ileri düğmeleri tarayıcı geçmişini kullanır; `popstate` ilgili pencere adımını yeniden oluşturur. Kapatma, geçerli adım indeksine göre bu pencereye ait kayıtları geri alır. Geçmiş kaydı oluşturulamazsa hata yakalanır ve pencere içi geri/ileri kontrolleri güvenli biçimde çalışır; tarayıcı geçmişinin desteklenmediği durumda tarayıcı düğmelerinin çalıştığı iddia edilmez.
+- `frontend/app-render.js`: Pencere genişliği açılışı başlatan film/kişi kartının gerçek `getBoundingClientRect().width` değerinden 2 px çıkarılarak hesaplanır; ayrıca görsel viewport genişliğinden 2 px taşmayacak şekilde sınırlandırılır. CSS değişkeni modal yerine doğrudan `.gallery-step-panel` öğesine yazılır.
+- `frontend/styles.css`: Panelin `min-width`, `max-width`, `box-sizing`, `flex` ve `overflow-x` kuralları, kart genişliğine göre ölçülen panelin daha sonra varsayılan 760 px genişliğe geri daraltılmasını önleyecek şekilde düzenlenir. Film ve kişi pencereleri aynı ölçüm kuralını kullanır.
+
+### Korunan kapsam
+
+Sekizinci aşamada yalnızca `frontend/app-render.js`, `frontend/styles.css` ve frontend/backend `kaynakzinciri.md` kopyaları değiştirilir. Backend uygulama kodları, görsel API uçları, görsel benzerlik elemesi, 50 örnek analiz sınırı, kimlik doğrulama, görev kuyruğu, cron, anahtar havuzları, veritabanı şeması, Android TWA/Manifest/Java/Gradle/build workflow dosyaları değiştirilmez.
+
+### Kalıcı bakım talimatı
+
+Aşağıdaki kullanıcı talimatı sonraki bütün kaynak güncellemelerinde aynen korunur:
+
+> Amaçlanan değişiklikler dışında hiçbir işleve dokunma. Yanıtında hangi değişikliğin ne oranda yapıldığı, hangi değişiklik için hangi dosyada nasıl bir kod değişikliği yapıldığı konusunda teknik açıklamaların olduğu bir check-list hazırla. Verilen talimatların tamamını yerine getir ve gerçek çözümler üret, çözüm üretmiş gibi sahte kod değişiklikleri uydurma ve tamamlamadığın şeyleri tamamlamış gibi gösterme.
+
+### Test ve doğrulama durumu
+
+Sekizinci aşama hazırlanırken `node --check frontend/app-render.js` sözdizimi kontrolü çalıştırılır. Kod kapsamı kontrolünde lightbox click delegation, `popstate`/`pushState` adımları ve kart ölçüsüne göre CSS değişkeni doğrulanır. Gerçek mobil tarayıcıda ve Android TWA üzerinde görsel açma, tarayıcı geri/ileri davranışı ve piksel düzeyinde pencere genişliği henüz gerçek cihaz testiyle doğrulanmadıkça tamamlanmış sayılmaz.
+
