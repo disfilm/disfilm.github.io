@@ -20,6 +20,7 @@ Aşamalar aşağıdaki sırayla uygulanır. Her yama, önceki aşamaların birle
 12. `df29-guide-fix-2-patch.zip`
 13. `df29-guide-fix-3-patch.zip`
 14. `df29-guide-fix-4-patch.zip`
+15. `df29-similar-and-related-patch.zip`
 
 ## Depolardaki belge kopyaları
 
