@@ -28,10 +28,112 @@ const GALLERY_CATEGORY_ORDER = ["still_frame", "behind_the_scenes", "event", "pu
 const GALLERY_SOURCE_CATEGORIES = { crawlora: GALLERY_CATEGORY_ORDER, tmdb: ["still_frame", "poster", "unknown"], kinopoisk: ["still_frame"], commons: ["still_frame"], wikidata: ["still_frame"], artwork: ["poster", "unknown"], internet: ["still_frame"] };
 const GALLERY_CATEGORY_LABELS = { still_frame: "Sahne", behind_the_scenes: "Sahne Arkası", event: "Etkinlik", publicity: "Tanıtım", poster: "Poster", product: "Ürün", production_art: "Yapım", unknown: "Diğer" };
 
+const galleryBrowserPageCache = new Map();
+const galleryThumbnailDataCache = new Map();
+const gallerySimilarityHashes = new Map();
+const galleryAnalysisRequests = new Set();
+function galleryIdentityKey(identity, isPerson) {
+  return `${isPerson ? "person" : "movie"}:${identity.imdbId || identity.tmdbId || identity.title}`.toLowerCase();
+}
+function galleryNormalizedUrl(value) {
+  let key = String(value || "").trim();
+  if (!key) return "";
+  try { const parsed = new URL(key); parsed.search = ""; parsed.hash = ""; key = parsed.toString().replace(/\/$/, "").toLowerCase(); } catch { key = key.split(/[?#]/)[0].replace(/\/$/, "").toLowerCase(); }
+  return key;
+}
+async function galleryPerceptualHash(dataUrl) {
+  const image = new Image();
+  image.src = dataUrl;
+  await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = () => reject(new Error("Görsel benzerlik analizi için küçük resim okunamadı.")); });
+  const size = 32;
+  const canvas = document.createElement("canvas"); canvas.width = size; canvas.height = size;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) throw new Error("Görsel hash bağlamı oluşturulamadı.");
+  context.drawImage(image, 0, 0, size, size);
+  const pixels = context.getImageData(0, 0, size, size).data;
+  const gray = new Float64Array(size * size);
+  for (let i = 0, p = 0; i < pixels.length; i += 4, p++) gray[p] = (pixels[i] * 299 + pixels[i + 1] * 587 + pixels[i + 2] * 114) / 1000;
+  const cosX = Array.from({ length: 8 }, (_, u) => Array.from({ length: size }, (_, x) => Math.cos(((2 * x + 1) * u * Math.PI) / (2 * size))));
+  const cosY = Array.from({ length: 8 }, (_, v) => Array.from({ length: size }, (_, y) => Math.cos(((2 * y + 1) * v * Math.PI) / (2 * size))));
+  const coefficients = [];
+  for (let v = 0; v < 8; v++) for (let u = 0; u < 8; u++) {
+    let sum = 0;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) sum += gray[y * size + x] * cosX[u][x] * cosY[v][y];
+    coefficients.push(sum * (u === 0 ? 1 / Math.SQRT2 : 1) * (v === 0 ? 1 / Math.SQRT2 : 1));
+  }
+  const sorted = coefficients.slice(1).sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)];
+  return coefficients.map((value, index) => index === 0 ? "0" : value >= median ? "1" : "0").join("");
+}
+function galleryHashDistance(a, b) {
+  if (!a || !b || a.length !== b.length) return 64;
+  let distance = 0;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) distance++;
+  return distance;
+}
+async function isSimilarGalleryImage(dataUrl, identityKey) {
+  try {
+    const hash = await galleryPerceptualHash(dataUrl);
+    if (!hash) return true;
+    const hashes = gallerySimilarityHashes.get(identityKey) || [];
+    if (hashes.some(existing => galleryHashDistance(hash, existing) <= 8)) return true;
+    hashes.push(hash);
+    if (hashes.length > 500) hashes.shift();
+    gallerySimilarityHashes.set(identityKey, hashes);
+    if (gallerySimilarityHashes.size > 40) gallerySimilarityHashes.delete(gallerySimilarityHashes.keys().next().value);
+  } catch (error) { console.warn("[gallery-similarity] görsel güvenle sınıflandırılamadı; gösterilmeyecek:", error); return true; }
+  return false;
+}
+function updateGalleryStepCount(modal) {
+  const grid = modal?.querySelector("[data-gallery-step-grid]");
+  const status = modal?.querySelector(".gallery-step-status");
+  if (!grid || !status) return;
+  const count = grid.querySelectorAll(".gallery-item").length;
+  status.textContent = count ? `${count} görsel gösteriliyor` : "Benzer görseller elendi; gösterilecek farklı görsel kalmadı.";
+}
+async function loadGalleryThumbnail(image, identityKey) {
+  if (!image?.dataset.thumbUrl || image.dataset.thumbLoading === "1") return;
+  image.dataset.thumbLoading = "1";
+  try {
+    let dataUrl = galleryThumbnailDataCache.get(image.dataset.thumbUrl);
+    if (!dataUrl) {
+      const response = await fetch(image.dataset.thumbUrl, { credentials: "include", cache: "no-store" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const type = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+      const length = Number(response.headers.get("content-length") || 0);
+      if (type !== "image/webp" || response.headers.get("x-image-verified") !== "1" || length > 30720) throw new Error("WebP önizleme doğrulaması başarısız.");
+      const blob = await response.blob();
+      if (blob.size > 30720 || (blob.type && !blob.type.includes("webp"))) throw new Error("Önizleme boyutu sınırı aşıldı.");
+      dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || "")); reader.onerror = () => reject(new Error("Önizleme okunamadı.")); reader.readAsDataURL(blob); });
+      galleryThumbnailDataCache.set(image.dataset.thumbUrl, dataUrl);
+      if (galleryThumbnailDataCache.size > 600) galleryThumbnailDataCache.delete(galleryThumbnailDataCache.keys().next().value);
+    }
+    if (await isSimilarGalleryImage(dataUrl, identityKey)) {
+      const modal = image.closest(".gallery-step-modal");
+      image.closest(".gallery-item")?.remove();
+      updateGalleryStepCount(modal);
+      return;
+    }
+    image.src = dataUrl; image.dataset.fullSrc = dataUrl; image.dataset.verifiedBytes = "cached";
+  } catch (error) {
+    const modal = image.closest(".gallery-step-modal");
+    image.closest(".gallery-item")?.remove();
+    updateGalleryStepCount(modal);
+    console.warn("[gallery-thumbnail-rejected]", error);
+  }
+}
+function observeGalleryModalImages(grid, identityKey) {
+  const images = [...grid.querySelectorAll("img[data-thumb-url]:not([data-thumb-loading])")];
+  if (typeof IntersectionObserver !== "undefined") {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) { observer.unobserve(entry.target); loadGalleryThumbnail(entry.target, identityKey); }
+    }, { root: grid, rootMargin: "120px", threshold: 0.01 });
+    images.forEach(image => observer.observe(image));
+  } else images.forEach(image => loadGalleryThumbnail(image, identityKey));
+}
 function galleryModal(title, bodyHtml, id) {
   const modal = document.createElement("div"); modal.id = id; modal.className = "lightbox gallery-step-modal";
-  modal.innerHTML = `<div class="source-info-modal gallery-step-panel"><div class="source-info-header"><strong>${esc(title)}</strong><button type="button" class="lightbox-close" aria-label="Kapat">✕</button></div>${bodyHtml}</div>`;
-  modal.addEventListener("click", event => { if (event.target === modal || event.target.closest(".lightbox-close")) modal.remove(); });
+  modal.innerHTML = `<div class="source-info-modal gallery-step-panel"><div class="source-info-header"><button type="button" class="gallery-step-back" data-gallery-step-back aria-label="Önceki pencere" disabled>‹</button><button type="button" class="gallery-step-forward" data-gallery-step-forward aria-label="Sonraki pencere" disabled>›</button><strong data-gallery-step-title>${esc(title)}</strong><button type="button" class="lightbox-close" aria-label="Kapat">✕</button></div><div class="gallery-step-body">${bodyHtml}</div></div>`;
   document.body.appendChild(modal); modal.classList.add("open"); bringOverlayToFront(modal); return modal;
 }
 function gallerySourceAvailable(source, identity, isPerson) {
@@ -48,66 +150,149 @@ function galleryImageThumbUrl(item, identity, source, page) {
   const join = path.includes("?") ? "&" : "?";
   return `${API_BASE}${path}${join}movie_id=${encodeURIComponent(identity.tmdbId || identity.imdbId)}&gallery_source=${encodeURIComponent(source)}&gallery_page=${encodeURIComponent(page)}`;
 }
-function observeGalleryModalImages(grid) {
-  const load = async image => {
-    if (!image?.dataset.thumbUrl || image.dataset.thumbLoading === "1") return;
-    image.dataset.thumbLoading = "1";
-    try {
-      const response = await fetch(image.dataset.thumbUrl, { credentials: "include", cache: "no-store" });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const type = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-      const length = Number(response.headers.get("content-length") || 0);
-      if (type !== "image/webp" || response.headers.get("x-image-verified") !== "1" || length > 30720) throw new Error("WebP önizleme doğrulaması başarısız.");
-      const blob = await response.blob(); if (blob.size > 30720 || (blob.type && !blob.type.includes("webp"))) throw new Error("Önizleme boyutu sınırı aşıldı.");
-      const dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || "")); reader.onerror = () => reject(new Error("Önizleme okunamadı.")); reader.readAsDataURL(blob); });
-      image.src = dataUrl; image.dataset.fullSrc = dataUrl; image.dataset.verifiedBytes = String(blob.size);
-    } catch (error) { image.closest(".gallery-item")?.remove(); console.warn("[gallery-thumbnail-rejected]", error); }
-  };
-  const images = [...grid.querySelectorAll("img[data-thumb-url]:not([data-thumb-loading])")];
-  if (typeof IntersectionObserver !== "undefined") { const observer = new IntersectionObserver(entries => { for (const entry of entries) if (entry.isIntersecting) { observer.unobserve(entry.target); load(entry.target); } }, { root: grid, rootMargin: "120px", threshold: 0.01 }); images.forEach(image => observer.observe(image)); }
-  else images.forEach(load);
-}
-async function openGalleryBrowser(identityInput, title = "Görseller", isPerson = false) {
+async function openGalleryBrowser(identityInput, title = "Görseller", isPerson = false, referenceElement = null) {
   const identity = { tmdbId: String(identityInput?.tmdbId || ""), imdbId: String(identityInput?.imdbId || ""), kinopoiskId: String(identityInput?.kinopoiskId || ""), title: String(identityInput?.title || title || "") };
+  const identityKey = galleryIdentityKey(identity, isPerson);
   const sources = GALLERY_SOURCE_ORDER.filter(source => gallerySourceAvailable(source, identity, isPerson));
   const sourceBody = sources.length ? `<div class="gallery-source-choice-list">${sources.map(source => `<button type="button" data-gallery-step-source="${source}">${esc(GALLERY_SOURCE_LABELS[source] || source)} <span>›</span></button>`).join("")}</div>` : `<p class="detail-empty">Bu kart için desteklenen görsel kaynağı kimliği bulunamadı.</p>`;
-  const sourceModal = galleryModal(`${title} · Görseller`, sourceBody, `gallerySourcesModal-${Date.now()}`);
-  sourceModal.addEventListener("click", event => {
-    const button = event.target.closest("[data-gallery-step-source]"); if (!button) return;
-    const source = button.dataset.galleryStepSource; const categories = (GALLERY_SOURCE_CATEGORIES[source] || GALLERY_CATEGORY_ORDER).slice();
-    const categoryBody = `<div class="gallery-category-choice-list">${categories.map(type => `<button type="button" data-gallery-step-category="${type}">${esc(GALLERY_CATEGORY_LABELS[type] || type)} <span>›</span></button>`).join("")}</div>`;
-    const categoryModal = galleryModal(`${GALLERY_SOURCE_LABELS[source] || source} · Kategoriler`, categoryBody, `galleryCategoriesModal-${Date.now()}`);
-    categoryModal.addEventListener("click", async categoryEvent => {
-      const categoryButton = categoryEvent.target.closest("[data-gallery-step-category]"); if (!categoryButton) return;
-      const type = categoryButton.dataset.galleryStepCategory;
-      const imageModal = galleryModal(`${GALLERY_SOURCE_LABELS[source] || source} · ${GALLERY_CATEGORY_LABELS[type] || type}`, `<div class="gallery-step-status">Görseller yükleniyor…</div><div class="film-image-gallery gallery-modal-grid" data-gallery-step-grid></div><button type="button" class="gallery-more" data-gallery-step-more hidden>Diğer görselleri gör</button>`, `galleryImagesModal-${Date.now()}`);
-      imageModal.classList.add("gallery-host");
-      const grid = imageModal.querySelector("[data-gallery-step-grid]"); const status = imageModal.querySelector(".gallery-step-status"); const more = imageModal.querySelector("[data-gallery-step-more]");
-      let page = 1; let hasMore = false; let busy = false;
-      const fetchPage = async nextPage => {
-        const params = new URLSearchParams({ id: identity.tmdbId, imdb_id: identity.imdbId, person_id: isPerson ? identity.imdbId : "", tmdb_id: isPerson ? identity.tmdbId : "", kind: isPerson ? "person" : "title", title: identity.title, original_title: identity.title, kinopoisk_id: identity.kinopoiskId, source, type, page: String(nextPage), limit: "50" });
-        const response = await fetch(`${API_BASE}/gallery/source?${params}`, { credentials: "include", cache: "no-store" }); const payload = await response.json();
+  const modalId = `galleryBrowser-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+  const dedupeKey = `${identityKey}:${modalId}`;
+  const modal = galleryModal(`${title} · Görseller`, sourceBody, modalId);
+  modal.classList.add("gallery-host", isPerson ? "gallery-step-person" : "gallery-step-film");
+  const referenceWidth = Number(referenceElement?.getBoundingClientRect?.().width || 0);
+  if (referenceWidth > 2) modal.style.setProperty("--gallery-step-width", `${referenceWidth - 2}px`);
+  const body = modal.querySelector(".gallery-step-body");
+  const titleNode = modal.querySelector("[data-gallery-step-title]");
+  const backButton = modal.querySelector("[data-gallery-step-back]");
+  const forwardButton = modal.querySelector("[data-gallery-step-forward]");
+  const states = [{ screen: "sources", title: `${title} · Görseller`, html: sourceBody }];
+  let currentIndex = 0;
+  let closed = false;
+  const historyKey = "__disfilmGallery";
+  const writeHistory = index => {
+    const next = { ...(history.state || {}), [historyKey]: { id: modalId, index } };
+    history.pushState(next, "", location.href);
+  };
+  const updateNavigation = () => {
+    backButton.disabled = currentIndex < 0;
+    forwardButton.disabled = currentIndex >= states.length - 1;
+  };
+  const closeModal = () => { if (closed) return; closed = true; modal.remove(); };
+  const renderState = async index => {
+    if (index < 0 || index >= states.length) return;
+    currentIndex = index;
+    const state = states[index];
+    titleNode.textContent = state.title;
+    body.innerHTML = state.html;
+    updateNavigation();
+    if (state.screen === "images") {
+      const grid = body.querySelector("[data-gallery-step-grid]");
+      if (grid && state.loaded) {
+        renderImageRows(grid, state.items || [], state.source, state.page);
+        const status = body.querySelector(".gallery-step-status");
+        const more = body.querySelector("[data-gallery-step-more]");
+        if (status) status.textContent = state.items?.length ? `${state.items.length} görsel gösteriliyor` : "Bu kategoride görsel bulunamadı.";
+        if (more) more.hidden = !state.hasMore;
+      }
+      if (!state.loaded && !state.loading) await fetchImagePage(state, 1);
+    }
+  };
+  const pushState = state => {
+    states.splice(currentIndex + 1);
+    states.push(state);
+    writeHistory(states.length - 1);
+    renderState(states.length - 1);
+  };
+  const renderImageRows = (grid, rows, source, page) => {
+    const html = rows.map(item => {
+      const thumb = galleryImageThumbUrl(item, identity, source, item._galleryPage || page);
+      return `<div class="gallery-item"><img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="${esc(item.title || "")}" title="${esc(item.title || GALLERY_SOURCE_LABELS[source] || source)}" loading="lazy" referrerpolicy="no-referrer" data-source="${esc(item.source || source)}" data-thumb-url="${esc(thumb)}"><span class="gallery-source">${esc((GALLERY_SOURCE_LABELS[source] || source).slice(0,2))}</span></div>`;
+    }).join("");
+    grid.innerHTML = html || `<div class="gallery-empty">Bu kategoride görsel bulunamadı.</div>`;
+    observeGalleryModalImages(grid, dedupeKey);
+  };
+  const fetchImagePage = async (state, page) => {
+    const cacheKey = `${identityKey}|${state.source}|${state.category}|${page}`;
+    const cache = galleryBrowserPageCache.get(cacheKey);
+    state.loading = true;
+    const status = body.querySelector(".gallery-step-status");
+    const grid = body.querySelector("[data-gallery-step-grid]");
+    const more = body.querySelector("[data-gallery-step-more]");
+    try {
+      let payload = cache;
+      if (!payload) {
+        const params = new URLSearchParams({ id: identity.tmdbId, imdb_id: identity.imdbId, person_id: isPerson ? identity.imdbId : "", tmdb_id: isPerson ? identity.tmdbId : "", kind: isPerson ? "person" : "title", title: identity.title, original_title: identity.title, kinopoisk_id: identity.kinopoiskId, source: state.source, type: state.category, page: String(page), limit: "50" });
+        const response = await fetch(`${API_BASE}/gallery/source?${params}`, { credentials: "include", cache: "no-store" });
+        payload = await response.json();
         if (!response.ok || !payload.ok) throw new Error(payload.error || `Görsel kaynağı HTTP ${response.status}`);
-        const rows = Array.isArray(payload.images) ? payload.images : []; hasMore = payload.paging?.hasMore === true;
-        const seen = grid._gallerySeenUrls || (grid._gallerySeenUrls = new Set());
-        const uniqueRows = rows.filter(item => { let key = String(item.url || "").trim(); if (!key) return false; try { const parsed = new URL(key); parsed.search = ""; parsed.hash = ""; key = parsed.toString().replace(/\/$/, "").toLowerCase(); } catch {} if (seen.has(key)) return false; seen.add(key); return true; });
-        const html = uniqueRows.map(item => {
-          const thumb = galleryImageThumbUrl(item, identity, source, nextPage);
-          return `<div class="gallery-item"><img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="${esc(item.title || "")}" title="${esc(item.title || GALLERY_SOURCE_LABELS[source] || source)}" loading="lazy" referrerpolicy="no-referrer" data-source="${esc(item.source || source)}" data-thumb-url="${esc(thumb)}"><span class="gallery-source">${esc((GALLERY_SOURCE_LABELS[source] || source).slice(0,2))}</span></div>`;
-        }).join("");
-        if (nextPage === 1) grid.innerHTML = html || `<div class="gallery-empty">Bu kategoride görsel bulunamadı.</div>`; else if (html) grid.insertAdjacentHTML("beforeend", html);
-        status.textContent = rows.length ? `${grid.querySelectorAll(".gallery-item").length} görsel gösteriliyor${payload.paging?.total ? ` · Toplam: ${payload.paging.total}` : ""}` : (nextPage === 1 ? "Bu kategoride görsel bulunamadı." : "Başka görsel bulunamadı.");
-        page = nextPage; more.hidden = !hasMore; observeGalleryModalImages(grid);
-      };
-      try { await fetchPage(1); } catch (error) { status.textContent = `Görseller alınamadı: ${error.message || error}`; }
-      more.addEventListener("click", async () => {
-        if (busy || !hasMore) return; busy = true; more.disabled = true; more.textContent = "Yükleniyor…";
-        try { await fetchPage(page + 1); } catch (error) { status.textContent = `Ek görseller alınamadı: ${error.message || error}`; }
-        finally { busy = false; more.disabled = false; more.textContent = "Diğer görselleri gör"; }
-      });
-    });
+        galleryBrowserPageCache.set(cacheKey, payload);
+        if (galleryBrowserPageCache.size > 250) galleryBrowserPageCache.delete(galleryBrowserPageCache.keys().next().value);
+      }
+      const seen = new Set((state.items || []).map(item => galleryNormalizedUrl(item.url)));
+      const incoming = Array.isArray(payload.images) ? payload.images : [];
+      const uniqueRows = incoming.filter(item => { const key = galleryNormalizedUrl(item.url); if (!key || seen.has(key)) return false; seen.add(key); return true; });
+      const taggedRows = uniqueRows.map(item => ({ ...item, _galleryPage: page }));
+      state.items = page === 1 ? taggedRows : [...(state.items || []), ...taggedRows];
+      state.page = page; state.hasMore = payload.paging?.hasMore === true; state.loaded = true;
+      if (!isPerson && page === 1 && state.category === "still_frame" && (payload.analysisEligible === true || payload.analysisFallbackEligible === true)) {
+        const analysisKey = `${identityKey}:${state.source}`;
+        if (!galleryAnalysisRequests.has(analysisKey)) {
+          galleryAnalysisRequests.add(analysisKey);
+          const analysisPath = payload.analysisEligible === true ? "/visual/analyze" : "/visual/analyze-fallback";
+          fetch(`${API_BASE}${analysisPath}`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ movieId: identity.tmdbId }) })
+            .then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error || `Analiz HTTP ${response.status}`); })
+            .catch(error => { galleryAnalysisRequests.delete(analysisKey); console.warn("[visual-analysis]", error); });
+        }
+      }
+      const activeState = states[currentIndex] === state && !closed;
+      const activeGrid = activeState ? body.querySelector("[data-gallery-step-grid]") : null;
+      const activeStatus = activeState ? body.querySelector(".gallery-step-status") : null;
+      const activeMore = activeState ? body.querySelector("[data-gallery-step-more]") : null;
+      if (activeGrid) renderImageRows(activeGrid, state.items, state.source, page);
+      if (activeStatus) activeStatus.textContent = state.items.length ? `${state.items.length} görsel gösteriliyor${payload.paging?.total ? ` · Toplam: ${payload.paging.total}` : ""}` : "Bu kategoride görsel bulunamadı.";
+      if (activeMore) activeMore.hidden = !state.hasMore;
+    } catch (error) {
+      if (status?.isConnected) status.textContent = `Görseller alınamadı: ${error.message || error}`;
+    } finally { state.loading = false; }
+  };
+  modal.addEventListener("click", async event => {
+    if (event.target === modal) { if (history.state?.[historyKey]?.id === modalId) history.go(-(currentIndex + 1)); else closeModal(); return; }
+    if (event.target.closest(".lightbox-close")) { if (history.state?.[historyKey]?.id === modalId) history.go(-(currentIndex + 1)); else closeModal(); return; }
+    if (event.target.closest("[data-gallery-step-back]")) { history.back(); return; }
+    if (event.target.closest("[data-gallery-step-forward]")) { history.forward(); return; }
+    const sourceButton = event.target.closest("[data-gallery-step-source]");
+    if (sourceButton) {
+      const source = sourceButton.dataset.galleryStepSource;
+      const categories = (GALLERY_SOURCE_CATEGORIES[source] || GALLERY_CATEGORY_ORDER).slice();
+      const html = `<div class="gallery-category-choice-list">${categories.map(type => `<button type="button" data-gallery-step-category="${type}">${esc(GALLERY_CATEGORY_LABELS[type] || type)} <span>›</span></button>`).join("")}</div>`;
+      pushState({ screen: "categories", source, title: `${GALLERY_SOURCE_LABELS[source] || source} · Kategoriler`, html }); return;
+    }
+    const categoryButton = event.target.closest("[data-gallery-step-category]");
+    if (categoryButton) {
+      const category = categoryButton.dataset.galleryStepCategory;
+      const source = states[currentIndex].source;
+      const html = `<div class="gallery-step-status">Görseller yükleniyor…</div><div class="film-image-gallery gallery-modal-grid" data-gallery-step-grid></div><button type="button" class="gallery-more" data-gallery-step-more hidden>Diğer görselleri gör</button>`;
+      pushState({ screen: "images", source, category, title: `${GALLERY_SOURCE_LABELS[source] || source} · ${GALLERY_CATEGORY_LABELS[category] || category}`, html, page: 0, hasMore: false, items: [], loaded: false, loading: false }); return;
+    }
+    if (event.target.closest("[data-gallery-step-more]")) {
+      const state = states[currentIndex]; const more = event.target.closest("[data-gallery-step-more]");
+      if (state?.screen !== "images" || state.loading || !state.hasMore) return;
+      more.disabled = true; more.textContent = "Yükleniyor…";
+      await fetchImagePage(state, Number(state.page || 1) + 1);
+      if (more.isConnected) { more.disabled = false; more.textContent = "Diğer görselleri gör"; }
+    }
   });
+  const onPopState = event => {
+    const marker = event.state?.[historyKey];
+    if (marker?.id === modalId) {
+      if (closed) { closed = false; document.body.appendChild(modal); modal.classList.add("open"); bringOverlayToFront(modal); }
+      renderState(marker.index);
+    } else closeModal();
+  };
+  window.addEventListener("popstate", onPopState);
+  writeHistory(0);
 }
+
 function galleryImageType(item) {
   const raw = String(item?.image_type || item?.type || item?.category || item?.source_type || "unknown").toLowerCase().replace(/[\s-]+/g, "_");
   if (["still_frame", "behind_the_scenes", "event", "publicity", "poster", "product", "production_art", "unknown"].includes(raw)) return raw;
@@ -164,6 +349,7 @@ async function ensureGallerySourceLoaded(host, source, category, groups, movie, 
 }
 
 async function renderGallerySourceView(gallery, source, groups, page = 1, movieId = "", category = "") {
+  gallery._galleryDedupeKey = gallery.closest(".imdb-person-images")?.dataset.personId || gallery.closest(".film-card")?.dataset.movieId || String(movieId || "");
   const sourceRows = Array.isArray(groups?.[source]) ? groups[source] : [];
   const categories = galleryCategories(sourceRows, source);
   const activeCategory = categories.includes(category || gallery.dataset.galleryCategory) ? (category || gallery.dataset.galleryCategory) : (categories[0] || "unknown");
@@ -196,21 +382,7 @@ async function renderGallerySourceView(gallery, source, groups, page = 1, movieI
   const crawloraMore = false;
   const providerMore = false;
   if (rows.length > endIndex || crawloraMore || providerMore) gallery.insertAdjacentHTML("beforeend", `<button type="button" class="gallery-more" data-gallery-more="1" data-gallery-page="${Number(page) + 1}" data-gallery-source="${esc(source)}" data-gallery-category="${esc(activeCategory)}" data-gallery-fetch-more="${crawloraMore || providerMore ? "1" : "0"}">Diğer görselleri gör</button>`);
-  const loadThumbnail = async image => {
-    if (!image?.dataset.thumbUrl || image.dataset.thumbLoading === "1") return;
-    image.dataset.thumbLoading = "1";
-    try {
-      const response = await fetch(image.dataset.thumbUrl, { credentials: "include", cache: "no-store" });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const contentType = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-      const declaredLength = Number(response.headers.get("content-length") || 0);
-      if (contentType !== "image/webp" || response.headers.get("x-image-verified") !== "1" || declaredLength > 30720) throw new Error("30 KB WebP doğrulaması başarısız.");
-      const blob = await response.blob();
-      if (blob.size > 30720 || (blob.type && !blob.type.toLowerCase().includes("image/webp"))) throw new Error("Görsel 30 KB WebP sınırını aşıyor.");
-      const dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || "")); reader.onerror = () => reject(new Error("WebP okunamadı.")); reader.readAsDataURL(blob); });
-      image.src = dataUrl; image.dataset.fullSrc = dataUrl; image.dataset.verifiedBytes = String(blob.size);
-    } catch (error) { image.closest(".gallery-item")?.remove(); console.warn("[gallery-thumbnail-rejected]", error); }
-  };
+  const loadThumbnail = image => loadGalleryThumbnail(image, gallery._galleryDedupeKey || gallery.closest(".gallery-host")?.dataset.personId || gallery.closest(".film-card")?.dataset.movieId || movieId);
   if (newlyAdded.length && typeof IntersectionObserver !== "undefined") {
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) if (entry.isIntersecting) { observer.unobserve(entry.target); loadThumbnail(entry.target); }
@@ -1295,7 +1467,7 @@ async function appendPersonImageGallery(content, personId, modal, requestSequenc
   const section = document.createElement("section"); section.className = "imdb-person-images gallery-host";
   section.innerHTML = `<h4>Kişi görselleri</h4><button type="button" class="person-gallery-load">Görseller</button>`;
   content.appendChild(section);
-  section.querySelector(".person-gallery-load")?.addEventListener("click", () => openGalleryBrowser({ imdbId: personId, tmdbId: tmdbPersonId, title: "Kişi" }, "Kişi görselleri", true));
+  section.querySelector(".person-gallery-load")?.addEventListener("click", () => openGalleryBrowser({ imdbId: personId, tmdbId: tmdbPersonId, title: "Kişi" }, "Kişi görselleri", true, modal.querySelector(".imdb-person-card")));
 }
 async function openImdbPersonCard(personId, personName, role = "", forceRefresh = false, tmdbPersonId = "", navContext = null) {
   const requestSequence = ++imdbPersonRequestSequence;
@@ -1851,7 +2023,7 @@ function bindFilmCardEvents(container) {
       return;
     }
     const poster = e.target.closest("img.film-poster"); if (poster) { if (poster.dataset.disfilmBlobUrl) lightboxApi.open([{ src: poster.src, alt: poster.alt || "" }]); return; }
-    const galleryImg = e.target.closest(".gallery-host img[data-thumb-url], .film-gallery img, .imdb-image-grid img"); if (galleryImg) { const galleryGroup = galleryImg.closest(".people-gallery") || galleryImg.closest(".film-image-gallery") || galleryImg.closest(".film-gallery") || galleryImg.closest(".imdb-image-grid"); const galleryImages = [...galleryGroup.querySelectorAll("img")]; const galleryItems = galleryImages.map(image => ({ src: image.dataset.verifiedBytes ? image.src : (image.dataset.thumbUrl || image.src), alt: image.alt || "", personName: image.dataset.personName || "", role: image.dataset.personRole || "", gender: image.dataset.personGender || null, caption: image.dataset.caption || "" })); const currentIndex = galleryImages.indexOf(galleryImg); lightboxApi.open(galleryItems, currentIndex); return; }
+    const galleryImg = e.target.closest(".gallery-host img[data-thumb-url], .film-gallery img, .imdb-image-grid img"); if (galleryImg) { const galleryGroup = galleryImg.closest(".people-gallery") || galleryImg.closest(".film-image-gallery") || galleryImg.closest(".film-gallery") || galleryImg.closest(".imdb-image-grid"); const galleryImages = [...galleryGroup.querySelectorAll("img")]; const galleryItems = galleryImages.map(image => ({ src: image.dataset.fullSrc || image.dataset.thumbUrl || image.src, alt: image.alt || "", personName: image.dataset.personName || "", role: image.dataset.personRole || "", gender: image.dataset.personGender || null, caption: image.dataset.caption || "" })); const currentIndex = galleryImages.indexOf(galleryImg); lightboxApi.open(galleryItems, currentIndex); return; }
     const btn = e.target.closest("button"); if (!btn) return;
     if (btn.matches(".gallery-category-tabs [data-gallery-category]")) {
       const host = btn.closest(".gallery-host"); const card = btn.closest(".film-card"); const movie = card ? (ARTICLE_MOVIE.get(card) || {}) : {};
@@ -2104,7 +2276,7 @@ function bindFilmCardEvents(container) {
     }
     if (btn.dataset.imagesId) {
       const card = btn.closest(".film-card"); const movie = ARTICLE_MOVIE.get(card) || {};
-      openGalleryBrowser({ tmdbId: btn.dataset.imagesId || movie.id || "", imdbId: btn.dataset.imagesImdb || movie.imdb_id || movie.imdbID || "", kinopoiskId: btn.dataset.imagesKp || movie.kinopoisk_info?.kinopoiskId || "", title: btn.dataset.imagesOriginal || btn.dataset.imagesTitle || movie.original_title || movie.title || "" }, btn.dataset.imagesTitle || movie.original_title || movie.title || "Görseller", false);
+      openGalleryBrowser({ tmdbId: btn.dataset.imagesId || movie.id || "", imdbId: btn.dataset.imagesImdb || movie.imdb_id || movie.imdbID || "", kinopoiskId: btn.dataset.imagesKp || movie.kinopoisk_info?.kinopoiskId || "", title: btn.dataset.imagesOriginal || btn.dataset.imagesTitle || movie.original_title || movie.title || "" }, btn.dataset.imagesTitle || movie.original_title || movie.title || "Görseller", false, card);
       return;
     }
   });
