@@ -2,7 +2,7 @@
 
 Bu belge, Disfilm frontend ve backend depolarında aynı içerikle tutulması gereken güncel ve ortak kaynak zincirini kaydeder. Her yeni kaynak sürümü veya yama hazırlandığında bu belge **zorunlu olarak güncellenmeli**; frontend ve backend depolarının ana dizinlerindeki kopyalar birebir aynı tutulmalıdır.
 
-## On bir aşamalı kaynak zinciri
+## On iki aşamalı kaynak zinciri
 
 Aşamalar aşağıdaki sırayla uygulanır. Her aşama, kendisinden önceki aşamanın birleşik çıktısını temel alır. Beşinci aşama frontend ve backend dosyalarını tek ZIP içinde taşıyan birleşik teslimattır. Altıncı aşama yalnızca Android TWA başlatma akışını düzeltir.
 
@@ -226,6 +226,7 @@ Onuncu aşamada değiştirilen `frontend/app-render.js`, `backend/config.js`, `b
 ## On birinci aşama: Aile Rehberi kaynak önbelleği, gösterim ve değerlendirme düzeltmeleri
 
 11. `df29-guide-fix-patch.zip` — onuncu aşama `df29-guide-patch.zip` ve önceki dokuz aşamanın birleşik çıktısı üzerine uygulanır.
+12. `df29-guide-fix-2-patch.zip` — on birinci aşama `df29-guide-fix-patch.zip` ve önceki on aşamanın birleşik çıktısı üzerine uygulanır. Kalıcı Aile Rehberi kaynak sonucu kaydı ve `sex_details` özel içerik filtresi regresyon kontrolü eklenir.
 
 ### On birinci aşamanın tek ZIP içindeki yapısı
 
@@ -265,3 +266,43 @@ Yalnızca yukarıda belirtilen dokuz uygulama/test dosyası ile iki eş kaynak z
 ### Test ve doğrulama durumu
 
 `node --check` ile değiştirilen frontend/backend JavaScript ve test dosyalarının sözdizimi kontrolü yapılır. `node --test tests/df29-guide-patch.test.mjs tests/package8-ui.test.mjs tests/dec17-package6-requested-fixes.test.mjs` odaklı uyumluluk grubu **25/25 başarılıdır**. Daha geniş beş dosyalı seçilmiş grupta **39/43 başarılıdır**; kalan dört başarısızlık bu yamanın değiştirmediği önceki galeri/puanlama beklentileridir: DF23 başlık/logo ölçüsü, DF23 küçük görsel/lightbox kaynağı, DF24 galeri yenileme hata metni ve Rotten Tomatoes fallback eşikleri. Bu dört testin ilgili uygulama alanlarına bu yamada dokunulmamıştır. Gerçek IMDb/Crawlora, MDBList ve DoesTheDogDie servislerine canlı istek, mobil tarayıcı görünümü veya üretim dağıtımı uçtan uca test edilmemiştir.
+
+
+## On ikinci aşama: Aile Rehberi kaynak sonuçlarının kalıcı saklanması ve özel içerik filtresi testinin düzeltilmesi
+
+12. `df29-guide-fix-2-patch.zip` — on birinci aşama `df29-guide-fix-patch.zip` ve önceki on aşamanın birleşik çıktısı üzerine uygulanır. Yalnızca aşağıdaki dosyaları değiştirir.
+
+### On ikinci aşamanın tek ZIP içindeki yapısı
+
+```text
+df29-guide-fix-2-patch.zip
+├── frontend/
+│   ├── app-render.js
+│   └── kaynakzinciri.md
+└── backend/
+    ├── research.js
+    ├── index.js
+    ├── users.js
+    ├── tests/
+    │   ├── regression-reviewed.test.mjs
+    │   └── df29-guide-fix-2.test.mjs
+    └── kaynakzinciri.md
+```
+
+### Teknik değişiklikler ve kontrol listesi
+
+- `frontend/app-render.js`: Aile Rehberi kaynak düğmesi, yeni istek oluşturmadan önce film nesnesindeki `_family_guide_sources` kalıcı kaynak durumunu ve ilgili kaynak verisini kontrol eder. Daha önce başarıyla alınmış AI, MDBList, IMDb veya DoesTheDogDie sonucu film kartından okunarak doğrudan gösterilir. Kaynak sonucu bulunmayan ancak başarıyla kontrol edilmiş kayıtlar için boş sonuç mesajı gösterilir; `error` durumundaki kayıtlar tekrar denenebilir.
+- `frontend/app-render.js`: AI (`family_content`), MDBList (`parents_guide`) ve DoesTheDogDie (`doesthedogdie_info`) istekleri kaynak kimliğini `fieldOptions.familyGuideSource` üzerinden backend'e iletir. IMDb Parents Guide ilk kaynak çağrısında `refresh=1` ile alınır; yanıt film kartındaki kalıcı profil kaydına yazılır. Başarılı sonuçlar aynı sayfa içindeki Map önbelleğinde de tutulur; bu Map artık kalıcı kayıt yerine yalnızca eşzamanlı istek paylaşımı ve geçici görünüm önbelleği görevi görür.
+- `backend/research.js`: Aile Rehberi kaynak çağrısı başarılı olduğunda kaynak adı, `complete` durumu ve Unix `fetched_at` değeri `movie_profiles.data_json` içindeki `_family_guide_sources` alanına kaydedilir. AI, MDBList veya DoesTheDogDie başarılı fakat boş yanıt döndürürse de kontrol edilmiş kaynak durumu ve ilgili boş alan işaretçisi saklanır; böylece sayfa yenilemesi aynı kaynağı tekrar çağırmaz. Kaynak hatasında durum `error` olur ve yeniden denemeye izin verilir. Film kartı yönetiminden yapılan `forceAll` yenilemesi bu üç kaynağın durumunu yeni denemenin sonucuna göre günceller.
+- `backend/index.js`: IMDb `parents-guide` yanıtı `imdb_parents_guide` alanıyla birlikte `_family_guide_sources.imdb` kaydına yazılır.
+- `backend/users.js`: Film Kartı Yönetimi yenilemesi, mevcut AI/MDBList/DoesTheDogDie `forceAll` akışına ek olarak IMDb Parents Guide kaynağını da `forceRefresh: true` ile yeniden çağırır ve yanıtı aynı film profiline kaydeder. Bu ek IMDb çağrısı yalnızca `/user/refresh-card` yönetim eyleminin açık `refreshFamilyGuideSources` bayrağıyla yapılır; CSV kart oluşturma görevleri bu ek çağrıyı tetiklemez. IMDb yenilemesi başarısız olursa marker `error` olarak kaydedilir; önceki kayıt silinmez ve sonraki kaynak düğmesi yeniden deneyebilir.
+- `backend/tests/regression-reviewed.test.mjs`: Eski `familyLevelLabels`, `tr("İçerik")`, `tr("Yaklaşım")` ve `tr("Seviye/Düzey")` metin beklentileri kaldırılır. Test artık Cinsel sahneler ve çıplaklık (`sex_nudity`) filtresinin altındaki `data-name="sex_details"` ve `Düzey (özel içerik)` çoklu seçim alanını, ayrıca arama özeti aktarımını doğrular. Ülke adlarının yerelleştirilmesi ve `imdb-awards-details` kontrolleri korunur.
+- `backend/tests/df29-guide-fix-2.test.mjs`: Kaynak sonuçlarının film profilinden okunmasını, kalıcı kaynak marker'larının yazılmasını ve yönetim yenilemesinin IMDb Parents Guide'ı zorunlu yenilemesini denetleyen odaklı regresyon testleri eklenir.
+
+### Korunan kapsam
+
+Bu aşamada yalnızca yukarıda listelenen üç uygulama dosyası, iki test dosyası ve iki eş kaynak zinciri belgesi değiştirilir. Diğer Aile Rehberi görünümü, kaynak sınıflandırma prompt'ları, filtrelerin anlamı, kimlik doğrulama, kullanıcı/yönetici izinleri, kaynak anahtar havuzları, görev kuyruğu, cron, görsel galerisi, Android/TWA, veritabanı şeması ve migration dosyaları değiştirilmez. Yeni tablo veya migration eklenmez; mevcut `movie_profiles.data_json` kalıcı saklama alanı kullanılır.
+
+### Test ve doğrulama durumu
+
+Değiştirilen frontend/backend JavaScript ve test dosyalarının `node --check` sözdizimi kontrolleri başarılıdır. Aile Rehberi ve regresyon odaklı test grubu (yeni `df29-guide-fix-2.test.mjs`, `regression-reviewed.test.mjs` ve önceki Aile Rehberi uyumluluk testleri) **85/85 başarılıdır**. Daha geniş seçilmiş grupta `df23-ui.test.mjs` içindeki iki eski ve bu aşamada değiştirilmeyen beklenti başarısızdır: header logo genişliği (`--df-header-logo-width: 288px`) ve görsel önizleme/lightbox'ın sıkıştırılmış küçük resim servisini kullanması. Bu iki testin ilgili CSS/görsel kodlarına bu aşamada dokunulmamıştır. Tüm backend test paketi (`node --test tests/*.test.mjs`) 200 saniyelik çalışma sınırına ulaşarak 379. testten sonra tamamlanmadan durmuştur; bu nedenle tüm backend testleri başarılı kabul edilmez. Bu sırada değiştirilmeyen eski galeri, puanlama, başlık/logo ve yetişkin içerik görünümü beklentilerinde başarısızlıklar da görülmüştür. Üretim veritabanına yazma, canlı kaynak sağlayıcı çağrıları ve gerçek tarayıcı/Android cihaz testi bu paket hazırlanırken gerçekleştirilmemiştir.

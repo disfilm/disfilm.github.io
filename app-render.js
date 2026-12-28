@@ -38,6 +38,20 @@ function clearFamilyGuideSourceCache(movie) {
   for (const key of familyGuideSourceCache.keys()) if (key.startsWith(prefix)) familyGuideSourceCache.delete(key);
 }
 window.__clearDisfilmFamilyGuideSourceCache = clearFamilyGuideSourceCache;
+function getStoredFamilyGuideSourceHtml(source, movie) {
+  const marker = movie?._family_guide_sources?.[source];
+  const hasLegacyData = source === "ai" ? movie?.family_content != null
+    : source === "mdblist" ? (movie?.mdblist?.parents_guide != null || movie?.parents_guide != null)
+    : source === "imdb" ? movie?.imdb_parents_guide != null
+    : source === "doesthedogdie" ? movie?.doesthedogdie_info != null
+    : false;
+  if (marker?.status !== "complete" && (marker || !hasLegacyData)) return null;
+  if (source === "ai") return formatFamilyContent(movie?.family_content, movie?.adult) || `<p>Yapay zeka değerlendirmesi bu film için görüntülenebilir içerik döndürmedi.</p>`;
+  if (source === "mdblist") return formatMDBListFamilyGuide(movie?.mdblist?.parents_guide || movie?.parents_guide || null) || `<p>MDBList bu film için görüntülenebilir ebeveyn rehberi verisi döndürmedi.</p>`;
+  if (source === "imdb") return formatIMDbFamilyGuide(movie?.imdb_parents_guide?.data || movie?.imdb_parents_guide || {}) || `<p>IMDb bu film için görüntülenebilir ebeveyn rehberi verisi döndürmedi.</p>`;
+  if (source === "doesthedogdie") return formatDoesTheDogDie(movie?.doesthedogdie_info) || `<p>DoesTheDogDie bu film için görüntülenebilir konu bildirimi döndürmedi.</p>`;
+  return null;
+}
 let imdbGuideTranslationCounter = 0;
 const galleryBrowserPageCache = new Map();
 const galleryThumbnailDataCache = new Map();
@@ -2180,6 +2194,7 @@ function bindFilmCardEvents(container) {
       const modal = openFamilyGuideSourceModal(title, `<p class="family-source-loading">${esc(title)} kaynağı çağrılıyor…</p>`, card, movie, source);
       const cacheKey = `${familyGuideMovieKey(movie)}::${source}`;
       const cached = familyGuideSourceCache.get(cacheKey);
+      const storedHtml = getStoredFamilyGuideSourceHtml(source, movie);
       familyGuideSourceBtn.disabled = true;
       (async () => {
         try {
@@ -2187,32 +2202,38 @@ function bindFilmCardEvents(container) {
             updateFamilyGuideSourceModal(title, cached.html, card, movie, source);
             return;
           }
+          if (storedHtml != null) {
+            familyGuideSourceCache.set(cacheKey, { html: storedHtml });
+            updateFamilyGuideSourceModal(title, storedHtml, card, movie, source);
+            return;
+          }
           let pending = cached?.promise;
           if (!pending) {
             pending = (async () => {
               if (source === "ai") {
-                const updated = await fetchMovieDetails(movie, false, undefined, searchState.aiInstruction || "", ["family_content"]);
+                const updated = await fetchMovieDetails(movie, false, undefined, searchState.aiInstruction || "", ["family_content"], { familyGuideSource: "ai" });
                 if (updated) Object.assign(movie, updated);
                 return formatFamilyContent(movie.family_content, movie.adult);
               }
               if (source === "mdblist") {
-                const updated = await fetchMovieDetails(movie, false, undefined, "", ["parents_guide"]);
+                const updated = await fetchMovieDetails(movie, false, undefined, "", ["parents_guide"], { familyGuideSource: "mdblist" });
                 if (updated) Object.assign(movie, updated);
                 return formatMDBListFamilyGuide(movie.mdblist?.parents_guide || movie.parents_guide || null);
               }
               if (source === "imdb") {
                 const imdbId = String(movie.imdbID || movie.imdb_id || "");
                 if (!/^tt\d{5,12}$/i.test(imdbId)) throw new Error("Geçerli IMDb kimliği bulunamadı.");
-                const params = new URLSearchParams({ id: imdbId, section: "parents-guide", movie_id: String(movie.id || ""), title: movie.original_title || movie.title || "", year: String(movie.release_date || "").slice(0,4) });
+                const params = new URLSearchParams({ id: imdbId, section: "parents-guide", movie_id: String(movie.id || ""), title: movie.original_title || movie.title || "", year: String(movie.release_date || "").slice(0,4), refresh: "1" });
                 const response = await fetch(`${API_BASE}/imdb/title?${params}`, { credentials: "include" });
                 const payload = await response.json();
                 if (!response.ok || !payload.ok) throw new Error(payload.error || `IMDb Parents Guide HTTP ${response.status}`);
                 const data = payload.data;
-                movie.imdb_parents_guide = { data, mapped: data?.mapped || {}, fetched_at: Date.now(), source: "crawlora-imdb" };
+                movie.imdb_parents_guide = { data, mapped: data?.mapped || {}, fetched_at: payload.fetched_at || Date.now(), source: "crawlora-imdb" };
+                movie._family_guide_sources = { ...(movie._family_guide_sources || {}), imdb: { status: "complete", fetched_at: payload.fetched_at || Math.floor(Date.now() / 1000) } };
                 return formatIMDbFamilyGuide(data);
               }
               if (source === "doesthedogdie") {
-                const updated = await fetchMovieDetails(movie, false, undefined, "", ["doesthedogdie_info"]);
+                const updated = await fetchMovieDetails(movie, false, undefined, "", ["doesthedogdie_info"], { familyGuideSource: "doesthedogdie" });
                 if (updated) Object.assign(movie, updated);
                 return formatDoesTheDogDie(movie.doesthedogdie_info) || `<p>DoesTheDogDie bu film için görüntülenebilir konu bildirimi döndürmedi.</p>`;
               }
@@ -2223,6 +2244,7 @@ function bindFilmCardEvents(container) {
           const html = await pending;
           familyGuideSourceCache.set(cacheKey, { html });
           if (card) ARTICLE_MOVIE.set(card, movie);
+          if (window.DisfilmMovieStore?.update) window.DisfilmMovieStore.update(movie, { render: false });
           updateFamilyGuideSourceModal(title, html, card, movie, source);
         } catch (error) {
           familyGuideSourceCache.delete(cacheKey);
