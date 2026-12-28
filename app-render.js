@@ -1670,6 +1670,40 @@ async function appendPersonImageGallery(content, personId, modal, requestSequenc
   content.appendChild(section);
   section.querySelector(".person-gallery-load")?.addEventListener("click", () => openGalleryBrowser({ imdbId: personId, tmdbId: tmdbPersonId, title: "Kişi" }, "Kişi görselleri", true, modal.querySelector(".imdb-person-card")));
 }
+function renderPersonPosterItems(items, includeProfession = false) {
+  return (Array.isArray(items) ? items : []).map(item => {
+    const title = item.title || item.name || "Başlıksız";
+    const year = String(item.year || item.release_date || item.first_air_date || "").slice(0, 4);
+    const rawId = String(item.id || item.imdb_id || "");
+    const imdbId = String(item.imdb_id || (/^tt\d{5,12}$/i.test(rawId) ? rawId : ""));
+    const tmdbId = String(item.tmdb_id || (rawId && /^\d+$/.test(rawId) ? rawId : ""));
+    const profession = item.section || item.job || item.character || "Filmografi";
+    return `<button type="button" class="person-poster-card related-film-link" data-related-title="${esc(title)}" data-related-year="${esc(year)}" data-related-tmdb="${esc(tmdbId)}" data-related-imdb="${esc(imdbId)}" data-person-poster="1" data-person-poster-path="${esc(item.poster_path || item.poster || item.image_url || "")}"><span class="person-poster-image"><span class="related-source-poster-placeholder">Poster yükleniyor…</span></span><span class="person-poster-title">${esc(title)}${year ? ` (${esc(year)})` : ""}</span>${includeProfession ? `<small>${esc(profession)}</small>` : ""}</button>`;
+  }).join("");
+}
+function hydratePersonPosterGrid(container) {
+  if (!container) return;
+  const buttons = [...container.querySelectorAll("[data-person-poster]")];
+  const load = async button => {
+    if (button.dataset.posterLoaded === "1") return;
+    button.dataset.posterLoaded = "1";
+    const item = { title: button.dataset.relatedTitle || "", year: button.dataset.relatedYear || "", tmdb_id: button.dataset.relatedTmdb || "", imdb_id: button.dataset.relatedImdb || "", poster_path: button.dataset.personPosterPath || "" };
+    try {
+      const movie = item.poster_path ? { poster_path: item.poster_path, id: item.tmdb_id, imdb_id: item.imdb_id } : await resolveRelatedPosterItem(item);
+      const src = relatedPosterUrl(movie);
+      const target = button.querySelector(".person-poster-image");
+      if (target && button.isConnected) {
+        if (src) { const image = document.createElement("img"); image.alt = item.title; image.loading = "lazy"; image.src = imageThumbnailUrl(src, movie.id || movie.tmdb_id || item.title, "person-filmography-poster", 1); target.replaceChildren(image); }
+        else target.innerHTML = `<span class="related-source-poster-placeholder">Poster bulunamadı</span>`;
+      }
+    } catch { const target = button.querySelector(".person-poster-image"); if (target) target.innerHTML = `<span class="related-source-poster-placeholder">Poster bulunamadı</span>`; }
+  };
+  if (typeof IntersectionObserver !== "undefined") {
+    const observer = new IntersectionObserver(entries => { for (const entry of entries) if (entry.isIntersecting) { observer.unobserve(entry.target); load(entry.target); } }, { root: container.closest(".imdb-person-card") || null, rootMargin: "240px", threshold: 0.01 });
+    buttons.forEach(button => observer.observe(button));
+  } else buttons.slice(0, 9).forEach(load);
+}
+
 async function openImdbPersonCard(personId, personName, role = "", forceRefresh = false, tmdbPersonId = "", navContext = null) {
   const requestSequence = ++imdbPersonRequestSequence;
   const old = document.querySelector(".imdb-person-modal"); if (old) old.remove();
@@ -1717,7 +1751,8 @@ async function openImdbPersonCard(personId, personName, role = "", forceRefresh 
     const profileRows = [["Meslek", professionText], ["Doğum tarihi", data.birth_date || data.date_of_birth || data.birthDate], ["Ölüm tarihi", data.death_date || data.date_of_death || data.deathDate], ["Doğum yeri", data.birth_place || data.place_of_birth || data.birthPlace], ["Ödüller", data.awards]];
     const profileHtml = profileRows.filter(([,value]) => value != null && value !== "" && !(Array.isArray(value) && !value.length)).map(([label,value]) => `<div class="imdb-person-field"><strong>${esc(label)}</strong><span>${esc(Array.isArray(value) ? value.join(" · ") : typeof value === "object" ? JSON.stringify(value) : value)}</span></div>`).join("");
     const imageSrc = image ? imageThumbnailUrl(image, personId, "person-card", 1) : "";
-    content.innerHTML = `<div class="imdb-person-heading">${imageSrc ? `<div class="imdb-person-photo-wrap"><small class="imdb-person-id">IMDb ${esc(personId)}</small><img src="${esc(imageSrc)}" data-original-src="${esc(image)}" alt="${esc(data.name || personName)}" loading="eager" referrerpolicy="no-referrer">` : `<div class="imdb-person-no-photo" aria-label="Fotoğraf bulunamadı"><small class="imdb-person-id">IMDb ${esc(personId)}</small>♙</div>`}<div><h3>${esc(data.name || personName)}</h3><small>${esc(professionText || localizeProfession(role) || "")}</small></div></div><div class="imdb-person-source">Kaynak: IMDb / Crawlora${tmdbPersonData ? " / TMDB" : ""}</div>${profileHtml ? `<section class="imdb-person-profile"><h4>Kişi bilgileri</h4>${profileHtml}</section>` : ""}${biography ? `<section class="imdb-person-biography"><h4>Biyografi <button type="button" class="imdb-text-translate" data-imdb-text-translate="1" data-translate-source="${esc(biography)}" data-translate-target="imdb-person-bio-${esc(personId)}">Çevir</button></h4><p id="imdb-person-bio-${esc(personId)}">${esc(biography)}</p></section>` : ""}${knownFor.length ? `<h4>Bilinen işleri</h4><div class="related-film-list">${knownFor.map(item => `<button type="button" class="related-film-link" data-related-title="${esc(item.title || item.name || "")}" data-related-year="${esc(item.year || "")}" data-related-imdb="${esc(item.id || item.imdb_id || "")}">${esc(item.title || item.name || "Film")}${item.year ? ` (${esc(item.year)})` : ""}</button>`).join("")}</div>` : ""}<h4>Filmografi</h4><div class="imdb-person-filmography">${filmItems.slice(0,100).map(item => `<button type="button" class="related-film-link" data-related-title="${esc(item.title || item.name || "")}" data-related-year="${esc(item.year || "")}" data-related-imdb="${esc(item.id || item.imdb_id || "")}"><span>${esc(item.title || item.name || "Başlıksız")}${item.year ? ` (${esc(item.year)})` : ""}</span><small>${esc(localizeProfession(item.section || item.job || "Filmografi"))}</small></button>`).join("") || "<p>IMDb filmografi kaydı bulunamadı.</p>"}</div>`;
+    content.innerHTML = `<div class="imdb-person-heading">${imageSrc ? `<div class="imdb-person-photo-wrap"><small class="imdb-person-id">IMDb ${esc(personId)}</small><img src="${esc(imageSrc)}" data-original-src="${esc(image)}" alt="${esc(data.name || personName)}" loading="eager" referrerpolicy="no-referrer">` : `<div class="imdb-person-no-photo" aria-label="Fotoğraf bulunamadı"><small class="imdb-person-id">IMDb ${esc(personId)}</small>♙</div>`}<div><h3>${esc(data.name || personName)}</h3><small>${esc(professionText || localizeProfession(role) || "")}</small></div></div><div class="imdb-person-source">Kaynak: IMDb / Crawlora${tmdbPersonData ? " / TMDB" : ""}</div>${profileHtml ? `<section class="imdb-person-profile"><h4>Kişi bilgileri</h4>${profileHtml}</section>` : ""}${biography ? `<section class="imdb-person-biography"><h4>Biyografi <button type="button" class="imdb-text-translate" data-imdb-text-translate="1" data-translate-source="${esc(biography)}" data-translate-target="imdb-person-bio-${esc(personId)}">Çevir</button></h4><p id="imdb-person-bio-${esc(personId)}">${esc(biography)}</p></section>` : ""}${knownFor.length ? `<h4>Bilinen işler</h4><div class="related-film-list person-poster-grid">${renderPersonPosterItems(knownFor)}</div>` : ""}<h4>Filmografi</h4><div class="imdb-person-filmography person-poster-grid">${renderPersonPosterItems(filmItems.slice(0,100).map(item => ({ ...item, section: localizeProfession(item.section || item.job || item.character || "Filmografi") })), true) || "<p>IMDb filmografi kaydı bulunamadı.</p>"}</div>`;
+    hydratePersonPosterGrid(content);
     const profileImage = content.querySelector(".imdb-person-photo-wrap img");
     profileImage?.addEventListener("error", async () => {
       if (requestSequence !== imdbPersonRequestSequence || !modal.isConnected) return;
@@ -1782,7 +1817,8 @@ async function openTmdbPersonCard(personId, personName, role = "", navContext = 
     if (!/^https:\/\//i.test(image)) image = "";
     const imageSrc = image ? imageThumbnailUrl(image, personId, "person-card", 1) : "";
     const content = modal.querySelector(".imdb-person-content");
-    content.innerHTML = `<div class="imdb-person-heading">${imageSrc ? `<img src="${esc(imageSrc)}" data-original-src="${esc(image)}" alt="${esc(data.name || imdbData.name || personName)}" loading="eager" referrerpolicy="no-referrer">` : `<div class="imdb-person-no-photo">♙</div>`}<div><h3>${esc(data.name || imdbData.name || personName)}</h3><small>${esc(professionText || localizeProfession(role) || "")}</small></div></div><div class="imdb-person-source">Kaynak: TMDB${data.external_ids?.imdb_id || imdbPersonId ? ` · IMDb ${esc(data.external_ids?.imdb_id || imdbPersonId)}` : ""}</div>${profileHtml ? `<section class="imdb-person-profile"><h4>Kişi bilgileri</h4>${profileHtml}</section>` : ""}${biography ? `<section class="imdb-person-biography"><h4>Biyografi <button type="button" class="imdb-text-translate" data-imdb-text-translate="1" data-translate-source="${esc(biography)}" data-translate-target="imdb-person-bio-${esc(personId)}">Çevir</button></h4><p id="imdb-person-bio-${esc(personId)}">${esc(biography)}</p></section>` : ""}${known.length ? `<h4>Bilinen işleri</h4><div class="related-film-list">${known.map(item => `<button type="button" class="related-film-link" data-related-title="${esc(item.title || item.name || "")}" data-related-year="${esc(String(item.release_date || item.first_air_date || item.year || "").slice(0,4))}" data-related-tmdb="${esc(item.id || "")}" data-related-imdb="${esc(item.imdb_id || (/^tt\d+/i.test(String(item.id || "")) ? item.id : ""))}">${esc(item.title || item.name || "Film")}${(item.release_date || item.first_air_date || item.year) ? ` (${esc(String(item.release_date || item.first_air_date || item.year).slice(0,4))})` : ""}</button>`).join("")}</div>` : ""}<h4>Filmografi</h4><div class="imdb-person-filmography">${filmItems.slice(0,100).map(item => `<button type="button" class="related-film-link" data-related-title="${esc(item.title || item.name || "")}" data-related-year="${esc(String(item.release_date || item.first_air_date || item.year || "").slice(0,4))}" data-related-tmdb="${esc(item.id || "")}" data-related-imdb="${esc(item.imdb_id || "")}"><span>${esc(item.title || item.name || "Başlıksız")}${item.year ? ` (${esc(item.year)})` : ""}</span><small>${esc(localizeProfession(item.section || item.job || item.character || "Filmografi"))}</small></button>`).join("") || "<p>Filmografi kaydı bulunamadı.</p>"}</div>`;
+    content.innerHTML = `<div class="imdb-person-heading">${imageSrc ? `<img src="${esc(imageSrc)}" data-original-src="${esc(image)}" alt="${esc(data.name || imdbData.name || personName)}" loading="eager" referrerpolicy="no-referrer">` : `<div class="imdb-person-no-photo">♙</div>`}<div><h3>${esc(data.name || imdbData.name || personName)}</h3><small>${esc(professionText || localizeProfession(role) || "")}</small></div></div><div class="imdb-person-source">Kaynak: TMDB${data.external_ids?.imdb_id || imdbPersonId ? ` · IMDb ${esc(data.external_ids?.imdb_id || imdbPersonId)}` : ""}</div>${profileHtml ? `<section class="imdb-person-profile"><h4>Kişi bilgileri</h4>${profileHtml}</section>` : ""}${biography ? `<section class="imdb-person-biography"><h4>Biyografi <button type="button" class="imdb-text-translate" data-imdb-text-translate="1" data-translate-source="${esc(biography)}" data-translate-target="imdb-person-bio-${esc(personId)}">Çevir</button></h4><p id="imdb-person-bio-${esc(personId)}">${esc(biography)}</p></section>` : ""}${known.length ? `<h4>Bilinen işler</h4><div class="related-film-list person-poster-grid">${renderPersonPosterItems(known)}</div>` : ""}<h4>Filmografi</h4><div class="imdb-person-filmography person-poster-grid">${renderPersonPosterItems(filmItems.slice(0,100).map(item => ({ ...item, section: localizeProfession(item.section || item.job || item.character || "Filmografi") })), true) || "<p>Filmografi kaydı bulunamadı.</p>"}</div>`;
+    hydratePersonPosterGrid(content);
     const imageElement = content.querySelector(".imdb-person-heading img");
     imageElement?.addEventListener("error", () => { imageElement.hidden = true; imageElement.parentElement.classList.add("image-missing"); });
     if (/^nm\d{5,12}$/i.test(String(imdbPersonId || "")) || /^\d+$/.test(String(personId || ""))) appendPersonImageGallery(content, imdbPersonId, modal, requestSequence, personId);
@@ -2949,21 +2985,57 @@ if (typeof document !== "undefined" && !window.__relatedSourceGalleryBound) {
     const modalId = `related-source-gallery-${++relatedGallerySessionCounter}`;
     window.__DISFILM_RELATED_GALLERY_SESSION_COUNTER = relatedGallerySessionCounter;
     const modal = document.createElement("div"); modal.id = modalId; modal.className = "lightbox related-source-gallery-modal";
-    modal.tabIndex = -1; modal.innerHTML = `<section class="source-info-modal related-source-gallery-panel"><header class="source-info-header"><button type="button" class="related-gallery-back" aria-label="Önceki" disabled>‹</button><strong>${esc(sourceButton.dataset.relatedSourceLabel || originalLabel.trim() || "İlişkili filmler")}</strong><button type="button" class="lightbox-close" aria-label="Kapat">✕</button></header><div class="related-source-gallery-body"><p class="related-source-loading">Kaynak verileri alınıyor…</p></div></section>`;
+    modal.tabIndex = -1; modal.innerHTML = `<section class="source-info-modal related-source-gallery-panel"><header class="source-info-header"><button type="button" class="related-gallery-back" aria-label="Önceki" disabled>‹</button><strong>${esc(sourceButton.dataset.relatedSourceLabel || originalLabel.trim() || "İlişkili filmler")}</strong><button type="button" class="lightbox-close" aria-label="Kapat">✕</button></header><div class="related-source-gallery-body"></div></section>`;
     document.body.appendChild(modal); modal.classList.add("open"); bringOverlayToFront(modal);
     const body = modal.querySelector(".related-source-gallery-body"); const back = modal.querySelector(".related-gallery-back");
     modal.addEventListener("click", event => { if (event.target === modal || event.target.closest(".lightbox-close")) modal.remove(); }, { once: false });
+    const fetchRelatedSource = async (category = "", more = false, excludeTitles = []) => {
+      const response = await fetch(`${API_BASE}/related-films/${encodeURIComponent(movieId)}`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source, category, more, excludeTitles, title: sourceButton.dataset.relatedMovieTitle || parentMovie.title || "", year: sourceButton.dataset.relatedMovieYear || parentMovie.year || "", imdbId: sourceButton.dataset.relatedImdbId || parentMovie.imdb_id || parentMovie.imdbID || "" }) });
+      const payload = await response.json();
+      if (!response.ok || !payload.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+      return payload;
+    };
+    const categories = [
+      ["series", "Serinin filmleri"], ["tv_series", "Diziyle ilişkili yapımlar"],
+      ["reboot", "Reboot (Yeniden Başlatma)"], ["film_franchise", "Film Franchise (Film Markası / Serisi)"],
+      ["remake", "Remake (Yeniden Çevrim)"], ["similar_script_version", "Aynı hikaye benzer senaryo filmleri"],
+      ["same_plot_diff_script", "Aynı hikaye farklı senaryo filmleri"], ["same_plot_diff_angle", "Aynı hikaye farklı yön filmleri"],
+      ["similar", "Benzer filmler"]
+    ];
+    let switchAiCategory = null;
+    if (source === "ai" && !sourceButton.dataset.relatedCategory) {
+      body.innerHTML = `<div class="related-ai-category-grid">${categories.map(([key, label]) => `<button type="button" class="related-ai-category" data-related-ai-category="${key}">${esc(label)}</button>`).join("")}</div>`;
+      body.addEventListener("click", async event => {
+        const categoryButton = event.target.closest("[data-related-ai-category]");
+        if (!categoryButton || categoryButton.disabled) return;
+        const category = categoryButton.dataset.relatedAiCategory;
+        const label = categories.find(item => item[0] === category)?.[1] || "Seçenek";
+        categoryButton.disabled = true; categoryButton.textContent = `${label} · Yükleniyor…`;
+        try {
+          if (switchAiCategory) await switchAiCategory(category, label);
+          else {
+            const payload = await fetchRelatedSource(category);
+            modal.querySelector(".source-info-header strong").textContent = label;
+            await startGallery(payload, category, label);
+          }
+        } catch (error) {
+          if (categoryButton.isConnected) { categoryButton.disabled = false; categoryButton.textContent = `${label} · Tekrar dene`; categoryButton.title = error.message || "Kaynak yüklenemedi"; }
+        }
+      });
+      modal.focus({ preventScroll: true });
+      return;
+    }
     let sourcePayload;
-    try {
-      const response = await fetch(`${API_BASE}/related-films/${encodeURIComponent(movieId)}`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source, title: sourceButton.dataset.relatedMovieTitle || parentMovie.title || "", year: sourceButton.dataset.relatedMovieYear || parentMovie.year || "", imdbId: sourceButton.dataset.relatedImdbId || parentMovie.imdb_id || parentMovie.imdbID || "" }) });
-      sourcePayload = await response.json();
-      if (!response.ok || !sourcePayload.ok) throw new Error(sourcePayload.error || `HTTP ${response.status}`);
-    } catch (error) { body.innerHTML = `<p class="related-source-empty">${esc(error.message || "Kaynak yüklenemedi.")} <button type="button" class="related-source-retry">Tekrar dene</button></p>`; modal.querySelector(".related-source-retry")?.addEventListener("click", () => { modal.remove(); sourceButton.click(); }, { once: true }); return; }
+    try { sourcePayload = await fetchRelatedSource(sourceButton.dataset.relatedCategory || ""); }
+    catch (error) { body.innerHTML = `<p class="related-source-empty">${esc(error.message || "Kaynak yüklenemedi.")} <button type="button" class="related-source-retry">Tekrar dene</button></p>`; modal.querySelector(".related-source-retry")?.addEventListener("click", () => { modal.remove(); sourceButton.click(); }, { once: true }); return; }
+    await startGallery(sourcePayload, sourceButton.dataset.relatedCategory || "");
+    async function startGallery(sourcePayload, category = "", categoryLabel = "") {
     const items = (Array.isArray(sourcePayload.items) ? sourcePayload.items : []).map(item => ({ ...item, year: String(item.year || "").slice(0,4), tmdb_id: item.tmdb_id || "", imdb_id: item.imdb_id || "" })).filter(item => item.title);
-    const states = [{ screen: "posters", items, title: originalLabel, source, movieId, hasMore: source === "ai" && sourcePayload.hasMore === true, scrollTop: 0 }]; let currentIndex = 0; let closed = false; let renderToken = 0; let historyMode = "push";
+    const states = [{ screen: "posters", items, title: categoryLabel || originalLabel, source, category, categoryLabel, movieId, hasMore: source === "ai" && sourcePayload.hasMore === true, scrollTop: 0 }]; let currentIndex = 0; let closed = false; let renderToken = 0; let historyMode = "push";
     const closeModal = () => { if (closed) return; closed = true; modal.remove(); };
     const renderPosterGrid = state => {
-      body.innerHTML = `${state.items.length ? `<div class="related-source-poster-grid">${state.items.map((item, index) => `<article class="related-source-poster-item"><button type="button" class="related-source-poster-button" data-related-poster-index="${index}" aria-label="${esc(item.title)} posterini aç">${item.poster_path ? `<img src="${esc(relatedPosterThumb(item))}" alt="${esc(item.title)}" loading="lazy">` : `<span class="related-source-poster-placeholder">Poster yükleniyor…</span>`}</button><button type="button" class="related-source-title" data-related-open-card-index="${index}">${esc(item.title)}${item.year ? ` (${esc(item.year)})` : ""}</button></article>`).join("")}</div>` : `<p class="related-source-empty">Bu kaynakta ilişkili film bulunamadı.</p>`}${state.hasMore ? `<button type="button" class="related-source-more" data-related-source-more="1">Daha fazla gör</button>` : ""}`;
+      const categoryPicker = state.source === "ai" ? `<div class="related-ai-category-grid">${categories.map(([key, label]) => `<button type="button" class="related-ai-category${state.category === key ? " is-active" : ""}" data-related-ai-category="${key}"${state.category === key ? ' aria-pressed="true"' : ' aria-pressed="false"'}>${esc(label)}</button>`).join("")}</div>` : "";
+      body.innerHTML = `${categoryPicker}${state.items.length ? `<div class="related-source-poster-grid">${state.items.map((item, index) => `<article class="related-source-poster-item"><button type="button" class="related-source-poster-button" data-related-poster-index="${index}" aria-label="${esc(item.title)} posterini aç">${item.poster_path ? `<img src="${esc(relatedPosterThumb(item))}" alt="${esc(item.title)}" loading="lazy">` : `<span class="related-source-poster-placeholder">Poster yükleniyor…</span>`}</button><button type="button" class="related-source-title" data-related-open-card-index="${index}">${esc(item.title)}${item.year ? ` (${esc(item.year)})` : ""}</button></article>`).join("")}</div>` : `<p class="related-source-empty">Bu kaynakta ilişkili film bulunamadı.</p>`}${state.hasMore ? `<button type="button" class="related-source-more" data-related-source-more="1">Daha fazla gör</button>` : ""}`;
       const posterButtons = [...body.querySelectorAll("[data-related-poster-index]")];
       const loadPoster = async button => {
         const index = Number(button.dataset.relatedPosterIndex); const item = state.items[index]; if (!item || button.dataset.loaded === "1") return;
@@ -2986,7 +3058,7 @@ if (typeof document !== "undefined" && !window.__relatedSourceGalleryBound) {
         let cursor = 0;
         const workers = Array.from({ length: Math.min(4, pending.length) }, async () => { while (cursor < pending.length) { const item = pending[cursor++]; try { item._movie = await resolveRelatedPosterItem(item); item.poster_path = item._movie?.poster_path || item._movie?.poster || ""; item.tmdb_id = item._movie?.id || item.tmdb_id || ""; item.imdb_id = item._movie?.imdb_id || item.imdb_id || ""; } catch {} } });
         await Promise.all(workers);
-        try { await fetch(`${API_BASE}/related-films/cache`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ movieId: state.movieId, source: state.source, items: state.items.map(item => ({ title: item.title, year: item.year, tmdb_id: item.tmdb_id, imdb_id: item.imdb_id, poster_path: item.poster_path })) }) }); } catch {}
+        try { await fetch(`${API_BASE}/related-films/cache`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ movieId: state.movieId, source: state.source, category: state.category || "", items: state.items.map(item => ({ title: item.title, year: item.year, tmdb_id: item.tmdb_id, imdb_id: item.imdb_id, poster_path: item.poster_path })) }) }); } catch {}
       })();
       requestAnimationFrame(() => { body.scrollTop = Number(state.scrollTop || 0); });
     };
@@ -3009,11 +3081,20 @@ if (typeof document !== "undefined" && !window.__relatedSourceGalleryBound) {
     const renderState = async index => {
       if (index < 0 || index >= states.length || closed) return;
       currentIndex = index; const state = states[index]; const token = ++renderToken;
-      back.disabled = index === 0; modal.querySelector(".source-info-header strong").textContent = state.screen === "posters" ? (sourceButton.dataset.relatedSourceLabel || sourceButton.textContent.trim()) : state.screen === "lightbox" ? "Poster önizlemesi" : `${state.items[state.itemIndex]?.title || "Film"} (${state.itemIndex + 1}/${state.items.length})`;
+      back.disabled = index === 0; modal.querySelector(".source-info-header strong").textContent = state.screen === "posters" ? (state.categoryLabel || sourceButton.dataset.relatedSourceLabel || sourceButton.textContent.trim()) : state.screen === "lightbox" ? "Poster önizlemesi" : `${state.items[state.itemIndex]?.title || "Film"} (${state.itemIndex + 1}/${state.items.length})`;
       if (state.screen === "posters") renderPosterGrid(state);
       else if (state.screen === "lightbox") await renderLightbox(state);
       else if (state.screen === "card") await renderCard(state);
       if (token !== renderToken || closed) return;
+    };
+    if (source === "ai") switchAiCategory = async (nextCategory, nextLabel) => {
+      const payload = await fetchRelatedSource(nextCategory);
+      const state = states[0];
+      state.items = (Array.isArray(payload.items) ? payload.items : []).map(item => ({ ...item, year: String(item.year || "").slice(0,4), tmdb_id: item.tmdb_id || "", imdb_id: item.imdb_id || "" })).filter(item => item.title);
+      state.category = nextCategory; state.categoryLabel = nextLabel; state.title = nextLabel;
+      state.hasMore = payload.hasMore === true; state.scrollTop = 0; delete state.itemIndex;
+      states.splice(1); currentIndex = 0; await renderState(0);
+      modal.querySelector(".source-info-header strong").textContent = nextLabel;
     };
     const writeHistory = index => {
       try { history.pushState({ ...(history.state || {}), __disfilmRelatedGallery: { id: modalId, index } }, "", location.href); }
@@ -3036,7 +3117,7 @@ if (typeof document !== "undefined" && !window.__relatedSourceGalleryBound) {
         if (!state || state.source !== "ai" || moreButton.disabled) return;
         moreButton.disabled = true; moreButton.textContent = "Yükleniyor…";
         try {
-          const response = await fetch(`${API_BASE}/related-films/${encodeURIComponent(state.movieId)}`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source: "ai", more: true, title: sourceButton.dataset.relatedMovieTitle || "", year: sourceButton.dataset.relatedMovieYear || "", imdbId: sourceButton.dataset.relatedImdbId || "", excludeTitles: state.items.map(item => item.title) }) });
+          const response = await fetch(`${API_BASE}/related-films/${encodeURIComponent(state.movieId)}`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source: "ai", category: state.category || "", more: true, title: sourceButton.dataset.relatedMovieTitle || "", year: sourceButton.dataset.relatedMovieYear || "", imdbId: sourceButton.dataset.relatedImdbId || "", excludeTitles: state.items.map(item => item.title) }) });
           const payload = await response.json(); if (!response.ok || !payload.ok) throw new Error(payload.error || `HTTP ${response.status}`);
           state.items = (Array.isArray(payload.items) ? payload.items : state.items).map(item => ({ ...item, year: String(item.year || "").slice(0,4) })); state.hasMore = payload.hasMore === true; renderPosterGrid(state);
         } catch (error) { moreButton.disabled = false; moreButton.textContent = "Tekrar dene"; moreButton.title = error.message || "Yüklenemedi"; }
@@ -3061,6 +3142,7 @@ if (typeof document !== "undefined" && !window.__relatedSourceGalleryBound) {
     const session = { closeIfOpen: closeModal, restore: index => { if (index >= 0 && index < states.length) { if (closed) { closed = false; document.body.appendChild(modal); modal.classList.add("open"); bringOverlayToFront(modal); } renderState(index); } } };
     relatedGallerySessions.set(modalId, session);
     writeHistory(0); renderState(0);
+    }
   }, true);
 }
 

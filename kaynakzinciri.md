@@ -23,6 +23,7 @@ Aşamalar aşağıdaki sırayla uygulanır. Her yama, önceki aşamaların birle
 15. `df29-similar-and-related-patch.zip`
 16. `df29-similar-and-related-fix-patch.zip`
 17. `df29-similar-and-related-fix-2-patch.zip`
+18. `df29-similar-and-related-fix-3-patch.zip`
 
 ## 16. aşamanın kapsamı
 
@@ -47,7 +48,21 @@ Değiştirilen dosyalar: `frontend/app-render.js`, `frontend/styles.css`, `backe
 - 11 seçenekli `story_dimensions` alanında geçersiz slug'lar AI kaynak talebine taşınmaz. TMDB `belongs_to_collection` kanıtı varsa `film_franchise` filtresi deterministik olarak eşlenir; AI sınıflandırma yönergesi seri/evren ilişkilerini açıkça değerlendirir.
 - Veritabanı şeması/migration, mevcut cache politikası ve diğer kaynakların sıralaması değiştirilmez.
 
-Değiştirilen dosyalar: `frontend/app-render.js`, `backend/index.js`, `enrich.js`, `backend/config.js`, `backend/tests/df29-similar-and-related-fix.test.mjs`, `backend/tests/df29-similar-and-related-fix-2.test.mjs`, `frontend/kaynakzinciri.md`, `backend/kaynakzinciri.md`.
+Değiştirilen dosyalar: `frontend/app-render.js`, `backend/index.js`, `backend/enrich.js`, `backend/config.js`, `backend/tests/df29-similar-and-related-fix.test.mjs`, `backend/tests/df29-similar-and-related-fix-2.test.mjs`, `frontend/kaynakzinciri.md`, `backend/kaynakzinciri.md`.
+
+
+## 18. aşama — `df29-similar-and-related-fix-3-patch.zip`
+
+17. aşamanın (`df29-similar-and-related-fix-2-patch.zip`) üzerine uygulanır.
+
+- Film kartındaki dört kaynak düğmesi (`Yapay Zeka`, `IMDb`, `TMDB`, `Trakt`) korunur. Dört düğme kapsayıcı genişliğini eşit paylaşır; sağda kullanılmayan boşluk kalmaması için grid ve düğme kutu ölçüleri sabitlenir.
+- Yapay Zeka düğmesi açıldığında kaynak isteği gönderilmez; aynı pencerede tam olarak dokuz kategori gösterilir: `Serinin filmleri` (`has_sequel` + `is_sequel`), `Diziyle ilişkili yapımlar` (`series_sequel` + `series_prequel` + `series_spinoff`), `Reboot (Yeniden Başlatma)`, `Film Franchise (Film Markası / Serisi)`, `Remake (Yeniden Çevrim)`, `Aynı hikaye benzer senaryo filmleri`, `Aynı hikaye farklı senaryo filmleri`, `Aynı hikaye farklı yön filmleri` ve `Benzer filmler`.
+- Kaynak sorgusu yalnızca dokuz kategori düğmesinden biri seçildiğinde yapılır. Her kategori ayrı yönerge, ayrı kategori anahtarı ve ayrı kalıcı önbellek kullanır. Seri kategorisi doğrudan devam/önceki film ilişkisini; dizi kategorisi üç dizi bağlantısını birleştirir. Benzer filmler kategorisi resmî seri/remake ilişkisi aramaz; tema, atmosfer, anlatım ve tarz benzerliğini ölçüt alır.
+- Her AI kategori isteği en fazla 9 yeni film döndürür; `Daha fazla gör` aynı kategoriye ait önbellek ve hariç tutulan başlıklarla devam eder. Seri sonuçları kronolojik/anlatısal sıraya göre istenir. Uydurma sayısal benzerlik puanı üretilmez; ilişki gerekçesi korunur.
+- Kişi kartındaki `Bilinen işler` ve `Filmografi` listeleri üç sütunlu poster ızgarasına çevrilir. Posterler görünür oldukça tembel yüklenir; mevcut kişi verisi, film açma davranışı ve meslek bilgileri korunur.
+- Mevcut 11 `story_dimensions` slug tanımı silinmez/değiştirilmez. Veritabanı şeması, migration, kimlik doğrulama, kaynak sağlayıcıları ve diğer kaynak düğmelerinin davranışı değiştirilmez.
+
+Değiştirilen dosyalar: `frontend/app-render.js`, `frontend/styles.css`, `backend/index.js`, `backend/tests/df29-similar-and-related-fix.test.mjs`, `backend/tests/df29-similar-and-related-fix-3.test.mjs`, `frontend/kaynakzinciri.md`, `backend/kaynakzinciri.md`.
 
 ## Depolardaki belge kopyaları
 

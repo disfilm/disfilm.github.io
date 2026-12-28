@@ -1832,3 +1832,23 @@ header .data-saver-control{position:absolute;top:40px;right:12px;z-index:121;}
 .related-source-more{display:block;width:min(100%,260px);margin:12px auto 4px;padding:9px 12px;border:1px solid var(--card-border);border-radius:7px;background:var(--panel-bg);color:var(--text-main);font:inherit;font-weight:650;cursor:pointer;}
 .related-source-more:disabled{opacity:.55;cursor:wait;}
 @media(max-width:360px){.related-source-grid{gap:4px}.related-source-grid .related-source-open{font-size:.62rem;padding:5px 1px;}}
+
+/* df29-similar-and-related-fix-3: nine lazy AI relationship categories. */
+.related-ai-category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;box-sizing:border-box;}
+.related-ai-category{display:flex;align-items:center;justify-content:center;min-width:0;min-height:54px;padding:8px 7px;border:1px solid var(--card-border);border-radius:8px;background:var(--panel-bg);color:var(--text-main);font:600 .8rem/1.3 Inter,Arial,sans-serif;text-align:center;white-space:normal;overflow-wrap:anywhere;cursor:pointer;}
+.related-ai-category:hover{border-color:var(--link-color);filter:brightness(1.06);}
+.related-ai-category:disabled{opacity:.6;cursor:wait;}
+.related-source-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:100%;max-width:100%;padding:0;margin-left:0;margin-right:0;box-sizing:border-box;}
+.related-source-grid>.related-source-group{width:100%;min-width:0;box-sizing:border-box;}
+.related-source-grid .related-source-open{width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding-left:2px;padding-right:2px;}
+/* Person-card work lists use the same three-column poster presentation. */
+.imdb-person-content .related-film-list.person-poster-grid,
+.imdb-person-content .imdb-person-filmography.person-poster-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-flow:row;gap:12px 9px;flex-wrap:initial!important;overflow:visible!important;overflow-x:visible!important;overflow-y:visible!important;touch-action:pan-y;scroll-snap-type:none;padding:4px 0 10px;width:100%;box-sizing:border-box;}
+.person-poster-card{display:flex!important;flex-direction:column;align-items:stretch;gap:5px;min-width:0;max-width:100%;flex:none!important;padding:0 0 5px!important;border:0!important;background:transparent!important;color:var(--link-color)!important;text-align:center!important;text-decoration:none!important;white-space:normal!important;}
+.person-poster-image{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:2/3;min-height:76px;overflow:hidden;border:1px solid var(--card-border);border-radius:7px;background:var(--panel-bg);}
+.person-poster-image img{display:block;width:100%;height:100%;object-fit:contain;}
+.person-poster-title{display:block;font-size:.76rem;line-height:1.3;overflow-wrap:anywhere;}
+.person-poster-card>small{display:block;color:var(--text-muted);font-size:.66rem;line-height:1.25;overflow-wrap:anywhere;}
+@media(max-width:420px){.related-ai-category-grid{gap:6px}.related-ai-category{min-height:50px;padding:7px 4px;font-size:.72rem}.imdb-person-content .related-film-list.person-poster-grid,.imdb-person-content .imdb-person-filmography.person-poster-grid{gap:9px 6px}.person-poster-title{font-size:.7rem}}
+
+.related-ai-category.is-active{border-color:var(--link-color);background:var(--surface-2,rgba(127,127,127,.16));box-shadow:inset 0 0 0 1px var(--link-color);}
