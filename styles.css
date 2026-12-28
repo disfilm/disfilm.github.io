@@ -1852,3 +1852,20 @@ header .data-saver-control{position:absolute;top:40px;right:12px;z-index:121;}
 @media(max-width:420px){.related-ai-category-grid{gap:6px}.related-ai-category{min-height:50px;padding:7px 4px;font-size:.72rem}.imdb-person-content .related-film-list.person-poster-grid,.imdb-person-content .imdb-person-filmography.person-poster-grid{gap:9px 6px}.person-poster-title{font-size:.7rem}}
 
 .related-ai-category.is-active{border-color:var(--link-color);background:var(--surface-2,rgba(127,127,127,.16));box-shadow:inset 0 0 0 1px var(--link-color);}
+
+/* df29-similar-and-related-fix-4: force the four source controls to use the full detail-row value width. */
+.detail-row:has(.related-films-content){display:block;width:100%;box-sizing:border-box;}
+.detail-row .value:has(>.related-films-content){display:block;flex:1 1 100%;width:100%;max-width:100%;min-width:0;margin:0;text-align:left;box-sizing:border-box;}
+.related-films-content{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;}
+.related-source-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px;width:100%!important;max-width:none!important;min-width:0!important;margin:0 0 8px!important;padding:0!important;box-sizing:border-box!important;}
+.related-source-grid>.related-source-group{display:block;width:100%;min-width:0;max-width:none;box-sizing:border-box;}
+.related-source-grid .related-source-open{display:flex;width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important;}
+.person-poster-gallery-trigger{display:block;width:100%;min-height:40px;margin:8px 0;padding:9px 12px;border:1px solid var(--card-border);border-radius:8px;background:var(--panel-bg);color:var(--link-color);font:600 .88rem/1.3 Inter,Arial,sans-serif;text-align:left;cursor:pointer;}
+.person-poster-gallery-trigger:hover{border-color:var(--link-color);}
+.person-poster-gallery-modal{z-index:10030!important;}
+.person-poster-gallery-card{width:min(980px,98vw);height:min(92vh,1000px);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;padding:0;}
+.person-poster-gallery-card>.imdb-person-toolbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:8px 14px;border-bottom:1px solid var(--card-border);background:var(--card-bg);}
+.person-poster-gallery-card>.imdb-person-toolbar strong{font-size:.95rem;}
+.person-poster-gallery-card>.imdb-person-content{flex:1 1 auto;min-height:0;overflow:auto;padding:12px;}
+.person-poster-gallery-card .person-poster-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px 9px;width:100%;box-sizing:border-box;}
+@media(max-width:420px){.person-poster-gallery-card>.imdb-person-content{padding:8px}.person-poster-gallery-card .person-poster-grid{gap:9px 6px}.person-poster-gallery-card .person-poster-title{font-size:.7rem}}

@@ -24,6 +24,7 @@ Aşamalar aşağıdaki sırayla uygulanır. Her yama, önceki aşamaların birle
 16. `df29-similar-and-related-fix-patch.zip`
 17. `df29-similar-and-related-fix-2-patch.zip`
 18. `df29-similar-and-related-fix-3-patch.zip`
+19. `df29-similar-and-related-fix-4-patch.zip`
 
 ## 16. aşamanın kapsamı
 
@@ -63,6 +64,19 @@ Değiştirilen dosyalar: `frontend/app-render.js`, `backend/index.js`, `backend/
 - Mevcut 11 `story_dimensions` slug tanımı silinmez/değiştirilmez. Veritabanı şeması, migration, kimlik doğrulama, kaynak sağlayıcıları ve diğer kaynak düğmelerinin davranışı değiştirilmez.
 
 Değiştirilen dosyalar: `frontend/app-render.js`, `frontend/styles.css`, `backend/index.js`, `backend/tests/df29-similar-and-related-fix.test.mjs`, `backend/tests/df29-similar-and-related-fix-3.test.mjs`, `frontend/kaynakzinciri.md`, `backend/kaynakzinciri.md`.
+
+## 19. aşama — `df29-similar-and-related-fix-4-patch.zip`
+
+18. aşamanın (`df29-similar-and-related-fix-3-patch.zip`) üzerine uygulanır.
+
+- Dört kaynak düğmesinin sağında kalan boşluk, kaynak alanının bulunduğu `.detail-row` flex yerleşiminin tam genişlikli blok olarak düzenlenmesiyle giderilir. Kaynak düğmeleri dört eşit sütunda satırın tamamını doldurur; IMDb/TMDB/Trakt/AI çağrı davranışları değiştirilmez.
+- AI ilişki sorgularında seçilen kategori artık yalnızca genel bir film türü/etiketi olarak ele alınmaz. Her adayın açık olan ana filmle ilişkisi zorunlu kılınır; `relation_to_main` alanında ana filmin tam başlığı ve ilişki açıklaması, `relationship_evidence` alanında somut kanıt türü istenir. Bu alanları taşımayan veya ana film başlığını ilişki açıklamasında içermeyen sonuçlar elenir.
+- Reboot kategorisi yalnızca açık olan ana filmin ait olduğu aynı seri/marka/evrenin yeniden başlatmalarını kapsar. Başka bir serinin reboot filmleri, sırf reboot oldukları için listelenmez.
+- AI kategori önbellek anahtarı `ai:v2:<kategori>` olarak yükseltilir; önceki sürümdeki yanlış/genel kategori sonuçları yeni sorgulara karışmaz. Poster metadata kaydı da aynı yeni anahtarı kullanır.
+- Kişi kartında Bilinen işler ve Filmografi mevcut iki ayrı kategori olarak kalır. Her kategori ayrı butonla, kişi kartının üzerinde açılan yeni pencerede gösterilir. Her iki pencere de ilgili kaynaktan gelen tüm mevcut film kayıtlarını üç sütunlu poster ızgarasında sunar; Filmografi listesi 100 kayıtla kesilmez. Posterler görünür oldukça yüklenir ve film kartına geçiş mevcut film açma akışını kullanır.
+- Veritabanı şeması/migration, kişi verilerinin kaynakları, kişi kartı gezinmesi ve diğer film kaynakları değiştirilmez.
+
+Değiştirilen dosyalar: `frontend/app-render.js`, `frontend/styles.css`, `backend/index.js`, `backend/tests/df29-similar-and-related-fix-3.test.mjs`, `backend/tests/df29-similar-and-related-fix-4.test.mjs`, `frontend/kaynakzinciri.md`, `backend/kaynakzinciri.md`.
 
 ## Depolardaki belge kopyaları
 
