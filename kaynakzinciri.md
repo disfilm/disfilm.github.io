@@ -2,7 +2,7 @@
 
 Bu belge, Disfilm frontend ve backend depolarında aynı içerikle tutulması gereken güncel ve ortak kaynak zincirini kaydeder. Her yeni kaynak sürümü veya yama hazırlandığında bu belge **zorunlu olarak güncellenmeli**; frontend ve backend depolarının ana dizinlerindeki kopyalar birebir aynı tutulmalıdır.
 
-## Sekiz aşamalı kaynak zinciri
+## Dokuz aşamalı kaynak zinciri
 
 Aşamalar aşağıdaki sırayla uygulanır. Her aşama, kendisinden önceki aşamanın birleşik çıktısını temel alır. Beşinci aşama frontend ve backend dosyalarını tek ZIP içinde taşıyan birleşik teslimattır. Altıncı aşama yalnızca Android TWA başlatma akışını düzeltir.
 
@@ -44,7 +44,7 @@ Her iki dosyanın SHA-256 değeri eşit olmalıdır.
 Altıncı aşamada kaynak zinciri beş önceki arşiv/yama sırasıyla yeniden oluşturulmuş; beşinci aşamanın ardından elde edilen `BrowserChooserActivity.java`, `AndroidManifest.xml`, `DisfilmTwaLauncherActivity.java` ve Gradle dosyaları mevcut kaynak ağacıyla byte-byte karşılaştırılarak eşleştiği doğrulanmıştır. Yeni yama için değişen Java bloğu, dosya kapsamı, ZIP içeriği ve belge kopyalarının eşitliği statik olarak kontrol edilir. APK derlemesi ve Android 9 gerçek cihaz testi bu paket hazırlanırken yapılmamıştır; bu nedenle çalışma zamanı başarısı doğrulanmış sayılmaz.
 
 
-## Yedinci aşama: görsel galerisi, benzer görsel eleme ve görsel analiz
+## Yedinci ve sekizinci aşamalar: görsel galerisi, benzer görsel eleme, analiz ve ilk görsel pencere düzeltmeleri
 
 7. `df29-images-patch.zip` — altıncı aşamanın (`df29-android-twa-launcher-new-task-fix-patch.zip`) ve onun dayandığı beş önceki aşamanın birleşik çıktısına uygulanır. Bu aşama yalnızca aşağıdaki frontend/backend dosyalarını ve iki depodaki bu belgenin eş içerikli kopyalarını değiştirir.
 8. `df29-images-fix-patch.zip` — yedinci aşamanın (`df29-images-patch.zip`) ve önceki altı aşamanın birleşik çıktısına uygulanır. Yalnızca galeri pencerelerindeki lightbox tıklama bağlantısı, tarayıcı geçmişi gezinmesi ve film/kişi kartına göre pencere genişliği düzeltilir.
@@ -128,3 +128,50 @@ Aşağıdaki kullanıcı talimatı sonraki bütün kaynak güncellemelerinde ayn
 
 Sekizinci aşama hazırlanırken `node --check frontend/app-render.js` sözdizimi kontrolü çalıştırılır. Kod kapsamı kontrolünde lightbox click delegation, `popstate`/`pushState` adımları ve kart ölçüsüne göre CSS değişkeni doğrulanır. Gerçek mobil tarayıcıda ve Android TWA üzerinde görsel açma, tarayıcı geri/ileri davranışı ve piksel düzeyinde pencere genişliği henüz gerçek cihaz testiyle doğrulanmadıkça tamamlanmış sayılmaz.
 
+## Dokuzuncu aşama: görsel galerisi ve dağıtım/cache güvenilirliği düzeltmeleri
+
+9. `df29-images-fix-2-patch.zip` — sekizinci aşama olan `df29-images-fix-patch.zip` ve önceki yedi aşamanın birleşik çıktısı üzerine uygulanır. Bu yama, önceki incelemede belirlenen Service Worker eski dosya döndürme riskini, galeri küçük görseli hazır olmadan lightbox açılmasını, geçmiş gezinmesinde `pushState` başarısızlığına karşı yerel yedek bulunmamasını, her modal için ayrı ve kalıcı `popstate` dinleyicisi birikmesini ve kart genişliğinin yalnızca açılış anında ölçülmesini düzeltir.
+
+### Dokuzuncu aşamanın tek ZIP içindeki yapısı
+
+```text
+df29-images-fix-2-patch.zip
+├── frontend/
+│   ├── app-render.js
+│   ├── index.html
+│   ├── sw.js
+│   ├── sw-update.js
+│   └── kaynakzinciri.md
+└── backend/
+    ├── tests/
+    │   ├── df29-images-fix-2.test.mjs
+    │   ├── df29-images-fix.test.mjs
+    │   ├── df29-images-patch.test.mjs
+    │   └── df23-gallery-v2.test.mjs
+    └── kaynakzinciri.md
+```
+
+### Teknik değişiklikler
+
+- `frontend/sw.js`: Sabit `disfilm-shell-v1` önbelleği `disfilm-shell-v2` olarak sürümlenir. Yeni Service Worker kurulurken uygulama kabuğu dosyaları `cache: "no-cache"` istekleriyle önbelleğe alınır. Uygulama kabuğu dosyalarında çevrimiçi istek önce gelir ve HTTP önbelleği yeniden doğrulamaya zorlanır; başarılı yanıt güncel Cache API kopyasının üzerine yazılır. Ağ isteği başarısız olduğunda önce tam URL anahtarıyla önbellek aranır; yalnızca bu bulunamazsa `ignoreSearch: true` çevrimdışı yedeği kullanılır. Böylece sorgu parametreleri güncel sürümün çevrimiçi alınmasını engellemez; çevrimdışı kullanım için önbellek yedeği korunur. Aktivasyonda eski `disfilm-shell-*` sürümleri silinir; `disfilm-page-thumbnails-v1` korunur. API/kimlik doğrulama uçları kabuk önbelleğine eklenmez.
+- `frontend/sw-update.js`: Eski Service Worker'ın önbelleğinde bulunmayan ayrı bir sürüm güncelleme başlatıcısı eklenir. Bu dosya, aynı kök kapsamındaki `sw.js` kaydını `updateViaCache: "none"` ile günceller ve `registration.update()` çağrısıyla yeni worker kontrolünü başlatır. Yeni worker istemciyi kontrol etmeye başladığında `controllerchange` olayı geçerli sayfayı bir kez yeniler; böylece eski worker tarafından daha önce yüklenmiş CSS/JavaScript ile yeni worker'ın etkinleşmesi arasında kalan eski sayfa görünümü kaldırılır.
+- `frontend/index.html`: `styles.css` ve `app-render.js` için sürüm sorguları `20261228-images-fix-2` olarak güncellenir; mevcut `data-saver.js` sürümü değiştirilmeden bırakılır ve `sw-update.js` ayrı, aynı kaynaklı bir `defer` betiği olarak eklenir. Böylece eski worker'ın önbelleğinde bulunmayan güncelleme başlatıcısı yüklenebilir.
+- `frontend/app-render.js`: Galeri küçük görseli yükleme işlemleri `WeakMap` tabanlı Promise kilidiyle tekilleştirilir. Kullanıcı galeri görseline yükleme bitmeden dokunursa lightbox açılmadan önce doğrulanmış WebP küçük görselinin yüklenmesi beklenir. Lightbox listesine yalnızca `data-full-src` olarak doğrulanmış ve belleğe alınmış görseller katılır; ham API thumbnail URL'si veya 1×1 yer tutucu lightbox kaynağı olarak kullanılmaz.
+- `frontend/app-render.js`: Galeri penceresinin karttan ölçülen genişliği açılışta uygulanır; pencere/viewport yeniden boyutlandırıldığında tekrar ölçülür. Referans kart genişliğinden 2 px çıkarılır ve viewport genişliğinden 2 px taşmama sınırı korunur. Var olan `.gallery-step-panel` CSS değişkeni ve sınırlandırma kuralları kullanıldığından `styles.css` değiştirilmez.
+- `frontend/app-render.js`: `pushState` desteklenmediğinde aynı modal kimliği ve adım indeksi URL hash geçmişine yazılır; hash tabanlı geri/ileri olayları aynı modal adımlarını yeniden oluşturur. Hash yedeği de kullanılamazsa yalnızca pencere içi gezinme moduna düşülür; desteklenmeyen tarayıcı geçmişi davranışı başarılıymış gibi gösterilmez. Modal oturumları tek bir ortak `popstate` / `hashchange` yönlendiricisi üzerinden yönetilir; her modal için kalıcı ayrı geçmiş dinleyicisi eklenmez. Önceki modal oturumları tarayıcı geçmişinde ileri/geri dönüşü desteklemek için sınırlı bir oturum haritasında tutulur.
+- `backend/tests/df29-images-fix-2.test.mjs`: Service Worker kurulum/aktivasyon, eski kabuk önbelleğinin silinmesi, küçük görsel önbelleğinin korunması, ağın önceliklendirilmesi, çevrimdışı yedek, API yolunun önbellek dışında kalması, lightbox doğrulanmış görsel akışı, geçmiş yedeği ve Service Worker güncelleme başlatıcısı için altı odaklı test eklenir.
+- `backend/tests/df29-images-fix.test.mjs`, `backend/tests/df29-images-patch.test.mjs`, `backend/tests/df23-gallery-v2.test.mjs`: Önceki `onPopState` yerel dinleyici beklentileri, ortak geçmiş yönlendiricisi ve hash yedeği mimarisine göre güncellenir. Testlerin kapsadığı galeri API, görsel benzerliği, analiz örnek sınırı ve sayfalama davranışları değiştirilmez.
+
+### Korunan kapsam
+
+Backend uygulama kodları (`settings.js`, `sources.js`, `visual-analysis.js` ve API uçları), Gemini/Cloudflare Worker AI/Groq sağlayıcı sırası, anahtar havuzları, görsel örnek sayısı ve benzerlik eleme algoritması, kimlik doğrulama, kullanıcı/yönetici akışları, görev kuyruğu, cron, veritabanı şeması/migration'ları ve Android TWA/Manifest/Java/Gradle/build workflow dosyaları değiştirilmez. `styles.css` içindeki mevcut panel genişliği kuralları yeterli olduğundan bu yamada değiştirilmez. `data-saver.js` içindeki mevcut davranış korunur; yeni güncelleme başlatıcısı ayrı dosyada tutulur.
+
+### Kalıcı bakım talimatı
+
+Aşağıdaki kullanıcı talimatı sonraki bütün kaynak güncellemelerinde aynen korunur:
+
+> Amaçlanan değişiklikler dışında hiçbir işleve dokunma. Yanıtında hangi değişikliğin ne oranda yapıldığı, hangi değişiklik için hangi dosyada nasıl bir kod değişikliği yapıldığı konusunda teknik açıklamaların olduğu bir check-list hazırla. Verilen talimatların tamamını yerine getir ve gerçek çözümler üret, çözüm üretmiş gibi sahte kod değişiklikleri uydurma ve tamamlamadığın şeyleri tamamlamış gibi gösterme.
+
+### Test ve doğrulama durumu
+
+Dokuzuncu aşamada değiştirilen frontend JavaScript dosyaları için `node --check` sözdizimi denetimi yapılır. Yeni Service Worker testleri ve ilgili önceki galeri testleri birlikte **19/19 başarılıdır**. Daha geniş seçilmiş regresyon grubunda 26 testten 25'i başarılıdır; tek başarısızlık, değiştirilmeyen `user-ui4.js` içindeki beş kaynak bölümüne ilişkin önceki `DF24-uptade-8` beklentisidir (`<option value="likes" selected>En beğenilenler`); bu dosya ve davranış dokuzuncu aşamada değiştirilmemiştir. Chromium ile gerçek DOM/tarayıcı etkileşim testi başlatılmaya çalışılmış, ancak mevcut çalışma ortamındaki Chromium işlemi basit boş sayfada dahi zaman aşımına uğramıştır. Bu nedenle lightbox tıklaması, gerçek `popstate`/hash navigasyonu ve piksel düzeyindeki modal genişliği gerçek tarayıcıda doğrulanmış sayılmaz. Android 9/TWA gerçek cihaz testi ve canlı GitHub Pages dağıtım testi de bu paketin hazırlanması sırasında yapılmamıştır.

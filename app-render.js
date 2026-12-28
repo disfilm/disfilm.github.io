@@ -30,8 +30,35 @@ const GALLERY_CATEGORY_LABELS = { still_frame: "Sahne", behind_the_scenes: "Sahn
 
 const galleryBrowserPageCache = new Map();
 const galleryThumbnailDataCache = new Map();
+const galleryThumbnailLoadPromises = new WeakMap();
 const gallerySimilarityHashes = new Map();
 const galleryAnalysisRequests = new Set();
+const galleryHistorySessions = window.__disfilmGalleryHistorySessions || (window.__disfilmGalleryHistorySessions = new Map());
+function readGalleryHashMarker() {
+  const raw = String(location.hash || "").slice(1);
+  const encoded = raw.split("&").find(part => part.startsWith("__disfilmGallery="))?.slice("__disfilmGallery=".length);
+  if (!encoded) return null;
+  try {
+    const value = decodeURIComponent(encoded);
+    const splitAt = value.lastIndexOf(":");
+    if (splitAt < 1) return null;
+    const index = Number(value.slice(splitAt + 1));
+    return Number.isInteger(index) ? { id: value.slice(0, splitAt), index } : null;
+  } catch { return null; }
+}
+function routeGalleryHistory(state) {
+  const hashMarker = readGalleryHashMarker();
+  const hashSession = hashMarker && galleryHistorySessions.get(hashMarker.id);
+  const marker = hashSession?.mode === "hash" ? hashMarker : (state?.__disfilmGallery || hashMarker);
+  const activeSession = marker && galleryHistorySessions.get(marker.id);
+  for (const [id, session] of galleryHistorySessions) if (id !== marker?.id) session.closeIfOpen();
+  if (activeSession && Number.isInteger(marker.index)) activeSession.restore(marker.index);
+}
+if (!window.__disfilmGalleryHistoryRouterBound) {
+  window.__disfilmGalleryHistoryRouterBound = true;
+  window.addEventListener("popstate", event => routeGalleryHistory(event.state));
+  window.addEventListener("hashchange", () => routeGalleryHistory(history.state));
+}
 function galleryIdentityKey(identity, isPerson) {
   return `${isPerson ? "person" : "movie"}:${identity.imdbId || identity.tmdbId || identity.title}`.toLowerCase();
 }
@@ -92,35 +119,49 @@ function updateGalleryStepCount(modal) {
   status.textContent = count ? `${count} görsel gösteriliyor` : "Benzer görseller elendi; gösterilecek farklı görsel kalmadı.";
 }
 async function loadGalleryThumbnail(image, identityKey) {
-  if (!image?.dataset.thumbUrl || image.dataset.thumbLoading === "1") return;
+  if (!image?.dataset.thumbUrl) return false;
+  if (image.dataset.fullSrc) return true;
+  const pending = galleryThumbnailLoadPromises.get(image);
+  if (pending) return pending;
   image.dataset.thumbLoading = "1";
-  try {
-    let dataUrl = galleryThumbnailDataCache.get(image.dataset.thumbUrl);
-    if (!dataUrl) {
-      const response = await fetch(image.dataset.thumbUrl, { credentials: "include", cache: "no-store" });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const type = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-      const length = Number(response.headers.get("content-length") || 0);
-      if (type !== "image/webp" || response.headers.get("x-image-verified") !== "1" || length > 30720) throw new Error("WebP önizleme doğrulaması başarısız.");
-      const blob = await response.blob();
-      if (blob.size > 30720 || (blob.type && !blob.type.includes("webp"))) throw new Error("Önizleme boyutu sınırı aşıldı.");
-      dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || "")); reader.onerror = () => reject(new Error("Önizleme okunamadı.")); reader.readAsDataURL(blob); });
-      galleryThumbnailDataCache.set(image.dataset.thumbUrl, dataUrl);
-      if (galleryThumbnailDataCache.size > 600) galleryThumbnailDataCache.delete(galleryThumbnailDataCache.keys().next().value);
-    }
-    if (await isSimilarGalleryImage(dataUrl, identityKey)) {
+  const loadPromise = (async () => {
+    try {
+      let dataUrl = galleryThumbnailDataCache.get(image.dataset.thumbUrl);
+      if (!dataUrl) {
+        const response = await fetch(image.dataset.thumbUrl, { credentials: "include", cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const type = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+        const length = Number(response.headers.get("content-length") || 0);
+        if (type !== "image/webp" || response.headers.get("x-image-verified") !== "1" || length > 30720) throw new Error("WebP önizleme doğrulaması başarısız.");
+        const blob = await response.blob();
+        if (blob.size > 30720 || (blob.type && !blob.type.includes("webp"))) throw new Error("Önizleme boyutu sınırı aşıldı.");
+        dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || "")); reader.onerror = () => reject(new Error("Önizleme okunamadı.")); reader.readAsDataURL(blob); });
+        galleryThumbnailDataCache.set(image.dataset.thumbUrl, dataUrl);
+        if (galleryThumbnailDataCache.size > 600) galleryThumbnailDataCache.delete(galleryThumbnailDataCache.keys().next().value);
+      }
+      if (await isSimilarGalleryImage(dataUrl, identityKey)) {
+        const modal = image.closest(".gallery-step-modal");
+        image.closest(".gallery-item")?.remove();
+        updateGalleryStepCount(modal);
+        return false;
+      }
+      image.src = dataUrl;
+      image.dataset.fullSrc = dataUrl;
+      image.dataset.verifiedBytes = "cached";
+      return true;
+    } catch (error) {
       const modal = image.closest(".gallery-step-modal");
       image.closest(".gallery-item")?.remove();
       updateGalleryStepCount(modal);
-      return;
+      console.warn("[gallery-thumbnail-rejected]", error);
+      return false;
+    } finally {
+      delete image.dataset.thumbLoading;
+      galleryThumbnailLoadPromises.delete(image);
     }
-    image.src = dataUrl; image.dataset.fullSrc = dataUrl; image.dataset.verifiedBytes = "cached";
-  } catch (error) {
-    const modal = image.closest(".gallery-step-modal");
-    image.closest(".gallery-item")?.remove();
-    updateGalleryStepCount(modal);
-    console.warn("[gallery-thumbnail-rejected]", error);
-  }
+  })();
+  galleryThumbnailLoadPromises.set(image, loadPromise);
+  return loadPromise;
 }
 function observeGalleryModalImages(grid, identityKey) {
   const images = [...grid.querySelectorAll("img[data-thumb-url]:not([data-thumb-loading])")];
@@ -160,11 +201,17 @@ async function openGalleryBrowser(identityInput, title = "Görseller", isPerson 
   const modal = galleryModal(`${title} · Görseller`, sourceBody, modalId);
   modal.classList.add("gallery-host", isPerson ? "gallery-step-person" : "gallery-step-film");
   const referenceNode = referenceElement?.closest?.(".film-card, .imdb-person-card") || referenceElement;
-  const referenceWidth = Number(referenceNode?.getBoundingClientRect?.().width || 0);
-  const viewportWidth = Number(window.visualViewport?.width || document.documentElement.clientWidth || window.innerWidth || 0);
-  const targetWidth = Math.max(1, Math.floor(Math.min(referenceWidth > 2 ? referenceWidth - 2 : viewportWidth - 2, viewportWidth - 2)));
   const panel = modal.querySelector(".gallery-step-panel");
-  if (panel) panel.style.setProperty("--gallery-step-width", `${targetWidth}px`);
+  const updatePanelWidth = () => {
+    if (!modal.isConnected) return;
+    const referenceWidth = Number(referenceNode?.getBoundingClientRect?.().width || 0);
+    const viewportWidth = Number(window.visualViewport?.width || document.documentElement.clientWidth || window.innerWidth || 0);
+    const targetWidth = Math.max(1, Math.floor(Math.min(referenceWidth > 2 ? referenceWidth - 2 : viewportWidth - 2, viewportWidth - 2)));
+    if (panel) panel.style.setProperty("--gallery-step-width", `${targetWidth}px`);
+  };
+  updatePanelWidth();
+  window.addEventListener("resize", updatePanelWidth, { passive: true });
+  window.visualViewport?.addEventListener?.("resize", updatePanelWidth, { passive: true });
   const body = modal.querySelector(".gallery-step-body");
   const titleNode = modal.querySelector("[data-gallery-step-title]");
   const backButton = modal.querySelector("[data-gallery-step-back]");
@@ -173,23 +220,65 @@ async function openGalleryBrowser(identityInput, title = "Görseller", isPerson 
   let currentIndex = 0;
   let closed = false;
   const historyKey = "__disfilmGallery";
-  let historyEnabled = true;
+  let historyMode = "pushState";
+  const markerFromHash = () => {
+    const raw = String(location.hash || "").slice(1);
+    const encoded = raw.split("&").find(part => part.startsWith(`${historyKey}=`))?.slice(historyKey.length + 1);
+    if (!encoded) return null;
+    try {
+      const value = decodeURIComponent(encoded);
+      const splitAt = value.lastIndexOf(":");
+      if (splitAt < 1) return null;
+      const index = Number(value.slice(splitAt + 1));
+      return Number.isInteger(index) ? { id: value.slice(0, splitAt), index } : null;
+    } catch { return null; }
+  };
+  const currentHistoryMarker = state => historyMode === "hash" ? (markerFromHash() || state?.[historyKey]) : (state?.[historyKey] || markerFromHash());
+  const writeHashHistory = index => {
+    const parts = String(location.hash || "").slice(1).split("&").filter(part => part && !part.startsWith(`${historyKey}=`));
+    parts.push(`${historyKey}=${encodeURIComponent(`${modalId}:${index}`)}`);
+    const nextHash = `#${parts.join("&")}`;
+    if (location.hash !== nextHash) location.hash = nextHash;
+    return true;
+  };
   const writeHistory = index => {
+    if (historyMode === "hash") {
+      try { return writeHashHistory(index); }
+      catch (error) {
+        historyMode = "none";
+        console.warn("[gallery-history] URL geçmişi yedeği kullanılamadı; pencere içi gezinme etkin.", error);
+        return false;
+      }
+    }
     const next = { ...(history.state && typeof history.state === "object" ? history.state : {}), [historyKey]: { id: modalId, index } };
     try {
       history.pushState(next, "", location.href);
       return true;
     } catch (error) {
-      historyEnabled = false;
-      console.warn("[gallery-history] Tarayıcı geçmişi kaydı oluşturulamadı; pencere içi gezinme korunuyor.", error);
-      return false;
+      historyMode = "hash";
+      console.warn("[gallery-history] pushState kullanılamadı; yerel URL geçmişi yedeğine geçiliyor.", error);
+      try { return writeHashHistory(index); }
+      catch (fallbackError) {
+        historyMode = "none";
+        console.warn("[gallery-history] Tarayıcı geçmişi yedeği de kullanılamadı; yalnızca pencere içi gezinme etkin.", fallbackError);
+        return false;
+      }
     }
   };
   const updateNavigation = () => {
     backButton.disabled = currentIndex <= 0;
     forwardButton.disabled = currentIndex >= states.length - 1;
   };
-  const closeModal = () => { if (closed) return; closed = true; modal.remove(); };
+  const closeModal = () => {
+    if (closed) return;
+    closed = true;
+    modal.remove();
+  };
+  const closeThroughHistory = () => {
+    const marker = currentHistoryMarker(history.state);
+    if (historyMode !== "none" && marker?.id === modalId) history.go(-(currentIndex + 1));
+    else closeModal();
+  };
   const renderState = async index => {
     if (index < 0 || index >= states.length) return;
     currentIndex = index;
@@ -270,40 +359,29 @@ async function openGalleryBrowser(identityInput, title = "Görseller", isPerson 
   modal.addEventListener("click", async event => {
     const galleryImage = event.target.closest?.("[data-gallery-step-grid] img[data-thumb-url]");
     if (galleryImage) {
+      event.preventDefault();
+      event.stopPropagation();
+      const loaded = await loadGalleryThumbnail(galleryImage, dedupeKey);
+      if (!loaded || !galleryImage.isConnected || !galleryImage.dataset.fullSrc) return;
       const grid = galleryImage.closest("[data-gallery-step-grid]");
-      const images = [...(grid?.querySelectorAll("img[data-thumb-url]") || [])];
-      const items = images.map(image => ({
-        src: image.dataset.fullSrc || image.dataset.thumbUrl || image.src,
-        alt: image.alt || ""
-      }));
+      const images = [...(grid?.querySelectorAll("img[data-thumb-url][data-full-src]") || [])];
+      const items = images.map(image => ({ src: image.dataset.fullSrc, alt: image.alt || "" }));
       const index = images.indexOf(galleryImage);
-      if (items.length && index >= 0) {
-        event.preventDefault();
-        event.stopPropagation();
-        ensureLightbox().open(items, index);
-      }
+      if (items.length && index >= 0) ensureLightbox().open(items, index);
       return;
     }
-    if (event.target === modal) {
-      if (historyEnabled && history.state?.[historyKey]?.id === modalId) history.go(-(currentIndex + 1));
-      else closeModal();
-      return;
-    }
-    if (event.target.closest(".lightbox-close")) {
-      if (historyEnabled && history.state?.[historyKey]?.id === modalId) history.go(-(currentIndex + 1));
-      else closeModal();
-      return;
-    }
+    if (event.target === modal) { closeThroughHistory(); return; }
+    if (event.target.closest(".lightbox-close")) { closeThroughHistory(); return; }
     if (event.target.closest("[data-gallery-step-back]")) {
       if (currentIndex > 0) {
-        if (historyEnabled) history.back();
+        if (historyMode !== "none") history.back();
         else renderState(currentIndex - 1);
-      } else closeModal();
+      } else closeThroughHistory();
       return;
     }
     if (event.target.closest("[data-gallery-step-forward]")) {
       if (currentIndex < states.length - 1) {
-        if (historyEnabled) history.forward();
+        if (historyMode !== "none") history.forward();
         else renderState(currentIndex + 1);
       }
       return;
@@ -330,16 +408,17 @@ async function openGalleryBrowser(identityInput, title = "Görseller", isPerson 
       if (more.isConnected) { more.disabled = false; more.textContent = "Diğer görselleri gör"; }
     }
   });
-  const onPopState = event => {
-    const marker = event.state?.[historyKey];
-    if (marker?.id === modalId && Number.isInteger(marker.index)) {
+  galleryHistorySessions.set(modalId, {
+    get mode() { return historyMode; },
+    closeIfOpen: closeModal,
+    restore(index) {
+      if (index < 0 || index >= states.length) return;
+      const wasClosed = closed;
       if (closed) { closed = false; document.body.appendChild(modal); modal.classList.add("open"); bringOverlayToFront(modal); }
-      renderState(marker.index);
-      return;
+      if (wasClosed || currentIndex !== index) renderState(index);
     }
-    closeModal();
-  };
-  window.addEventListener("popstate", onPopState);
+  });
+  while (galleryHistorySessions.size > 32) galleryHistorySessions.delete(galleryHistorySessions.keys().next().value);
   writeHistory(0);
 }
 
