@@ -22,6 +22,7 @@ Aşamalar aşağıdaki sırayla uygulanır. Her yama, önceki aşamaların birle
 14. `df29-guide-fix-4-patch.zip`
 15. `df29-similar-and-related-patch.zip`
 16. `df29-similar-and-related-fix-patch.zip`
+17. `df29-similar-and-related-fix-2-patch.zip`
 
 ## 16. aşamanın kapsamı
 
@@ -35,6 +36,18 @@ Aşamalar aşağıdaki sırayla uygulanır. Her yama, önceki aşamaların birle
 - Yeni backend uç noktaları mevcut `movie_profiles` JSON alanını kullanır; SQL şema/migration değişikliği yapılmaz.
 
 Değiştirilen dosyalar: `frontend/app-render.js`, `frontend/styles.css`, `backend/index.js`, `backend/users.js`, `backend/trakt.js`, `backend/tests/df29-similar-and-related.test.mjs`, `backend/tests/df29-similar-and-related-fix.test.mjs`, `backend/tests/df24-uptade-2-regressions.test.mjs`, `frontend/kaynakzinciri.md`, `backend/kaynakzinciri.md`.
+
+## 17. aşama — `df29-similar-and-related-fix-2-patch.zip`
+
+16. aşamanın üzerine uygulanır.
+
+- `Filmin diğer filmlerle ilgisi` alanındaki gereksiz “Yapay zekâ değerlendirmesi” etiketi kaldırılır; geçerli `story_dimensions` eşleşmeleri gösterilir.
+- Kaynak penceresi HTTP isteği beklenirken açılır; yükleme/hata bilgileri kaynak penceresinin içinde gösterilir. Kaynak butonunun metni bekleme sırasında değiştirilmez.
+- IMDb benzer film çağrısı Crawlora'nın belgelenmiş `/imdb/title/similar?id=...` yanıt sözleşmesine uyarlanır. `data.titles` dizisi ve `title`, `year`, `id`, `image_url` alanları okunur; desteklenmeyen `limit/page` parametreleri gönderilmez.
+- 11 seçenekli `story_dimensions` alanında geçersiz slug'lar AI kaynak talebine taşınmaz. TMDB `belongs_to_collection` kanıtı varsa `film_franchise` filtresi deterministik olarak eşlenir; AI sınıflandırma yönergesi seri/evren ilişkilerini açıkça değerlendirir.
+- Veritabanı şeması/migration, mevcut cache politikası ve diğer kaynakların sıralaması değiştirilmez.
+
+Değiştirilen dosyalar: `frontend/app-render.js`, `backend/index.js`, `enrich.js`, `backend/config.js`, `backend/tests/df29-similar-and-related-fix.test.mjs`, `backend/tests/df29-similar-and-related-fix-2.test.mjs`, `frontend/kaynakzinciri.md`, `backend/kaynakzinciri.md`.
 
 ## Depolardaki belge kopyaları
 
