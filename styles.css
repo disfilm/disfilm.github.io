@@ -1821,3 +1821,14 @@ header .data-saver-control{position:absolute;top:40px;right:12px;z-index:121;}
 .related-source-card-toolbar>div{display:flex;align-items:center;gap:10px;color:var(--text-muted);}
 .related-source-gallery-body .film-card{margin-top:0;}
 @media(max-width:420px){.related-source-grid{gap:5px}.related-source-grid .related-source-group{padding:3px}.related-source-grid .related-source-open{padding:6px 4px;font-size:.72rem}.related-source-grid .related-source-open span{font-size:.65em}.related-source-poster-grid{gap:10px 6px}.related-source-title{font-size:.7rem}.related-source-lightbox{grid-template-columns:34px minmax(0,1fr) 34px;gap:4px}.related-source-lightbox>button{width:32px;height:42px}}
+
+/* df29-similar-and-related-fix: always-visible four-source row. */
+.related-films-content{margin:2px 0;padding:0;border:0;}
+.related-films-content .relation-types{margin:0 0 8px;line-height:1.55;}
+.related-films-content .detail-subheading{margin:0 0 5px;}
+.related-source-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;margin:0 0 8px;}
+.related-source-grid .related-source-group{min-width:0;margin:0;padding:0;border:0;}
+.related-source-grid .related-source-open{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:36px;padding:6px 3px;text-align:center;white-space:nowrap;font-size:clamp(.66rem,2.1vw,.82rem);line-height:1.15;}
+.related-source-more{display:block;width:min(100%,260px);margin:12px auto 4px;padding:9px 12px;border:1px solid var(--card-border);border-radius:7px;background:var(--panel-bg);color:var(--text-main);font:inherit;font-weight:650;cursor:pointer;}
+.related-source-more:disabled{opacity:.55;cursor:wait;}
+@media(max-width:360px){.related-source-grid{gap:4px}.related-source-grid .related-source-open{font-size:.62rem;padding:5px 1px;}}

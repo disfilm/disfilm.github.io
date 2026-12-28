@@ -21,6 +21,20 @@ Aşamalar aşağıdaki sırayla uygulanır. Her yama, önceki aşamaların birle
 13. `df29-guide-fix-3-patch.zip`
 14. `df29-guide-fix-4-patch.zip`
 15. `df29-similar-and-related-patch.zip`
+16. `df29-similar-and-related-fix-patch.zip`
+
+## 16. aşamanın kapsamı
+
+`df29-similar-and-related-fix-patch.zip`, 15. aşamadaki Benzer ve İlişkili filmler arayüzünü ve kaynak akışını düzeltir.
+
+- Film kartındaki `Filmin diğer filmlerle ilgisi` alanı artık açılır-kapanır `Ayrıntıları göster` kontrolü kullanmaz. Yapay zekâ değerlendirmesi ve eşleşen 11 `story_dimensions` seçeneği, `Benzer ve İlişkili filmler` başlığından önce görünür.
+- Kaynak düğmeleri daima tek satırda ve sabit sırayla `Yapay Zeka`, `IMDb`, `TMDB`, `Trakt` olarak gösterilir; sayaç veya ek açıklama gösterilmez.
+- Kaynak isteği yalnızca ilgili düğmeye basıldığında yapılır. IMDb isteğinde 100 kayıtlık kaynak limiti kullanılır; TMDB ve Trakt yanıtları sağlayıcının tek istekte döndürdüğü kayıtların tamamı alınır. Yapay Zeka ilk istekte 9 film, her `Daha fazla gör` isteğinde 9 yeni film üretir.
+- Kaynak listeleri, film adı/yıl ve poster metadata'sıyla `movie_profiles.data_json.related_sources` içinde saklanır. Poster/kart overlay gezinmesi bu kayıt işleminden bağımsızdır.
+- Yalnızca Film Kartı Yönetimi üzerinden açık kart yenilemesi `related_sources` önbelleğini temizler; normal kart/pencere açılışları kaynakları yeniden çağırmaz.
+- Yeni backend uç noktaları mevcut `movie_profiles` JSON alanını kullanır; SQL şema/migration değişikliği yapılmaz.
+
+Değiştirilen dosyalar: `frontend/app-render.js`, `frontend/styles.css`, `backend/index.js`, `backend/users.js`, `backend/trakt.js`, `backend/tests/df29-similar-and-related.test.mjs`, `backend/tests/df29-similar-and-related-fix.test.mjs`, `backend/tests/df24-uptade-2-regressions.test.mjs`, `frontend/kaynakzinciri.md`, `backend/kaynakzinciri.md`.
 
 ## Depolardaki belge kopyaları
 
