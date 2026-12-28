@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10151d">
+  <title>Disfilm Research Lab</title>
+  <style>
+    :root{color-scheme:dark;--bg:#10151d;--panel:#192330;--line:#314153;--muted:#a8b4c2;--accent:#72b7ff;--bad:#ff8d8d;--good:#8bd7a9}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf3f9;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+    main{max-width:1050px;margin:auto;padding:22px 16px 60px}h1{font-size:1.55rem;margin:0 0 5px}h2{font-size:1.15rem;margin:0 0 12px}h3{font-size:1rem;margin:18px 0 8px}
+    p,.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+    label{display:block;font-weight:650;margin:10px 0 5px}input{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;background:#0d141d;color:#fff;padding:12px;font:inherit}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    button{border:0;border-radius:9px;padding:12px 18px;background:#2879c7;color:white;font:inherit;font-weight:700;cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+    .status{padding:10px 12px;border-radius:9px;background:#101923;border:1px solid var(--line);white-space:pre-wrap}
+    .error{color:var(--bad)}.ok{color:var(--good)}.movie{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:start}
+    .poster{width:100%;max-height:230px;object-fit:contain;background:#0d141d;border-radius:8px}.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+    .field{border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0}.field small{display:block;color:var(--muted);font-size:.78rem}.field strong{overflow-wrap:anywhere}
+    .source{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 9px;margin:3px;font-size:.82rem}
+    .still-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}.still-grid img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#0d141d}.still-grid a{color:var(--accent);font-size:.82rem;overflow-wrap:anywhere}
+    .guide-category{border-top:1px solid var(--line);padding:10px 0}.guide-item{padding:8px 10px;margin:7px 0;background:#111a24;border-radius:8px}
+    .spoiler{border-left:3px solid #e0a44c}.tag{font-size:.75rem;color:#ffd18a;font-weight:750}.missing{color:var(--muted)}
+    details{margin-top:8px}summary{cursor:pointer;color:var(--accent)}a{color:var(--accent)}
+    @media(max-width:600px){main{padding:16px 12px 40px}.grid,.kv{grid-template-columns:1fr}.movie{grid-template-columns:100px 1fr}.panel{padding:13px}}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Disfilm Research Lab</h1>
+    <p>Bağımsız IMDb araştırma deneyi · Mevcut Disfilm uygulamasından ve veritabanlarından ayrıdır.</p>
+  </header>
+  <section class="panel">
+    <div class="grid">
+      <div>
+        <label for="imdbId">IMDb ID</label>
+        <input id="imdbId" value="tt0133093" inputmode="text" autocomplete="off" spellcheck="false" placeholder="tt0133093">
+      </div>
+      <div>
+        <label for="backendUrl">Bağımsız backend adresi</label>
+        <input id="backendUrl" inputmode="url" placeholder="https://research-lab-proje-adin.vercel.app">
+      </div>
+    </div>
+    <div class="actions"><button id="runResearch">Araştırmayı başlat</button></div>
+    <p class="muted">Oturum açmadan erişilebilen IMDb sayfaları normal HTTP erişimiyle araştırılır. CAPTCHA veya erişim koruması algılanırsa ilgili istek durdurulur.</p>
+  </section>
+  <section id="statusPanel" class="panel" aria-live="polite" hidden>
+    <h2>İşlem durumu</h2><div id="status" class="status">Hazırlanıyor…</div>
+  </section>
+  <section id="results" hidden>
+    <div class="panel"><h2>Film bilgileri</h2><div id="movie"></div></div>
+    <div class="panel"><h2>Kaynak ve doğrulama</h2><div id="sources"></div><div id="provenance"></div></div>
+    <div class="panel"><h2>Sahne görselleri</h2><div id="stills"></div></div>
+    <div class="panel"><h2>Aile rehberi</h2><div id="parentGuide"></div></div>
+    <div class="panel"><h2>Eksik alanlar ve sınırlamalar</h2><div id="limitations"></div></div>
+    <details class="panel"><summary>Ham JSON yanıtını göster</summary><pre id="raw" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
+  </section>
+</main>
+<script type="module" src="./research-lab.js"></script>
+</body>
+</html>
