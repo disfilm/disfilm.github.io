@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IMDb Veri Çekici - GitHub Pages Demo</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #121212; color: #e0e0e0; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .search-box { display: flex; gap: 10px; margin-bottom: 20px; }
+        input { flex: 1; padding: 12px; border-radius: 6px; border: 1px solid #333; background: #1e1e1e; color: #fff; font-size: 16px; }
+        button { padding: 12px 24px; border-radius: 6px; border: none; background: #f5c518; color: #000; font-weight: bold; cursor: pointer; font-size: 16px; }
+        button:hover { background: #e2b616; }
+        .card { background: #1e1e1e; border-radius: 8px; padding: 20px; margin-bottom: 20px; border: 1px solid #2c2c2c; }
+        .header-grid { display: grid; grid-template-columns: 200px 1fr; gap: 20px; }
+        .poster { width: 100%; border-radius: 6px; }
+        .badge { display: inline-block; background: #333; padding: 4px 10px; border-radius: 4px; margin-right: 6px; font-size: 13px; }
+        .rating { color: #f5c518; font-size: 20px; font-weight: bold; }
+        .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; }
+        .gallery img { width: 100%; height: 120px; object-fit: cover; border-radius: 4px; }
+        .pg-item { border-bottom: 1px solid #333; padding: 12px 0; }
+        .pg-item:last-child { border-bottom: none; }
+        .severity { font-weight: bold; padding: 2px 8px; border-radius: 4px; font-size: 12px; margin-left: 8px; }
+        .sev-None { background: #2e7d32; }
+        .sev-Mild { background: #558b2f; }
+        .sev-Moderate { background: #ef6c00; }
+        .sev-Severe { background: #c62828; }
+        details { margin-top: 8px; background: #262626; padding: 10px; border-radius: 4px; }
+        summary { cursor: pointer; color: #f5c518; font-weight: 500; }
+        .hidden { display: none; }
+        #status { margin-bottom: 15px; color: #aaa; }
+        @media (max-width: 600px) { .header-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>IMDb Veri Çekici (GitHub Pages)</h1>
+        <div class="search-box">
+            <input type="text" id="imdbIdInput" placeholder="IMDb ID girin (Örn: tt15398776)" value="tt15398776">
+            <button id="fetchBtn">Verileri Getir</button>
+        </div>
+        <div id="status"></div>
+        <div id="result" class="hidden"></div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
