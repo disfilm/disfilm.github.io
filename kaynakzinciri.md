@@ -118,12 +118,6 @@ df29-images-fix-patch.zip
 
 Sekizinci aşamada yalnızca `frontend/app-render.js`, `frontend/styles.css` ve frontend/backend `kaynakzinciri.md` kopyaları değiştirilir. Backend uygulama kodları, görsel API uçları, görsel benzerlik elemesi, 50 örnek analiz sınırı, kimlik doğrulama, görev kuyruğu, cron, anahtar havuzları, veritabanı şeması, Android TWA/Manifest/Java/Gradle/build workflow dosyaları değiştirilmez.
 
-### Kalıcı bakım talimatı
-
-Aşağıdaki kullanıcı talimatı sonraki bütün kaynak güncellemelerinde aynen korunur:
-
-> Amaçlanan değişiklikler dışında hiçbir işleve dokunma. Yanıtında hangi değişikliğin ne oranda yapıldığı, hangi değişiklik için hangi dosyada nasıl bir kod değişikliği yapıldığı konusunda teknik açıklamaların olduğu bir check-list hazırla. Verilen talimatların tamamını yerine getir ve gerçek çözümler üret, çözüm üretmiş gibi sahte kod değişiklikleri uydurma ve tamamlamadığın şeyleri tamamlamış gibi gösterme.
-
 ### Test ve doğrulama durumu
 
 Sekizinci aşama hazırlanırken `node --check frontend/app-render.js` sözdizimi kontrolü çalıştırılır. Kod kapsamı kontrolünde lightbox click delegation, `popstate`/`pushState` adımları ve kart ölçüsüne göre CSS değişkeni doğrulanır. Gerçek mobil tarayıcıda ve Android TWA üzerinde görsel açma, tarayıcı geri/ileri davranışı ve piksel düzeyinde pencere genişliği henüz gerçek cihaz testiyle doğrulanmadıkça tamamlanmış sayılmaz.
@@ -175,3 +169,52 @@ Aşağıdaki kullanıcı talimatı sonraki bütün kaynak güncellemelerinde ayn
 ### Test ve doğrulama durumu
 
 Dokuzuncu aşamada değiştirilen frontend JavaScript dosyaları için `node --check` sözdizimi denetimi yapılır. Yeni Service Worker testleri ve ilgili önceki galeri testleri birlikte **19/19 başarılıdır**. Daha geniş seçilmiş regresyon grubunda 26 testten 25'i başarılıdır; tek başarısızlık, değiştirilmeyen `user-ui4.js` içindeki beş kaynak bölümüne ilişkin önceki `DF24-uptade-8` beklentisidir (`<option value="likes" selected>En beğenilenler`); bu dosya ve davranış dokuzuncu aşamada değiştirilmemiştir. Chromium ile gerçek DOM/tarayıcı etkileşim testi başlatılmaya çalışılmış, ancak mevcut çalışma ortamındaki Chromium işlemi basit boş sayfada dahi zaman aşımına uğramıştır. Bu nedenle lightbox tıklaması, gerçek `popstate`/hash navigasyonu ve piksel düzeyindeki modal genişliği gerçek tarayıcıda doğrulanmış sayılmaz. Android 9/TWA gerçek cihaz testi ve canlı GitHub Pages dağıtım testi de bu paketin hazırlanması sırasında yapılmamıştır.
+
+## Onuncu aşama: Aile Rehberi sınıflandırması ve kaynak pencereleri
+
+10. `df29-guide-patch.zip` — dokuzuncu aşama olan `df29-images-fix-2-patch.zip` ve önceki sekiz aşamanın birleşik çıktısı üzerine uygulanır. Bu aşama yalnızca Aile Rehberi AI sınıflandırma talimatlarını, film kartındaki Aile Rehberi kaynak arayüzünü, ilgili modal/yenileme akışını, bu değişikliklere ait testleri ve iki depoda eş tutulması gereken bu belgeyi günceller.
+
+### Onuncu aşamanın tek ZIP içindeki yapısı
+
+```text
+df29-guide-patch.zip
+├── frontend/
+│   ├── app-render.js
+│   ├── styles.css
+│   └── kaynakzinciri.md
+└── backend/
+    ├── config.js
+    ├── fields.config.js
+    ├── tests/
+    │   ├── df29-guide-patch.test.mjs
+    │   ├── package8-ui.test.mjs
+    │   ├── dec17-package6-requested-fixes.test.mjs
+    │   ├── df23-ui.test.mjs
+    │   └── df24-uptade-3-regressions.test.mjs
+    └── kaynakzinciri.md
+```
+
+### Teknik değişiklikler
+
+- `frontend/app-render.js`: Film kartındaki Aile Rehberi alanında eski iç içe açılır alan ve onun içindeki MDBList/IMDb kaynak düğmeleri kaldırılır. Yerine varsayılan olarak kapalı dört ayrı kaynak düğmesi, istenen sırayla `Temel Değerlendirme`, `IMDb`, `MDBList`, `DoesTheDogDie` eklenir. Kaynak penceresi ilk açıldığında ilgili kaynak isteği başlatılır; önceden bulunan veriye güvenilip yeni pencere açılışında kaynak çağrısı atlanmaz.
+- `frontend/app-render.js`: Temel Değerlendirme penceresi `family_content` AI verisini, IMDb penceresi Crawlora/IMDb Parents Guide yanıtını, MDBList penceresi `parents_guide` verisini, DoesTheDogDie penceresi `doesthedogdie_info` verisini kullanır. IMDb ve MDBList yanıtları JSON ham metni olarak değil, kategori/alan başlıkları ve açıklamalarıyla okunabilir içerik olarak gösterilir. DoesTheDogDie konu özeti kendi penceresinde kalır; konuya ait topluluk ayrıntısı düğmeleri mevcut ayrı `/doesthedogdie/ratings` çağrısını korur.
+- `frontend/app-render.js`: Aile Rehberi sınıflandırması önce `İçerik` düzeyini (none/few/side/main), sonra `Yaklaşım` değerini (bad/neutral/legit), en son serbest açıklamayı gösterir. Eksik/null sınıflandırma boş veya `null` metni olarak gösterilmez; mevcut `family_content` alanını yeniden çağıran `?` düğmesi gösterilir. Modal, kart yenilemesi kart DOM'unu değiştirse bile açık kalır ve yenilenen karta yeniden bağlanır; modalın kendi tıklama alanı da kaynak/yenileme olaylarını dinler. Cinsel içerik satırındaki mevcut yetişkin içerik özeti ve kaynak/yenileme kontrolleri korunur.
+- `frontend/styles.css`: Dört kaynak düğmesi iki sütunlu ızgarada ikişerli satırlara yerleştirilir; her düğme kendi hücresinde sağa yaslanır. Kaynak pencereleri için okunabilir metin, kategori, kaynak satırı, hata ve mobil yerleşim stilleri eklenir.
+- `backend/fields.config.js`: Stage-2 AI alan talimatı, her trait için zorunlu dört içerik seviyesinden ve üç yaklaşım seçeneğinden birini seçmesini; serbest açıklamayı bu sınıflandırmalardan sonra yazmasını ister. `approach` alanı null bırakılmaz; içerik yoksa teknik varsayılan `neutral` seçilir. Yaklaşımın yalnızca yönetmen/karakterlerin açık beyanıyla belirlenmemesi; konu seçimi, anlatım çerçevesi, romantikleştirme, normalleştirme, olay örgüsünün ödüllendirdiği davranışlar ve karşıt görüşlerin ağırlığı üzerinden değerlendirilmesi açıklanır. Aynı cinsiyetten bireyler arasındaki ilişkiyi olumlu/romantik aşk hikâyesi olarak merkeze alan film örneği açıkça belirtilir.
+- `backend/config.js`: Aile Rehberi filtre bağlamı aynı dört içerik ve üç yaklaşım ölçeğiyle tutarlı hale getirilir. Açık yönetmen beyanının yokluğunun tek başına tarafsızlık kanıtı olmadığı ve `neutral` seçiminin betimleyici/gözlemci çerçeveyle sınırlı olduğu açıklanır.
+- `backend/tests/df29-guide-patch.test.mjs`: Dört düğmenin sırasını, iki sütunlu düzeni, modal kaynak çağrılarını, okunabilir kaynak render'ını, modal yenileme bağını ve AI sınıflandırma kurallarını denetleyen dört odaklı test eklenir.
+- `backend/tests/package8-ui.test.mjs`, `backend/tests/dec17-package6-requested-fixes.test.mjs`, `backend/tests/df23-ui.test.mjs`, `backend/tests/df24-uptade-3-regressions.test.mjs`: Eski “DoesTheDogDie Aile Rehberi içine gömülür” ve eski iki kaynak düğmesi beklentileri, yeni dört ayrı kaynak penceresi davranışına göre güncellenir. Ayrıca mevcut WebP hata metni ve AI render'ının modal içindeki yeni çağrı konumuyla ilgili eski test beklentileri gerçek kaynak davranışına eşitlenir; ürün kodunda galeri veya puanlama davranışı değiştirilmez.
+
+### Korunan kapsam
+
+Yalnızca yukarıda listelenen frontend/backend dosyaları ve test dosyaları değiştirilir. AI aile rehberi sınıflandırma prompt'u dışında diğer AI alan talimatları; filtre eşleştirme mantığı; aile filtresinin IMDb Parents Guide yerine AI verisine dayanması; IMDb, MDBList ve DoesTheDogDie kaynaklarının mevcut backend uçları; kimlik doğrulama, kullanıcı/yönetici akışları, görev kuyruğu, cron, anahtar havuzları, önbellekler, veritabanı şeması/migration'ları, Android TWA/Manifest/Java/Gradle/build workflow dosyaları ve görsel galeri işlevleri değiştirilmez. Yeni migration veya şema değişikliği yoktur.
+
+### Kalıcı bakım talimatı
+
+Aşağıdaki kullanıcı talimatı sonraki bütün kaynak güncellemelerinde aynen korunur:
+
+> Amaçlanan değişiklikler dışında hiçbir işleve dokunma. Yanıtında hangi değişikliğin ne oranda yapıldığı, hangi değişiklik için hangi dosyada nasıl bir kod değişikliği yapıldığı konusunda teknik açıklamaların olduğu bir check-list hazırla. Verilen talimatların tamamını yerine getir ve gerçek çözümler üret, çözüm üretmiş gibi sahte kod değişiklikleri uydurma ve tamamlamadığın şeyleri tamamlamış gibi gösterme.
+
+### Test ve doğrulama durumu
+
+Onuncu aşamada değiştirilen `frontend/app-render.js`, `backend/config.js`, `backend/fields.config.js` ve yeni test dosyası için `node --check` sözdizimi kontrolleri başarılıdır. Aile Rehberi, MDBList/IMDb/DoesTheDogDie, mevcut aile filtresi, kart yenilemesi ve ilgili kaynak/regresyon testlerinden oluşan odaklı grup **62/62 başarılıdır**. Daha geniş seçilmiş grupta, bu yamayla ilgisi olmayan eski beklenti testleri (`df24-uptade-3-regressions.test.mjs` içindeki galeri yenileme hata metni ve Rotten Tomatoes fallback beklentileri; `df23-ui.test.mjs` içindeki eski başlık/logo ölçüsü ve görsel küçük resim beklentisi) başarısızdır; Aile Rehberi sınıflandırma ve dört kaynak düğmesi testleri başarılıdır. Tüm backend test paketi ayrıca çalıştırılmış, ancak 200 saniyelik çalışma sınırına ulaşarak 329 testten sonra tamamlanmadan durmuştur; bu nedenle tam backend test paketi başarılı sayılmaz. Gerçek mobil tarayıcı/Android 9 cihazında modal görünümü ve canlı IMDb/MDBList/DoesTheDogDie API çağrıları uçtan uca doğrulanmamıştır.

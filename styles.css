@@ -1766,3 +1766,25 @@ header .data-saver-control{position:absolute;top:40px;right:12px;z-index:121;}
 /* DF29 images fix: make gallery thumbnails explicit lightbox launch targets. */
 .gallery-step-modal .gallery-modal-grid img[data-thumb-url]{cursor:zoom-in!important;pointer-events:auto!important;}
 .gallery-step-modal .gallery-step-panel{overflow-x:hidden!important;}
+
+/* df29-guide-patch: Aile Rehberi kaynak pencereleri ve iki sütunlu eylemler */
+.family-guide-source-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-content:end;justify-items:end;gap:6px 8px;width:100%;margin:4px 0 2px;}
+.family-guide-source-actions button{justify-self:end;width:fit-content;max-width:100%;padding:6px 9px;border:1px solid var(--card-border);border-radius:6px;background:var(--card-bg);color:var(--text-main);font-size:.76rem;text-align:center;cursor:pointer;}
+.family-guide-source-actions button:hover{border-color:var(--accent-color,#5799ef);}
+.family-guide-source-modal{max-height:88vh;}
+.family-guide-source-body{min-height:0;overflow:auto;color:var(--text-main);font-size:.82rem;line-height:1.5;}
+.family-guide-source-body .family-guide-list{gap:7px;}
+.family-guide-source-body .family-guide-item{grid-template-columns:minmax(110px,30%) minmax(0,1fr);}
+.family-guide-part{display:inline;}
+.family-guide-separator{color:var(--text-muted);padding:0 2px;}
+.family-guide-refresh-question{vertical-align:middle;margin-left:3px;}
+.family-source-section{border:1px solid var(--card-border);border-radius:7px;padding:8px 10px;margin:7px 0;}
+.family-source-section h4{margin:0 0 5px;font-size:.84rem;}
+.family-source-section ul{margin:4px 0;padding-left:20px;}
+.family-source-row{display:grid;grid-template-columns:minmax(110px,30%) minmax(0,1fr);gap:8px;padding:4px 0;border-bottom:1px solid var(--card-border);}
+.family-source-row:last-child{border-bottom:0;}
+.family-source-severity{font-weight:500;color:var(--text-muted);font-size:.76rem;}
+.family-source-loading,.family-source-error,.family-guide-empty{margin:8px 0;}
+.family-source-error{color:var(--error-color);}
+.family-source-attribution{display:block;margin-top:8px;color:var(--text-muted);}
+@media(max-width:480px){.family-guide-source-actions button{font-size:.72rem;padding:6px 5px;}.family-guide-source-body .family-guide-item,.family-source-row{grid-template-columns:1fr;gap:2px;}}
