@@ -28,6 +28,17 @@ const GALLERY_CATEGORY_ORDER = ["still_frame", "behind_the_scenes", "event", "pu
 const GALLERY_SOURCE_CATEGORIES = { crawlora: GALLERY_CATEGORY_ORDER, tmdb: ["still_frame", "poster", "unknown"], kinopoisk: ["still_frame"], commons: ["still_frame"], wikidata: ["still_frame"], artwork: ["poster", "unknown"], internet: ["still_frame"] };
 const GALLERY_CATEGORY_LABELS = { still_frame: "Sahne", behind_the_scenes: "Sahne Arkası", event: "Etkinlik", publicity: "Tanıtım", poster: "Poster", product: "Ürün", production_art: "Yapım", unknown: "Diğer" };
 
+const familyGuideSourceCache = new Map();
+function familyGuideMovieKey(movie) {
+  const id = String(movie?.imdbID || movie?.imdb_id || movie?.id || movie?.tmdb_id || movie?.tmdbId || "").trim();
+  return id ? id.toLowerCase() : `${String(movie?.title || movie?.original_title || "").trim().toLocaleLowerCase("tr-TR")}::${String(movie?.year || movie?.release_date || "").slice(0, 4)}`;
+}
+function clearFamilyGuideSourceCache(movie) {
+  const prefix = `${familyGuideMovieKey(movie)}::`;
+  for (const key of familyGuideSourceCache.keys()) if (key.startsWith(prefix)) familyGuideSourceCache.delete(key);
+}
+window.__clearDisfilmFamilyGuideSourceCache = clearFamilyGuideSourceCache;
+let imdbGuideTranslationCounter = 0;
 const galleryBrowserPageCache = new Map();
 const galleryThumbnailDataCache = new Map();
 const galleryThumbnailLoadPromises = new WeakMap();
@@ -692,13 +703,12 @@ function formatDoesTheDogDie(info) {
     const otherLevels = item.levels.filter(level => level !== item.severityWinner).map(level => `${esc(localize(level.label))}: ${level.count}`).join(" · ");
     const category = item.topicCategoryName ? `<small class="dtdd-category-name">${esc(localize(item.topicCategoryName))}</small>` : "";
     const comments = item.comments ? `<span class="dtdd-comments">${esc(uiLabels.comments)}: ${item.comments}</span>` : "";
-    const detailButton = item.total || item.comments ? `<button type="button" class="dtdd-ratings-button" data-dtdd-itemid="${esc(info.id)}" data-dtdd-topicid="${esc(item.topicId)}">${esc(uiLabels.details)}</button>` : "";
-    return `<div class="family-guide-item dtdd-result-item"><div class="dtdd-result-title"><strong>${esc(localize(item.topicName || "İçerik uyarısı"))}</strong>${category}</div><span class="dtdd-result-data">${voteHtml}${severityHtml}${otherLevels ? `<span class="dtdd-severity-other">${otherLevels}</span>` : ""}${comments}${detailButton}</span></div>`;
+    return `<div class="family-guide-item dtdd-result-item"><div class="dtdd-result-title"><strong>${esc(localize(item.topicName || "İçerik uyarısı"))}</strong>${category}</div><span class="dtdd-result-data">${voteHtml}${severityHtml}${otherLevels ? `<span class="dtdd-severity-other">${otherLevels}</span>` : ""}${comments}</span></div>`;
   };
   const first = stats.slice(0, 10);
   const remaining = stats.slice(10);
   const moreHtml = remaining.length ? `<template class="dtdd-lazy-template">${remaining.map(rowHtml).join("")}</template><div class="dtdd-lazy-list"></div><button type="button" class="dtdd-more-button" data-dtdd-more>${esc(uiLabels.more)}</button>` : "";
-  return `<details class="dtdd-result-section dtdd-details-accordion"><summary>${esc(uiLabels.heading)}</summary><div class="dtdd-initial-list">${first.map(rowHtml).join("")}</div>${moreHtml}<div class="dtdd-attribution"><a href="https://www.doesthedogdie.com" target="_blank" rel="noopener noreferrer">Powered by DoesTheDogDie.com</a></div></details>`;
+  return `<div class="dtdd-result-section"><div class="dtdd-initial-list">${first.map(rowHtml).join("")}</div>${moreHtml}<div class="dtdd-attribution"><a href="https://www.doesthedogdie.com" target="_blank" rel="noopener noreferrer">Powered by DoesTheDogDie.com</a></div></div>`;
 }
 
 function formatEuropeanaInfo(info) {
@@ -736,7 +746,7 @@ function formatFamilyContent(fc, adult) {
     const val = fc[key];
     const label = tr((allTraits.find(t => t.key === key)?.label) || TRAIT_TR[key] || key.replace(/[_-]+/g, " ").replace(/\b\w/g, c => c.toUpperCase()));
     if (val == null || val === "") {
-      if (known.has(key) && Object.prototype.hasOwnProperty.call(fc, key)) rows.push(`<div class="family-guide-item"><strong>${esc(label)}</strong><div class="family-guide-value"><span class="family-guide-part"><strong>İçerik:</strong> ${refreshQuestion}</span><span class="family-guide-separator"> · </span><span class="family-guide-part"><strong>Yaklaşım:</strong> ${refreshQuestion}</span></div></div>`);
+      if (known.has(key) && Object.prototype.hasOwnProperty.call(fc, key)) rows.push(`<div class="family-guide-item"><strong>${esc(label)}</strong><div class="family-guide-value"><span class="family-guide-part"><strong>İçerik:</strong> ${refreshQuestion}</span><span class="family-guide-part"><strong>Yaklaşım:</strong> ${refreshQuestion}</span><span class="family-guide-part"><strong>Açıklama:</strong> ${refreshQuestion}</span></div></div>`);
       continue;
     }
     if (!known.has(key)) {
@@ -752,12 +762,13 @@ function formatFamilyContent(fc, adult) {
     const intensity = ["none","few","side","main"].includes(String(val.intensity || "").toLowerCase()) ? String(val.intensity).toLowerCase() : "";
     const approach = ["bad","neutral","legit"].includes(String(val.approach || "").toLowerCase()) ? String(val.approach).toLowerCase() : "";
     const contentDescription = val.content || val.description || val.summary || val.evidence || "";
+    const noContent = intensity === "none";
     const approachDetail = ({ bad:"Film bu içeriği olumsuz sonuçlarıyla veya eleştirel bir çerçevede sunar.", neutral:"Film içeriği onaylamadan ya da kınamadan, gözlemci/betimleyici bir çerçevede aktarır.", legit:"Film içeriği olumlayan, romantikleştiren, normalleştiren veya teşvik eden bir çerçevede sunar." })[approach] || "";
     const parts = [
       `<span class="family-guide-part"><strong>İçerik:</strong> ${intensity ? esc(contentLabels[intensity]) : refreshQuestion}</span>`,
-      `<span class="family-guide-part"><strong>Yaklaşım:</strong> ${approach ? `${esc(approachLabels[approach])}${approachDetail ? ` — ${esc(approachDetail)}` : ""}` : refreshQuestion}</span>`
+      `<span class="family-guide-part"><strong>Yaklaşım:</strong> ${noContent ? "İçerik yok." : approach ? `${esc(approachLabels[approach])}${approachDetail ? ` — ${esc(approachDetail)}` : ""}` : refreshQuestion}</span>`,
+      `<span class="family-guide-part"><strong>Açıklama:</strong> ${noContent || !contentDescription ? "İçerik yok." : renderTraitValue(contentDescription)}</span>`
     ];
-    if (contentDescription) parts.push(`<span class="family-guide-part"><strong>Açıklama:</strong> ${renderTraitValue(contentDescription)}</span>`);
     if (key === "sex_nudity") {
       const rawDetails = Array.isArray(val.details) ? val.details : (Array.isArray(val.details?.include) ? val.details.include : []);
       const details = rawDetails.map(item => {
@@ -777,11 +788,13 @@ function formatFamilyContent(fc, adult) {
     if (key === "propaganda") {
       const types = (val.details?.include || []).map(d => d.label || d.id).filter(Boolean);
       if (types.length) parts.push(`<span class="family-guide-part"><strong>Propaganda türü:</strong> ${types.map(item => esc(tr(item))).join(", ")}</span>`);
+      const direction = String(val.direction || val.details?.direction || "").toLowerCase();
+      const directionLabel = ({ pro:"Destekleyici / teşvik edici", anti:"Karşı-propaganda / karşı-reklam", mixed:"Hem destekleyici hem karşıt" })[direction];
+      if (directionLabel) parts.push(`<span class="family-guide-part"><strong>Yön:</strong> ${esc(directionLabel)}</span>`);
     }
-    rows.push(`<div class="family-guide-item"><strong>${esc(label)}</strong><div class="family-guide-value">${parts.join("<span class=\"family-guide-separator\"> · </span>")}</div></div>`);
+    rows.push(`<div class="family-guide-item"><strong>${esc(label)}</strong><div class="family-guide-value">${parts.join("")}</div></div>`);
   }
-  const aiNote = `<p class="family-guide-ai-note">AI değerlendirmesi: Önce İçerik düzeyi (4 seçenek), ardından filmin Yaklaşımı (3 seçenek) belirlenir. Serbest açıklama bu iki sınıflandırmadan sonra gelir. Eksik sınıflandırmalar ? düğmesiyle yeniden istenebilir.</p>`;
-  return `${aiNote}<div class="family-guide-list">${rows.length ? rows.join("") : `<p class="family-guide-empty">Henüz AI değerlendirmesi yok. <button type="button" class="field-refresh-empty" data-field-refresh="family_content" title="Aile Rehberi değerlendirmesini yenile">?</button></p>`}</div>`;
+  return `<div class="family-guide-list">${rows.length ? rows.join("") : `<p class="family-guide-empty">Henüz AI değerlendirmesi yok. <button type="button" class="field-refresh-empty" data-field-refresh="family_content" title="Aile Rehberi değerlendirmesini yenile">?</button></p>`}</div>`;
 }
 
 function familySourceLabel(value) {
@@ -814,16 +827,26 @@ function formatIMDbFamilyGuide(data) {
   const root = data?.data && typeof data.data === "object" ? data.data : data;
   const rawRows = root?.categories?.items || root?.categories || root?.items || root?.results || [];
   const categories = Array.isArray(rawRows) ? rawRows : [];
+  const severityLabels = { none:"Yok", mild:"Hafif", moderate:"Orta", severe:"Şiddetli" };
+  const translateControl = (text, targetId) => `<button type="button" class="imdb-guide-translate" data-imdb-text-translate="1" data-translate-target="${targetId}" data-translate-source="${esc(String(text))}">Çevir</button>`;
   const rows = categories.map(item => {
     if (!item || typeof item !== "object") return "";
     const name = item.name || item.category || item.title || "İçerik kategorisi";
-    const severity = item.severity || item.level || item.rating || item.severity_level || "";
+    const rawSeverity = String(item.severity || item.level || item.rating || item.severity_level || "");
+    const severityKey = rawSeverity.toLowerCase().replace(/[^a-z]/g, "");
+    const severity = severityLabels[severityKey] || rawSeverity;
+    const description = item.description || item.summary || item.detail || "";
+    const descriptionId = `imdb-guide-text-${++imdbGuideTranslationCounter}`;
+    const descriptionHtml = description ? `<p class="imdb-guide-description"><strong>Açıklama:</strong> <span id="${descriptionId}">${esc(String(description))}</span> ${translateControl(description, descriptionId)}</p>` : "";
     const rawItems = item.items || item.entries || item.examples || item.scenes || item.content || item.details || [];
     const entries = (Array.isArray(rawItems) ? rawItems : [rawItems]).map(entry => {
       const text = typeof entry === "string" ? entry : (entry?.text || entry?.description || entry?.content || entry?.title || entry?.summary || entry?.detail || "");
-      return text ? `<li>${esc(String(text).replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim())}${entry?.spoiler || entry?.is_spoiler ? ` <em>(spoiler)</em>` : ""}</li>` : "";
+      if (!text) return "";
+      const isSpoiler = Boolean(entry && typeof entry === "object" && (entry.spoiler || entry.is_spoiler));
+      const targetId = `imdb-guide-text-${++imdbGuideTranslationCounter}`;
+      return `<li>${isSpoiler ? `<strong>Spoiler:</strong> ` : ""}<span id="${targetId}">${esc(String(text).replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim())}</span>${isSpoiler ? ` ${translateControl(text, targetId)}` : ""}</li>`;
     }).filter(Boolean);
-    return `<section class="family-source-section"><h4>${esc(String(name))}${severity ? ` <span class="family-source-severity">${esc(String(severity))}</span>` : ""}</h4>${entries.length ? `<ul>${entries.join("")}</ul>` : `<p>Bu kategori için ayrıntılı örnek verilmedi.</p>`}</section>`;
+    return `<section class="family-source-section"><h4>${esc(String(name))}${severity ? ` <span class="family-source-severity">${esc(severity)}</span>` : ""}</h4>${descriptionHtml}${entries.length ? `<ul>${entries.join("")}</ul>` : `<p>Bu kategori için ayrıntılı örnek verilmedi.</p>`}</section>`;
   }).filter(Boolean);
   if (rows.length) return `${rows.join("")}<small class="family-source-attribution">Kaynak: <a href="https://www.imdb.com" target="_blank" rel="noopener noreferrer">IMDb</a> · Crawlora üzerinden alınmıştır.</small>`;
   const fallback = renderFamilySourceTree(root);
@@ -1274,7 +1297,7 @@ function renderFilmCard(m, filters = {}) {
     ["İç/Dış Mekân", m.indoor_ratio != null ? `${m.indoor_ratio}% ${window.disfilmTranslate ? window.disfilmTranslate("İç mekân") : "iç"} / ${100 - m.indoor_ratio}% ${window.disfilmTranslate ? window.disfilmTranslate("Dış mekân") : "dış"}` : null],
     ["Diyalog Yoğunluğu", (() => { const tr = key => window.disfilmTranslate ? window.disfilmTranslate(key) : key; const ai = m.dialogue_density != null ? `${tr("YZ analizi")}: ${m.dialogue_density}%` : `<button type="button" class="field-refresh-empty" data-field-refresh="dialogue_density" title="YZ diyalog yoğunluğunu yenile">YZ ?</button>${sourceInfoButton("dialogue_density", "Diyalog Yoğunluğu")}`; const sub = m.dialogue_density_subtitle != null ? `${tr("Altyazı analizi")}: ${m.dialogue_density_subtitle}%` : `<button type="button" class="field-refresh-empty" data-field-refresh="dialogue_density_subtitle" title="Altyazı diyalog yoğunluğunu yenile">Altyazı ?</button>${sourceInfoButton("dialogue_density_subtitle", "Altyazı Diyalog Yoğunluğu")}`; return `${ai} · ${sub}`; })(), true],
     ["Mekân Sayısı", m.location_count != null ? `${m.location_count}${m.location_count_source === "ai" || m.location_count_source === "ai-mode" ? " (YZ)" : m.location_count_source === "imdb_keyword" ? " (IMDb anahtar kelimesi)" : m.location_count_source ? " (tahmini)" : ""}` : null],
-    ["Aile Rehberi", (() => `<div class="family-guide-source-actions" aria-label="Aile Rehberi kaynakları"><button type="button" data-family-guide-source="ai">Temel Değerlendirme</button><button type="button" data-family-guide-source="imdb">IMDb</button><button type="button" data-family-guide-source="mdblist">MDBList</button><button type="button" data-family-guide-source="doesthedogdie">DoesTheDogDie</button></div>`)(), true],
+    ["Aile Rehberi", (() => { const buttons = [["ai","Yapay Zeka Değerlendirmesi"],["imdb","IMDb"],["mdblist","MDBList"],["doesthedogdie","DoesTheDogDie"]]; return `<div class="family-guide-source-actions" aria-label="Aile Rehberi kaynakları">${[0,2].map(start => `<div class="family-guide-source-row">${buttons.slice(start,start+2).map(([source,label]) => `<button type="button" data-family-guide-source="${source}" style="flex-grow:${Math.max(1,[...label].length)}">${label}</button>`).join("")}</div>`).join("")}</div>`; })(), true],
     ["Arşiv ve tarihsel materyaller", formatEuropeanaInfo(m.europeana_info), true],
     ["Özgün Eser", m.original_work == null ? null : (typeof m.original_work === "boolean" ? (m.original_work ? "Evet" : "Hayır") : m.original_work)],
   ];
@@ -2153,38 +2176,56 @@ function bindFilmCardEvents(container) {
       const card = familyGuideSourceBtn.closest(".film-card") || existingModal?.__familyGuideContext?.card;
       const movie = card ? (ARTICLE_MOVIE.get(card) || existingModal?.__familyGuideContext?.movie || {}) : {};
       const source = String(familyGuideSourceBtn.dataset.familyGuideSource || "");
-      const title = ({ ai:"Temel Değerlendirme", imdb:"IMDb", mdblist:"MDBList", doesthedogdie:"DoesTheDogDie" })[source] || "Aile Rehberi Kaynağı";
+      const title = ({ ai:"Yapay Zeka Değerlendirmesi", imdb:"IMDb", mdblist:"MDBList", doesthedogdie:"DoesTheDogDie" })[source] || "Aile Rehberi Kaynağı";
       const modal = openFamilyGuideSourceModal(title, `<p class="family-source-loading">${esc(title)} kaynağı çağrılıyor…</p>`, card, movie, source);
+      const cacheKey = `${familyGuideMovieKey(movie)}::${source}`;
+      const cached = familyGuideSourceCache.get(cacheKey);
       familyGuideSourceBtn.disabled = true;
       (async () => {
         try {
-          if (source === "ai") {
-            const updated = await fetchMovieDetails(movie, false, undefined, searchState.aiInstruction || "", ["family_content"]);
-            if (updated) Object.assign(movie, updated);
-            const html = formatFamilyContent(movie.family_content, movie.adult);
-            updateFamilyGuideSourceModal(title, html, card, movie, source);
-          } else if (source === "mdblist") {
-            const updated = await fetchMovieDetails(movie, false, undefined, "", ["parents_guide"]);
-            if (updated) Object.assign(movie, updated);
-            updateFamilyGuideSourceModal(title, formatMDBListFamilyGuide(movie.mdblist?.parents_guide || movie.parents_guide || null), card, movie, source);
-          } else if (source === "imdb") {
-            const imdbId = String(movie.imdbID || movie.imdb_id || "");
-            if (!/^tt\d{5,12}$/i.test(imdbId)) throw new Error("Geçerli IMDb kimliği bulunamadı.");
-            const params = new URLSearchParams({ id: imdbId, section: "parents-guide", movie_id: String(movie.id || ""), title: movie.original_title || movie.title || "", year: String(movie.release_date || "").slice(0,4) });
-            const response = await fetch(`${API_BASE}/imdb/title?${params}`, { credentials: "include" });
-            const payload = await response.json();
-            if (!response.ok || !payload.ok) throw new Error(payload.error || `IMDb Parents Guide HTTP ${response.status}`);
-            const data = payload.data;
-            movie.imdb_parents_guide = { data, mapped: data?.mapped || {}, fetched_at: Date.now(), source: "crawlora-imdb" };
-            updateFamilyGuideSourceModal(title, formatIMDbFamilyGuide(data), card, movie, source);
-          } else if (source === "doesthedogdie") {
-            const updated = await fetchMovieDetails(movie, false, undefined, "", ["doesthedogdie_info"]);
-            if (updated) Object.assign(movie, updated);
-            const html = formatDoesTheDogDie(movie.doesthedogdie_info) || `<p>DoesTheDogDie bu film için görüntülenebilir konu bildirimi döndürmedi.</p>`;
-            updateFamilyGuideSourceModal(title, html, card, movie, source);
+          if (cached?.html) {
+            updateFamilyGuideSourceModal(title, cached.html, card, movie, source);
+            return;
           }
+          let pending = cached?.promise;
+          if (!pending) {
+            pending = (async () => {
+              if (source === "ai") {
+                const updated = await fetchMovieDetails(movie, false, undefined, searchState.aiInstruction || "", ["family_content"]);
+                if (updated) Object.assign(movie, updated);
+                return formatFamilyContent(movie.family_content, movie.adult);
+              }
+              if (source === "mdblist") {
+                const updated = await fetchMovieDetails(movie, false, undefined, "", ["parents_guide"]);
+                if (updated) Object.assign(movie, updated);
+                return formatMDBListFamilyGuide(movie.mdblist?.parents_guide || movie.parents_guide || null);
+              }
+              if (source === "imdb") {
+                const imdbId = String(movie.imdbID || movie.imdb_id || "");
+                if (!/^tt\d{5,12}$/i.test(imdbId)) throw new Error("Geçerli IMDb kimliği bulunamadı.");
+                const params = new URLSearchParams({ id: imdbId, section: "parents-guide", movie_id: String(movie.id || ""), title: movie.original_title || movie.title || "", year: String(movie.release_date || "").slice(0,4) });
+                const response = await fetch(`${API_BASE}/imdb/title?${params}`, { credentials: "include" });
+                const payload = await response.json();
+                if (!response.ok || !payload.ok) throw new Error(payload.error || `IMDb Parents Guide HTTP ${response.status}`);
+                const data = payload.data;
+                movie.imdb_parents_guide = { data, mapped: data?.mapped || {}, fetched_at: Date.now(), source: "crawlora-imdb" };
+                return formatIMDbFamilyGuide(data);
+              }
+              if (source === "doesthedogdie") {
+                const updated = await fetchMovieDetails(movie, false, undefined, "", ["doesthedogdie_info"]);
+                if (updated) Object.assign(movie, updated);
+                return formatDoesTheDogDie(movie.doesthedogdie_info) || `<p>DoesTheDogDie bu film için görüntülenebilir konu bildirimi döndürmedi.</p>`;
+              }
+              throw new Error("Bilinmeyen Aile Rehberi kaynağı.");
+            })();
+            familyGuideSourceCache.set(cacheKey, { promise: pending });
+          }
+          const html = await pending;
+          familyGuideSourceCache.set(cacheKey, { html });
           if (card) ARTICLE_MOVIE.set(card, movie);
+          updateFamilyGuideSourceModal(title, html, card, movie, source);
         } catch (error) {
+          familyGuideSourceCache.delete(cacheKey);
           updateFamilyGuideSourceModal(title, `<p class="family-source-error">Kaynak sorgusu başarısız: ${esc(String(error?.message || error))}</p><button type="button" data-family-guide-source="${esc(source)}">Tekrar dene</button>`, card, movie, source);
         } finally { familyGuideSourceBtn.disabled = false; }
       })();

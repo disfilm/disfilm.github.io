@@ -2,7 +2,7 @@
 
 Bu belge, Disfilm frontend ve backend depolarında aynı içerikle tutulması gereken güncel ve ortak kaynak zincirini kaydeder. Her yeni kaynak sürümü veya yama hazırlandığında bu belge **zorunlu olarak güncellenmeli**; frontend ve backend depolarının ana dizinlerindeki kopyalar birebir aynı tutulmalıdır.
 
-## Dokuz aşamalı kaynak zinciri
+## On bir aşamalı kaynak zinciri
 
 Aşamalar aşağıdaki sırayla uygulanır. Her aşama, kendisinden önceki aşamanın birleşik çıktısını temel alır. Beşinci aşama frontend ve backend dosyalarını tek ZIP içinde taşıyan birleşik teslimattır. Altıncı aşama yalnızca Android TWA başlatma akışını düzeltir.
 
@@ -55,6 +55,7 @@ Altıncı aşamada kaynak zinciri beş önceki arşiv/yama sırasıyla yeniden o
 df29-images-patch.zip
 ├── frontend/
 │   ├── app-render.js
+│   ├── user-ui4.js
 │   ├── styles.css
 │   └── kaynakzinciri.md
 └── backend/
@@ -101,6 +102,7 @@ Yedinci aşama için `node --check` ile değiştirilen JavaScript dosyalarının
 df29-images-fix-patch.zip
 ├── frontend/
 │   ├── app-render.js
+│   ├── user-ui4.js
 │   ├── styles.css
 │   └── kaynakzinciri.md
 └── backend/
@@ -180,6 +182,7 @@ Dokuzuncu aşamada değiştirilen frontend JavaScript dosyaları için `node --c
 df29-guide-patch.zip
 ├── frontend/
 │   ├── app-render.js
+│   ├── user-ui4.js
 │   ├── styles.css
 │   └── kaynakzinciri.md
 └── backend/
@@ -218,3 +221,47 @@ Aşağıdaki kullanıcı talimatı sonraki bütün kaynak güncellemelerinde ayn
 ### Test ve doğrulama durumu
 
 Onuncu aşamada değiştirilen `frontend/app-render.js`, `backend/config.js`, `backend/fields.config.js` ve yeni test dosyası için `node --check` sözdizimi kontrolleri başarılıdır. Aile Rehberi, MDBList/IMDb/DoesTheDogDie, mevcut aile filtresi, kart yenilemesi ve ilgili kaynak/regresyon testlerinden oluşan odaklı grup **62/62 başarılıdır**. Daha geniş seçilmiş grupta, bu yamayla ilgisi olmayan eski beklenti testleri (`df24-uptade-3-regressions.test.mjs` içindeki galeri yenileme hata metni ve Rotten Tomatoes fallback beklentileri; `df23-ui.test.mjs` içindeki eski başlık/logo ölçüsü ve görsel küçük resim beklentisi) başarısızdır; Aile Rehberi sınıflandırma ve dört kaynak düğmesi testleri başarılıdır. Tüm backend test paketi ayrıca çalıştırılmış, ancak 200 saniyelik çalışma sınırına ulaşarak 329 testten sonra tamamlanmadan durmuştur; bu nedenle tam backend test paketi başarılı sayılmaz. Gerçek mobil tarayıcı/Android 9 cihazında modal görünümü ve canlı IMDb/MDBList/DoesTheDogDie API çağrıları uçtan uca doğrulanmamıştır.
+
+
+## On birinci aşama: Aile Rehberi kaynak önbelleği, gösterim ve değerlendirme düzeltmeleri
+
+11. `df29-guide-fix-patch.zip` — onuncu aşama `df29-guide-patch.zip` ve önceki dokuz aşamanın birleşik çıktısı üzerine uygulanır.
+
+### On birinci aşamanın tek ZIP içindeki yapısı
+
+```text
+df29-guide-fix-patch.zip
+├── frontend/
+│   ├── app-render.js
+│   ├── user-ui4.js
+│   ├── styles.css
+│   └── kaynakzinciri.md
+└── backend/
+    ├── config.js
+    ├── fields.config.js
+    ├── tests/
+    │   ├── df29-guide-patch.test.mjs
+    │   ├── dec17-package6-requested-fixes.test.mjs
+    │   ├── df23-ui.test.mjs
+    │   └── package8-ui.test.mjs
+    └── kaynakzinciri.md
+```
+
+### Teknik değişiklikler ve kontrol listesi
+
+- `frontend/app-render.js`: Kaynak düğmesi `Temel Değerlendirme` yerine `Yapay Zeka Değerlendirmesi` olarak adlandırılır. Her film-kaynak çifti için bellek içi `Map` önbelleği ve eşzamanlı istek paylaşımı eklenir. Kaynak ilk kez çağrılıp başarılı yanıt verdiğinde oluşturulan görünüm saklanır; modal kapatılıp tekrar açıldığında aynı içerik gösterilir, kaynak yeniden çağrılmaz. Hata yanıtları önbelleğe alınmaz ve yeniden denemeye izin verir. Yalnızca Film Kartı Yönetimi penceresindeki `Yenile` işlemi ilgili film için dört kaynak önbelleğini geçersiz kılar; normal modal aç/kapat, tek alan yenilemesi veya kart üzerindeki genel yenileme önbelleği temizlemez.
+- `frontend/app-render.js`: AI değerlendirmesinin giriş açıklaması kaldırılır. İçerik, Yaklaşım ve Açıklama alanları ayrı satırlara alınır; cinsel içerik satırındaki Özel ayrıntılar da aynı satır düzenini kullanır. İçerik seviyesi `none` olduğunda Yaklaşım ve Açıklama alanlarında yalnızca `İçerik yok.` gösterilir.
+- `frontend/app-render.js`: IMDb Parents Guide seviyeleri `None/Mild/Moderate/Severe` karşılıklarından `Yok/Hafif/Orta/Şiddetli` Türkçe değerlerine dönüştürülür. Kategori açıklaması ve her spoiler girdisi için mevcut `/translate/review` uç noktasını kullanan ayrı `Çevir` düğmesi oluşturulur.
+- `frontend/app-render.js`: DoesTheDogDie kaynak düğmesi `doesthedogdie_info` alanını diğer kaynak düğmeleriyle aynı lazy-fetch akışında yükler. Konu satırlarının içindeki ayrı `Ayrıntılar` düğmesi ve kaynak penceresinin içindeki `DoesTheDogDie ayrıntıları` açılır başlığı kaldırılır; konu özeti doğrudan kaynak penceresinde görünür, mevcut topluluk verisi özeti ve sayfalı liste korunur.
+- `frontend/user-ui4.js`: Film Kartı Yönetimi içindeki `Yenile` işlemi backend yenilemesi başarıyla tamamlandıktan sonra ilgili film-kaynak önbelleğini temizler; ardından kartın güncel verisi yeniden yüklenir. Yönetim penceresindeki normal açma/kapatma veya yalnızca kayıt işlemi cache invalidation yapmaz.
+- `frontend/app-render.js` ve `frontend/styles.css`: Dört kaynak düğmesi ikişerli iki satırda tutulur. Her satırdaki iki düğmenin esnek genişlikleri metin karakter sayısına göre ayarlanır; mobilde taşma önlenir.
+- `backend/fields.config.js` ve `backend/config.js`: Propaganda/reklam değerlendirmesi hem teşvik edici (`pro`) hem karşıt/kötüleyici (`anti`) hem de iki yönlü (`mixed`) anlatımı kapsar. Ürün/marka/hizmet övgüsü ve tanıtımı kadar ürün kötüleme, değersizleştirme ve satın almaktan caydırma da advertising değerlendirmesine dahil edilir. AI prompt'unda `direction` alanının `pro|anti|mixed` değerlerinden biri olması zorunlu kılınır.
+- `backend/tests/df29-guide-patch.test.mjs`: Yeni adlandırma, kaynak önbelleği ve yenilemeyle invalidation, satır düzeni, içerik yok gösterimi, IMDb Türkçe seviye/çeviri düğmeleri, anti-propaganda/anti-reklam kapsamı ve DoesTheDogDie iç düğmesinin kaldırılması için odaklı regresyon kontrolleri eklenir.
+
+### Korunan kapsam
+
+Yalnızca yukarıda belirtilen dokuz uygulama/test dosyası ile iki eş kaynak zinciri belgesi değiştirilir. Kaynak API uçları, kimlik doğrulama, kullanıcı/yönetici iş akışları, film kartı yenilemesinin kendisi, veritabanı şeması/migration'ları, diğer filtreler, diğer AI alanları, görsel galerisi, TWA/Android dosyaları ve kaynak sağlayıcı anahtar havuzları değiştirilmez. Yeni API veya veritabanı migration'ı eklenmez.
+
+### Test ve doğrulama durumu
+
+`node --check` ile değiştirilen frontend/backend JavaScript ve test dosyalarının sözdizimi kontrolü yapılır. `node --test tests/df29-guide-patch.test.mjs tests/package8-ui.test.mjs tests/dec17-package6-requested-fixes.test.mjs` odaklı uyumluluk grubu **25/25 başarılıdır**. Daha geniş beş dosyalı seçilmiş grupta **39/43 başarılıdır**; kalan dört başarısızlık bu yamanın değiştirmediği önceki galeri/puanlama beklentileridir: DF23 başlık/logo ölçüsü, DF23 küçük görsel/lightbox kaynağı, DF24 galeri yenileme hata metni ve Rotten Tomatoes fallback eşikleri. Bu dört testin ilgili uygulama alanlarına bu yamada dokunulmamıştır. Gerçek IMDb/Crawlora, MDBList ve DoesTheDogDie servislerine canlı istek, mobil tarayıcı görünümü veya üretim dağıtımı uçtan uca test edilmemiştir.
