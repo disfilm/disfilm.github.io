@@ -847,16 +847,18 @@ function formatIMDbFamilyGuide(data) {
     const severity = severityLabels[severityKey] || rawSeverity;
     const description = item.description || item.summary || item.detail || "";
     const descriptionId = `imdb-guide-text-${++imdbGuideTranslationCounter}`;
-    const descriptionHtml = description ? `<p class="imdb-guide-description"><strong>Açıklama:</strong> <span id="${descriptionId}">${esc(String(description))}</span> ${translateControl(description, descriptionId)}</p>` : "";
+    const descriptionHtml = description ? `<p class="imdb-guide-description"><strong>Açıklama:</strong> <span class="imdb-guide-translation-target" id="${descriptionId}" data-translate-source="${esc(String(description))}">${esc(String(description))}</span> ${translateControl(description, descriptionId)}</p>` : "";
     const rawItems = item.items || item.entries || item.examples || item.scenes || item.content || item.details || [];
     const entries = (Array.isArray(rawItems) ? rawItems : [rawItems]).map(entry => {
       const text = typeof entry === "string" ? entry : (entry?.text || entry?.description || entry?.content || entry?.title || entry?.summary || entry?.detail || "");
       if (!text) return "";
       const isSpoiler = Boolean(entry && typeof entry === "object" && (entry.spoiler || entry.is_spoiler));
+      const cleanText = String(text).replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
       const targetId = `imdb-guide-text-${++imdbGuideTranslationCounter}`;
-      return `<li>${isSpoiler ? `<strong>Spoiler:</strong> ` : ""}<span id="${targetId}">${esc(String(text).replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim())}</span>${isSpoiler ? ` ${translateControl(text, targetId)}` : ""}</li>`;
+      return `<li>${isSpoiler ? `<strong>Spoiler:</strong> ` : ""}<span class="imdb-guide-translation-target" id="${targetId}" data-translate-source="${esc(cleanText)}">${esc(cleanText)}</span>${isSpoiler ? ` ${translateControl(cleanText, targetId)}` : ""}</li>`;
     }).filter(Boolean);
-    return `<section class="family-source-section"><h4>${esc(String(name))}${severity ? ` <span class="family-source-severity">${esc(severity)}</span>` : ""}</h4>${descriptionHtml}${entries.length ? `<ul>${entries.join("")}</ul>` : `<p>Bu kategori için ayrıntılı örnek verilmedi.</p>`}</section>`;
+    const categoryTranslate = (description || entries.length) ? ` <button type="button" class="imdb-guide-translate" data-imdb-category-translate="1">Çevir</button>` : "";
+    return `<section class="family-source-section"><h4>${esc(String(name))}${severity ? ` <span class="family-source-severity">${esc(severity)}</span>` : ""}${categoryTranslate}</h4>${descriptionHtml}${entries.length ? `<ul>${entries.join("")}</ul>` : `<p>Bu kategori için ayrıntılı örnek verilmedi.</p>`}</section>`;
   }).filter(Boolean);
   if (rows.length) return `${rows.join("")}<small class="family-source-attribution">Kaynak: <a href="https://www.imdb.com" target="_blank" rel="noopener noreferrer">IMDb</a> · Crawlora üzerinden alınmıştır.</small>`;
   const fallback = renderFamilySourceTree(root);
@@ -1339,7 +1341,7 @@ function renderFilmCard(m, filters = {}) {
     const labelText = window.disfilmTranslate ? window.disfilmTranslate(label) : label;
     const familyRefresh = "";
     const valueTag = label === "Aile Rehberi" ? "div" : "span";
-    return `<div class="detail-row" ${field ? `data-detail-field="${esc(field)}"` : ""}><span class="label">${esc(labelText)} ${refresh}${familyRefresh}</span><${valueTag} class="value">${inner}</${valueTag}></div>`;
+    return `<div class="detail-row${label === "Aile Rehberi" ? " family-guide-detail-row" : ""}" ${field ? `data-detail-field="${esc(field)}"` : ""}><span class="label">${esc(labelText)} ${refresh}${familyRefresh}</span><${valueTag} class="value">${inner}</${valueTag}></div>`;
   }).join("");
   const overview = localizedOverview || "";
   const plotTranslate = !m[`overview_${uiLang}`] && imdbPlotFallback && uiLang !== "en" ? `<button type="button" class="imdb-text-translate" data-imdb-text-translate="1" data-translate-source="${esc(imdbPlotFallback)}" data-translate-target="imdb-plot-${esc(m.id)}">Çevir</button>` : "";
@@ -2425,6 +2427,26 @@ function bindFilmCardEvents(container) {
       btn.disabled = true; btn.textContent = "Çevriliyor…";
       try { const response = await fetch(`${API_BASE}/translate/review`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, targetLanguage: window.DISFILM_LANGUAGE || "tr" }) }); const result = await response.json(); if (!response.ok || !result.translation) throw new Error(result.message || "Çeviri başarısız"); target.textContent = result.translation; btn.textContent = "Çevrildi"; }
       catch (error) { btn.textContent = "Tekrar dene"; btn.title = error.message; } finally { btn.disabled = false; }
+      return;
+    }
+    if (btn.matches("[data-imdb-category-translate]")) {
+      const section = btn.closest(".family-source-section");
+      const targets = [...(section?.querySelectorAll(".imdb-guide-translation-target") || [])];
+      if (!targets.length) return;
+      btn.disabled = true; const oldText = btn.textContent; btn.textContent = "Çevriliyor…";
+      try {
+        const translations = await Promise.all(targets.map(async target => {
+          const text = target.dataset.translateSource || target.textContent || "";
+          if (!text.trim()) return "";
+          const response = await fetch(`${API_BASE}/translate/review`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, targetLanguage: window.DISFILM_LANGUAGE || "tr" }) });
+          const result = await response.json();
+          if (!response.ok || !result.translation) throw new Error(result.message || "Çeviri başarısız");
+          return result.translation;
+        }));
+        targets.forEach((target, index) => { if (translations[index]) target.textContent = translations[index]; });
+        btn.textContent = "Çevrildi";
+      } catch (error) { btn.textContent = "Tekrar dene"; btn.title = error.message || String(error); }
+      finally { btn.disabled = false; }
       return;
     }
     if (btn.matches("[data-imdb-text-translate]")) {
