@@ -2522,3 +2522,49 @@ header .data-saver-control{position:absolute;top:40px;right:12px;z-index:121;}
 .score-card-ebert-value{
   font-weight:900!important;
 }
+
+/* DF30 score-card fix 9: exact Metacritic spacing, optical score centering,
+   additional RT lift/count sizing, and stronger Roger Ebert score weight. */
+/* Keep exactly the one literal HTML text space between each Metacritic number and label. */
+.score-card-panel-items-meta .score-card-count-text-label{
+  display:inline!important;
+  gap:0!important;
+  white-space:nowrap!important;
+}
+.score-card-panel-items-meta .score-card-count-number,
+.score-card-panel-items-meta .score-card-count-label{
+  display:inline!important;
+  margin:0!important;
+  padding:0!important;
+}
+.score-card-panel-items-meta .score-card-count{
+  top:2px!important;
+}
+/* Optical correction: the font's visible glyph mass sits low despite flex centering. */
+.score-card-panel-items-meta .score-card-metacritic{
+  padding-bottom:2px!important;
+}
+.score-card-panel-items-meta .score-card-metacritic.score-card-user{
+  padding-bottom:2px!important;
+}
+/* Move the complete Tomatometer/Popcornmeter score-and-label block 2px further up. */
+.score-card-panel-items-rt .score-card-grouped-child .score-card-middle{
+  top:-3px!important;
+}
+/* Move both RT vote/review counts another 2px up and increase them by 1pt. */
+.score-card-panel-items-rt .score-card-grouped-child .score-card-count{
+  top:2px!important;
+  font-size:calc(clamp(.37rem,1.15vw,.59rem) - 2pt)!important;
+}
+@media(max-width:360px){
+  .score-card-panel-items-rt .score-card-grouped-child .score-card-count{
+    font-size:calc(.37rem - 2pt)!important;
+  }
+}
+/* CSS font-weight tops out at 1000; add a subtle stroke to achieve the requested
+   further visual boldening beyond Fix 8's 900 without invalid font-weight values. */
+.score-card-ebert-value{
+  font-weight:1000!important;
+  -webkit-text-stroke:.25px currentColor!important;
+  paint-order:stroke fill!important;
+}

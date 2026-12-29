@@ -1118,7 +1118,27 @@ function renderFilmCard(m, filters = {}) {
   const rtIcon = rtN == null ? "" : rtCertifiedFresh ? "certified_fresh.svg" : rtN >= 60 ? "rt_rt.svg" : "rt_gt.svg";
   const rtScore = `<div class="score-card-rt-row">${rtIcon ? `<img class="score-card-rt-icon${rtCertifiedFresh ? " score-card-special-badge" : ""}" src="/assets/source-logos/${rtIcon}" alt="${rtCertifiedFresh ? "Certified Fresh" : ""}">` : ""}<strong class="score-card-rt-value${rtN === 100 ? " score-card-perfect-100" : ""}">${scoreDisplay(rt.rating, scoreText(rt.rating, "%"), "rotten_tomatoes_tomatometer", "Tomatometer")}</strong></div><span class="score-card-label">Tomatometer</span>`;
 
-  const popcorn = ratingState("rotten_tomatoes_popcornmeter");
+  const popcornState = ratingState("rotten_tomatoes_popcornmeter");
+  // Crawlora may return the audience score only inside its detail payload on the
+  // initial movie response; normalize that nested value before rendering the card.
+  const popDetailCandidates = [
+    popcornState.rating,
+    rtAudience,
+    rtScores.audience_verified,
+    rtScores.audience_all,
+    rtDetail
+  ].filter(value => value && typeof value === "object");
+  const popDetailRating = popDetailCandidates.find(value =>
+    value.value != null || value.rating != null || value.score != null || value.percentage != null
+  );
+  const popcornRating = popcornState.rating || (popDetailRating ? {
+    ...popDetailRating,
+    value: popDetailRating.value ?? popDetailRating.rating ?? popDetailRating.score ?? popDetailRating.percentage,
+    votes: popDetailRating.votes ?? popDetailRating.vote_count ?? popDetailRating.rating_count ?? popDetailRating.verified_votes ?? null,
+    source: "crawlora"
+  } : null);
+  const popcorn = { ...popcornState, rating: popcornRating,
+    stateClass: popcornRating && Number.isFinite(scoreNumber(popcornRating)) ? "" : popcornState.stateClass };
   if (popcorn.rating) popRoots.unshift(popcorn.rating);
   const popN = scoreNumber(popcorn.rating);
   const popBorder = popN == null ? "#E6E6E6" : popN >= 90 ? "#22A7A1" : popN >= 60 ? "#FFE400" : "#516464";
@@ -2088,7 +2108,10 @@ function bindFilmCardEvents(container) {
         const mdblistValue = updated.mdblist || {};
         const hasTargetValue = field.endsWith("_bundle") ? refreshFields.some(target => updated[target] != null)
           : ["rotten_tomatoes_tomatometer","rotten_tomatoes_popcornmeter","metacritic_metascore","metacritic_user_score","letterboxd","trakt","rogerebert"].includes(field)
-          ? (field === "trakt" ? updated.trakt_ratings?.trakt?.value != null : mdblistValue.ratings?.[field] != null)
+          ? (field === "trakt" ? updated.trakt_ratings?.trakt?.value != null
+            : field === "rotten_tomatoes_popcornmeter"
+              ? (mdblistValue.ratings?.[field] != null || updated.crawlora_ratings?.[field] != null || updated.rotten_tomatoes_detail?.audience_score != null || updated.crawlora_ratings?.rotten_tomatoes_detail?.audience_score != null || updated.crawlora_ratings?.rotten_tomatoes_detail?.scores?.audience_verified != null || updated.crawlora_ratings?.rotten_tomatoes_detail?.scores?.audience_all != null || updated.rotten_tomatoes_detail?.scores?.audience_verified != null || updated.rotten_tomatoes_detail?.scores?.audience_all != null || updated.rotten_tomatoes_popcornmeter != null)
+              : mdblistValue.ratings?.[field] != null)
           : field === "mdblist_ratings" ? Object.keys(mdblistValue.ratings || {}).length > 0
           : field === "parents_guide" || field === "reviews" || field === "formats" || field === "justwatch" || field.startsWith("release_dates_") || field.startsWith("awards_") ? mdblistValue[field] != null || (field === "release_dates_digital" && mdblistValue.release_dates?.digital != null) || (field === "release_dates_physical" && mdblistValue.release_dates?.physical != null)
           : updated[field] != null;
@@ -2131,6 +2154,11 @@ function bindFilmCardEvents(container) {
             nextRatings[field] = mergeIncoming(oldRatings[field], freshRatings[field]);
           }
           merged.mdblist = { ...(currentMovie.mdblist || {}), ratings: nextRatings };
+          if (field === "rotten_tomatoes_popcornmeter") {
+            if (hasIncoming(updated.crawlora_ratings)) merged.crawlora_ratings = mergeIncoming(currentMovie.crawlora_ratings, updated.crawlora_ratings);
+            if (hasIncoming(updated.rotten_tomatoes_detail)) merged.rotten_tomatoes_detail = mergeIncoming(currentMovie.rotten_tomatoes_detail, updated.rotten_tomatoes_detail);
+            if (hasIncoming(updated.rotten_tomatoes_popcornmeter)) merged.rotten_tomatoes_popcornmeter = mergeIncoming(currentMovie.rotten_tomatoes_popcornmeter, updated.rotten_tomatoes_popcornmeter);
+          }
         } else if (mdblistDirectFields.includes(field)) {
           const currentMDB = currentMovie.mdblist || {};
           const freshMDB = updated.mdblist || {};
