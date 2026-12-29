@@ -2130,3 +2130,244 @@ header .data-saver-control{position:absolute;top:40px;right:12px;z-index:121;}
   .score-card-panel-items-meta .score-card-meta-description{font-size:.37rem!important;}
 }
 
+
+
+/* DF30 score-card fix 4: bounded vertical stacks, base typography, and unified Metacritic white surface. */
+/* Rotten Tomatoes: keep the score/title block and count footer as one centered vertical group. */
+.score-card-panel-items-rt .score-card-grouped-child{
+  justify-content:center!important;
+  gap:0!important;
+}
+.score-card-panel-items-rt .score-card-grouped-child .score-card-middle{
+  display:flex!important;
+  flex:0 1 auto!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  width:100%!important;
+  min-height:0!important;
+  gap:2px!important;
+  overflow:visible!important;
+}
+.score-card-panel-items-rt .score-card-grouped-child .score-card-label{
+  display:block!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  margin:0!important;
+  text-align:center!important;
+}
+.score-card-panel-items-rt .score-card-grouped-child .score-card-footer{
+  position:relative!important;
+  display:flex!important;
+  flex:0 0 auto!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  margin:1px 0 0!important;
+  padding:0!important;
+}
+.score-card-panel-items-rt .score-card-grouped-child .score-card-refresh{
+  position:absolute!important;
+  left:0!important;
+  right:auto!important;
+  top:50%!important;
+  transform:translateY(-50%)!important;
+}
+.score-card-panel-items-rt .score-card-grouped-child .score-card-count{
+  display:flex!important;
+  flex:0 1 auto!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:100%!important;
+  max-width:100%!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+  text-align:center!important;
+  font-family:'Libre Franklin',Arial,sans-serif!important;
+  font-size:clamp(.37rem,1.15vw,.59rem)!important;
+  font-weight:500!important;
+  letter-spacing:.01em!important;
+  line-height:1.05!important;
+}
+.score-card-panel-items-rt .score-card-count-text-label,
+.score-card-panel-items-rt .score-card-count-number,
+.score-card-panel-items-rt .score-card-count-label{
+  text-transform:none!important;
+}
+
+/* The entire Metacritic panel, including its rounded corners and header logo area, is pure white. */
+.rating-strip > .score-card-panel-meta,
+.score-card-panel-meta .score-card-panel-logo,
+.score-card-panel-meta .score-card-panel-items-meta,
+.score-card-panel-items-meta .score-card-grouped-child{
+  background-color:#fff!important;
+}
+
+/* Metascore and User Score: logo, sentence-case descriptor, then count in separate grid rows.
+   The score tile/circle remains in its own right-hand column; no element can occupy another's row. */
+.score-card-panel-items-meta .score-card-grouped-child{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto!important;
+  grid-template-rows:minmax(0,1fr) auto!important;
+  grid-template-areas:'label score' 'footer score'!important;
+  align-items:center!important;
+  column-gap:4px!important;
+  row-gap:2px!important;
+  padding:1px 3px!important;
+  overflow:hidden!important;
+}
+.score-card-panel-items-meta .score-card-meta-logo{
+  grid-area:label!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:max-content max-content!important;
+  align-content:end!important;
+  justify-items:start!important;
+  align-items:start!important;
+  gap:2px!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:100%!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+  text-decoration:none!important;
+  white-space:normal!important;
+}
+.score-card-panel-items-meta .score-card-meta-logo .score-card-meta-source{
+  display:block!important;
+  flex:0 0 auto!important;
+  width:auto!important;
+  height:auto!important;
+  max-width:100%!important;
+  max-height:10px!important;
+  object-fit:contain!important;
+  transform:scale(.6)!important;
+  transform-origin:left center!important;
+}
+.score-card-panel-items-meta .score-card-meta-description{
+  display:block!important;
+  position:static!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  height:auto!important;
+  max-height:2.2em!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+  color:#222!important;
+  font-family:'Libre Franklin',Arial,sans-serif!important;
+  font-size:clamp(.36rem,1.38vw,.66rem)!important;
+  font-weight:400!important;
+  letter-spacing:.01em!important;
+  line-height:1.05!important;
+  text-align:left!important;
+  text-transform:none!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+}
+.score-card-panel-items-meta .score-card-middle{
+  grid-area:score!important;
+  display:flex!important;
+  flex:initial!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:auto!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  padding:0!important;
+  overflow:visible!important;
+}
+.score-card-panel-items-meta .score-card-footer{
+  grid-area:footer!important;
+  position:relative!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:auto!important;
+  min-width:0!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0 16px 0 0!important;
+  overflow:hidden!important;
+}
+.score-card-panel-items-meta .score-card-footer-spacer{display:none!important;}
+.score-card-panel-items-meta .score-card-refresh{
+  position:absolute!important;
+  left:auto!important;
+  right:0!important;
+  top:50%!important;
+  transform:translateY(-50%)!important;
+  width:13px!important;
+  min-width:13px!important;
+  height:13px!important;
+  margin:0!important;
+}
+.score-card-panel-items-meta .score-card-count{
+  display:flex!important;
+  flex:1 1 auto!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  height:auto!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+  color:#000!important;
+  font-family:'Libre Franklin',Arial,sans-serif!important;
+  font-size:clamp(.48rem,1.8vw,.72rem)!important;
+  font-weight:500!important;
+  letter-spacing:.01em!important;
+  line-height:1.05!important;
+  text-align:left!important;
+  text-overflow:clip!important;
+  white-space:normal!important;
+}
+.score-card-panel-items-meta .score-card-count-text-label{
+  display:flex!important;
+  flex:0 1 auto!important;
+  flex-wrap:wrap!important;
+  align-items:baseline!important;
+  justify-content:flex-start!important;
+  gap:2px!important;
+  max-width:100%!important;
+  white-space:normal!important;
+}
+.score-card-panel-items-meta .score-card-count-number,
+.score-card-panel-items-meta .score-card-count-label{
+  display:inline!important;
+  flex:0 1 auto!important;
+  margin:0!important;
+  padding:0!important;
+  color:#000!important;
+  font:inherit!important;
+  letter-spacing:inherit!important;
+  line-height:inherit!important;
+  text-transform:none!important;
+  white-space:nowrap!important;
+}
+@media(max-width:380px){
+  .score-card-panel-items-meta .score-card-meta-logo .score-card-meta-source{max-height:8px!important;}
+  .score-card-panel-items-meta .score-card-footer{padding-right:14px!important;}
+  .score-card-panel-items-meta .score-card-refresh{width:12px!important;min-width:12px!important;height:12px!important;}
+}
+@media(max-width:360px){
+  .score-card-panel-items-meta .score-card-meta-description,
+  .score-card-panel-items-meta .score-card-count{font-size:.46rem!important;}
+}
