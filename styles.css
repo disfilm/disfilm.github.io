@@ -1,3 +1,5 @@
+@import url("https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@700&display=swap");
+
 @font-face {
   font-family: "Metropolis";
   font-style: normal;
@@ -2442,3 +2444,50 @@ header .data-saver-control{position:absolute;top:40px;right:12px;z-index:121;}
 
 
 /* DF30 score-card fix 6: additional count typography, lowercase labels, clean Metacritic descriptors, and centered Ebert mark. */
+
+
+/* DF30 score-card fix 7: Metacritic marks/count alignment, RT count sizing, and Ebert typography. */
+.score-card-panel-items-meta .score-card-meta-logo{
+  overflow:visible!important;
+}
+.score-card-panel-items-meta .score-card-meta-logo .score-card-meta-source{
+  transform:translateY(4px) scale(1.4112)!important;
+  transform-origin:left center!important;
+}
+.score-card-panel-items-meta .score-card-count{
+  position:relative!important;
+  top:7px!important;
+  font-size:calc(clamp(.48rem,1.8vw,.72rem) - 3pt)!important;
+}
+@media(max-width:360px){
+  .score-card-panel-items-meta .score-card-count{font-size:calc(.46rem - 3pt)!important;}
+}
+.score-card-panel-items-rt .score-card-grouped-child .score-card-count{
+  font-size:calc(clamp(.37rem,1.15vw,.59rem) - 3pt)!important;
+  top:5px!important;
+}
+.score-card-ebert-value{
+  font-family:"Bodoni Moda",Georgia,"Times New Roman",serif!important;
+  font-weight:700!important;
+  letter-spacing:-.02em!important;
+}
+.score-card-ebert .score-card-count,
+.score-card-ebert .score-card-count-wrap.score-card-count-centered-icon{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  text-indent:0!important;
+  gap:0!important;
+}
+.score-card-ebert .score-card-count-icon{
+  position:static!important;
+  display:inline-block!important;
+  margin:0!important;
+  padding:0!important;
+  transform:none!important;
+  text-indent:0!important;
+}

@@ -1035,10 +1035,11 @@ function renderFilmCard(m, filters = {}) {
       : `<a class="score-card-logo" href="${href}" target="_blank" rel="noopener"><img src="${logo}" alt="${esc(label)}" loading="lazy"></a>`);
     const countText = count == null ? "?" : String(count);
     const countValue = count == null ? "" : `<span class="score-card-count-number">${esc(countText)}</span>`;
+    const cleanCountIcon = typeof countIcon === "string" ? countIcon.trim() : "";
     const countMarkup = countLabel
       ? (count == null ? "" : `<span class="score-card-count-wrap score-card-count-text-label">${countValue}<span class="score-card-count-label">${esc(countLabel)}</span></span>`)
-      : (countIcon
-        ? (count == null && countIcon !== "✒️" ? "" : `<span class="score-card-count-wrap ${countText ? "" : "score-card-count-no-number"} ${countIcon === "✒️" ? "score-card-count-centered-icon" : ""}">${countValue}<span class="score-card-count-icon" aria-hidden="true">${countIcon}</span></span>`)
+      : (cleanCountIcon
+        ? (count == null && cleanCountIcon !== "✒️" ? "" : `<span class="score-card-count-wrap ${countText ? "" : "score-card-count-no-number"} ${cleanCountIcon === "✒️" ? "score-card-count-centered-icon" : ""}">${countValue}<span class="score-card-count-icon" aria-hidden="true">${esc(cleanCountIcon)}</span></span>`)
         : countValue);
     const reviewsButton = ""; // Yorumlar tek merkezî film-kartı sekmesinden, kaynak bazında talep üzerine açılır.
     return `<article class="score-card ${className} ${stateClass}${groupedChild ? " score-card-grouped-child" : ""}" data-rating-source="${esc(key)}" style="${border}">
