@@ -2004,67 +2004,43 @@ header .data-saver-control{position:absolute;top:40px;right:12px;z-index:121;}
   .score-card-panel-items-meta .score-card-count{padding-left:13px!important;}
 }
 
-
-/* DF30 score-card fix 2 refinement: logo scale, white panel, exact score centering and vertical offsets. */
-/* The preceding df30-score-card-patch.zip panel rule capped these source marks at 10px;
-   60% of that rendered cap is 6px (4.8px on the compact layout). */
-.rating-strip > .score-card-panel-meta{background:#fff!important;}
+/* DF30 score-card fix 2 follow-up: center RT counts and scale Metacritic source marks to 60%. */
+/* df30-score-card-patch.zip used 10px desktop / 8px compact logo caps; retain those layout boxes
+   and scale the visible Metascore/User Score marks to exactly 60% of that size. */
 .score-card-panel-items-meta .score-card-meta-logo img{
   width:auto!important;
   height:auto!important;
-  max-width:60%!important;
-  max-height:6px!important;
+  max-width:100%!important;
+  max-height:10px!important;
+  transform:scale(.6)!important;
+  transform-origin:left bottom!important;
   object-fit:contain!important;
 }
-.score-card-panel-items-meta .score-card-middle{
-  display:flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  padding:0!important;
-  background:transparent!important;
+@media(max-width:380px){
+  .score-card-panel-items-meta .score-card-meta-logo img{max-height:8px!important;}
 }
-.score-card-panel-items-meta .score-card-middle > .score-card-meta-score-row{
-  position:relative!important;
+.score-card-panel-items-rt .score-card-grouped-child .score-card-footer{
   display:flex!important;
   align-items:center!important;
   justify-content:center!important;
   width:100%!important;
-  height:100%!important;
-  min-height:0!important;
-}
-.score-card-panel-items-meta .score-card-meta-score-row .score-card-metacritic:not(.score-card-user){
   position:relative!important;
-  display:flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  margin:0!important;
-  padding:0!important;
-  box-sizing:border-box!important;
-  line-height:1!important;
-  text-align:center!important;
-  transform:none!important;
-}
-.score-card-panel-items-meta .score-card-metacritic.score-card-user{
-  width:clamp(19px,5.4vw,34px)!important;
-  height:clamp(19px,5.4vw,34px)!important;
-  display:flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  margin:0!important;
-  padding:0!important;
-  box-sizing:border-box!important;
-  line-height:1!important;
-  text-align:center!important;
-  transform:translateY(-1px)!important;
-}
-.score-card-panel-items-rt .score-card-grouped-child .score-card-label{
-  position:relative!important;
-  top:1px!important;
 }
 .score-card-panel-items-rt .score-card-grouped-child .score-card-count{
-  position:relative!important;
-  top:2px!important;
+  display:flex!important;
+  flex:1 1 100%!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:100%!important;
+  margin:0 auto!important;
+  padding:0!important;
+  text-align:center!important;
 }
-@media(max-width:380px){
-  .score-card-panel-items-meta .score-card-meta-logo img{max-height:4.8px!important;}
+.score-card-panel-items-rt .score-card-grouped-child .score-card-count-text-label{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:max-content!important;
+  margin:0 auto!important;
+  text-align:center!important;
 }
