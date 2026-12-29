@@ -7,6 +7,7 @@ Bu belge, Disfilm frontend ve backend depolarında aynı içerikle tutulması ge
 Aşamalar aşağıdaki sırayla uygulanır. Her yama, önceki aşamaların birleşik çıktısının üzerine sırayla uygulanır. Sonraki aşamadaki dosyalar, aynı yoldaki önceki dosyaların yerini alır.
 
 1. `df30.zip` — temel proje arşividir. Üzerinde hiç değişiklik yapılmamış dosyalar yalnızca bu arşivde bulunabilir.
+2. `df30-score-card-patch.zip` — puan şeridini dört sütun/iki satır düzenine taşır; Rotten Tomatoes ve Metacritic kartlarını ortak panellerde gruplar, alt sıradaki dört sağlayıcı kartını kare tutar ve istenen Metacritic/Trakt gösterge düzeltmelerini uygular. Yalnızca bu yamanın içerdiği dosyalar değiştirilir.
 
 ## Depolardaki belge kopyaları
 
