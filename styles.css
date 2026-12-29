@@ -2371,3 +2371,49 @@ header .data-saver-control{position:absolute;top:40px;right:12px;z-index:121;}
   .score-card-panel-items-meta .score-card-meta-description,
   .score-card-panel-items-meta .score-card-count{font-size:.46rem!important;}
 }
+
+
+/* DF30 score-card fix 5: precise RT count typography/offset and 40% Metacritic mark enlargement. */
+/* Rotten Tomatoes: only the count row changes; Fix 4's title/score geometry remains untouched. */
+.score-card-panel-items-rt .score-card-grouped-child .score-card-count{
+  font-size:calc(clamp(.37rem,1.15vw,.59rem) - 1pt)!important;
+  top:3px!important;
+}
+
+/* Metacritic SVG wordmarks: Fix 4 rendered them at scale(.6); .84 is exactly 1.4x.
+   Keep the left edge fixed and preserve each SVG's intrinsic aspect ratio. */
+.score-card-panel-items-meta .score-card-meta-logo .score-card-meta-source{
+  justify-self:start!important;
+  margin-left:0!important;
+  margin-right:auto!important;
+  object-position:left center!important;
+  transform:scale(.84)!important;
+  transform-origin:left center!important;
+}
+
+/* Descriptor typography: 70% of the Fix 4 base size and +100 font-weight (400 -> 500). */
+.score-card-panel-items-meta .score-card-meta-description{
+  font-size:clamp(.252rem,.966vw,.462rem)!important;
+  font-weight:500!important;
+}
+@media(max-width:380px){
+  .score-card-panel-items-meta .score-card-meta-description{font-size:.259rem!important;}
+}
+@media(max-width:360px){
+  .score-card-panel-items-meta .score-card-meta-description{font-size:.322rem!important;}
+}
+
+/* Keep Metacritic review/vote counts in their own footer row with enough intrinsic height. */
+.score-card-panel-items-meta .score-card-grouped-child{
+  grid-template-rows:minmax(0,1fr) minmax(12px,max-content)!important;
+}
+.score-card-panel-items-meta .score-card-footer,
+.score-card-panel-items-meta .score-card-count{
+  overflow:visible!important;
+}
+.score-card-panel-items-meta .score-card-count{
+  font-size:calc(clamp(.48rem,1.8vw,.72rem) - 1pt)!important;
+}
+@media(max-width:360px){
+  .score-card-panel-items-meta .score-card-count{font-size:calc(.46rem - 1pt)!important;}
+}
