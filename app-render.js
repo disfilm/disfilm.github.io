@@ -1037,7 +1037,7 @@ function renderFilmCard(m, filters = {}) {
     const countValue = count == null ? "" : `<span class="score-card-count-number">${esc(countText)}</span>`;
     const cleanCountIcon = typeof countIcon === "string" ? countIcon.trim() : "";
     const countMarkup = countLabel
-      ? (count == null ? "" : `<span class="score-card-count-wrap score-card-count-text-label">${countValue}<span class="score-card-count-label">${esc(countLabel)}</span></span>`)
+      ? (count == null ? "" : `<span class="score-card-count-wrap score-card-count-text-label">${countValue}${String(key).startsWith("metacritic_") ? " " : ""}<span class="score-card-count-label">${esc(countLabel)}</span></span>`)
       : (cleanCountIcon
         ? (count == null && cleanCountIcon !== "✒️" ? "" : `<span class="score-card-count-wrap ${countText ? "" : "score-card-count-no-number"} ${cleanCountIcon === "✒️" ? "score-card-count-centered-icon" : ""}">${countValue}<span class="score-card-count-icon" aria-hidden="true">${esc(cleanCountIcon)}</span></span>`)
         : countValue);

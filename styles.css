@@ -2491,3 +2491,34 @@ header .data-saver-control{position:absolute;top:40px;right:12px;z-index:121;}
   transform:none!important;
   text-indent:0!important;
 }
+
+
+/* DF30 score-card fix 8: RT group lift, Metacritic count recovery, TMDB vote sizing, and Ebert weight. */
+/* Lift the complete Tomatometer/Popcornmeter score-and-label block by 1px. */
+.score-card-panel-items-rt .score-card-grouped-child .score-card-middle{
+  position:relative!important;
+  top:-1px!important;
+}
+/* Lift the RT vote/review count by 1px from Fix 7's top:5px position. */
+.score-card-panel-items-rt .score-card-grouped-child .score-card-count{
+  top:4px!important;
+}
+/* Metacritic count row: recover the clipped lower half and add the requested leading space. */
+.score-card-panel-items-meta .score-card-count{
+  top:3px!important;
+  padding-left:15px!important;
+}
+@media(max-width:360px){
+  .score-card-panel-items-meta .score-card-count{padding-left:13px!important;}
+}
+/* TMDB vote count only: reduce its size by one point. */
+.score-card-tmdb .score-card-count{
+  font-size:calc(clamp(.48rem,1.8vw,.72rem) - 1pt)!important;
+}
+@media(max-width:360px){
+  .score-card-tmdb .score-card-count{font-size:calc(.46rem - 1pt)!important;}
+}
+/* Roger Ebert written score: increase weight by 200 from Fix 7's 700. */
+.score-card-ebert-value{
+  font-weight:900!important;
+}
