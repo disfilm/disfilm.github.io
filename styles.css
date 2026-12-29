@@ -146,7 +146,6 @@ section h2 {
   .top-search {
     width: 100%;
   }
-}
 
 @media (max-width: 360px) {
   .brand-name {
@@ -2376,8 +2375,12 @@ header .data-saver-control{position:absolute;top:40px;right:12px;z-index:121;}
 /* DF30 score-card fix 5: precise RT count typography/offset and 40% Metacritic mark enlargement. */
 /* Rotten Tomatoes: only the count row changes; Fix 4's title/score geometry remains untouched. */
 .score-card-panel-items-rt .score-card-grouped-child .score-card-count{
-  font-size:calc(clamp(.37rem,1.15vw,.59rem) - 1pt)!important;
-  top:3px!important;
+  font-size:calc(clamp(.37rem,1.15vw,.59rem) - 2pt)!important;
+  top:4px!important;
+}
+.score-card-panel-items-rt .score-card-count-text-label,
+.score-card-panel-items-rt .score-card-count-label{
+  text-transform:lowercase!important;
 }
 
 /* Metacritic SVG wordmarks: Fix 4 rendered them at scale(.6); .84 is exactly 1.4x.
@@ -2387,7 +2390,7 @@ header .data-saver-control{position:absolute;top:40px;right:12px;z-index:121;}
   margin-left:0!important;
   margin-right:auto!important;
   object-position:left center!important;
-  transform:scale(.84)!important;
+  transform:scale(1.176)!important;
   transform-origin:left center!important;
 }
 
@@ -2412,8 +2415,30 @@ header .data-saver-control{position:absolute;top:40px;right:12px;z-index:121;}
   overflow:visible!important;
 }
 .score-card-panel-items-meta .score-card-count{
-  font-size:calc(clamp(.48rem,1.8vw,.72rem) - 1pt)!important;
+  font-size:calc(clamp(.48rem,1.8vw,.72rem) - 2pt)!important;
 }
 @media(max-width:360px){
-  .score-card-panel-items-meta .score-card-count{font-size:calc(.46rem - 1pt)!important;}
+  .score-card-panel-items-meta .score-card-count{font-size:calc(.46rem - 2pt)!important;}
 }
+
+/* Fix 6: hide the Metacritic acclaim descriptor; retain its separate count row. */
+.score-card-panel-items-meta .score-card-meta-description{
+  display:none!important;
+}
+.score-card-panel-items-meta .score-card-count-text-label,
+.score-card-panel-items-meta .score-card-count-label{
+  text-transform:lowercase!important;
+}
+
+/* Fix 6: center the Roger Ebert pen/logo glyph within its frame. */
+.score-card-ebert .score-card-logo,
+.provider.ebert .provider-logo{
+  display:flex!important;
+  justify-content:center!important;
+  text-align:center!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+}
+
+
+/* DF30 score-card fix 6: additional count typography, lowercase labels, clean Metacritic descriptors, and centered Ebert mark. */
