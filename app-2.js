@@ -1,5 +1,7 @@
 // app-2.js — Faz E: iki havuz + şeffaflık raporu
 // ✅ FAZ H: describeActiveFilters — propaganda details + freeText chip'e eklendi.
+const SEARCH_AUTO_STOP_MS = 90_000;
+const SEARCH_AUTO_STOP_MATCHES = 4;
 function canUseBulkRefresh() {
   const me = window.UserUI?.getCurrentUser?.();
   if (!me) return false;
@@ -32,6 +34,7 @@ function showSearchRunningControl() {
   document.getElementById("stopSearchBtn")?.addEventListener("click", () => {
     const button = document.getElementById("stopSearchBtn");
     if (!searchAbort || searchAbort.signal.aborted) return;
+    searchState.autoStopReason = "manual";
     if (button) { button.disabled = true; button.textContent = "Durduruluyor..."; }
     searchAbort.abort();
   }, { once: true });
@@ -49,13 +52,14 @@ function bindMoreBtn() {
       if (searchState.cycles % 2 === 0 && (searchState.expandLevel || 0) < 2) searchState.expandLevel = (searchState.expandLevel || 0) + 1;
     }
     if (!searchAbort || searchAbort.signal.aborted) searchAbort = new AbortController();
+    searchState.autoStopReason = null;
     showSearchRunningControl();
     try { await loadNextPage(searchAbort.signal); }
     catch (e) { if (e.name !== "AbortError") console.error(e); }
   });
   const bulk = document.getElementById("bulkRefreshBtn"); if (bulk) bulk.addEventListener("click", bulkRefresh);
 }
-const searchState = { searchId: "", query: "", aiInstruction: "", useAIPriority: false, showRejectedCandidates: false, rejectedMovies: [], priorityFeedback: [], excludedImdbIds: new Set(), prioritySeenIds: new Set(), prioritySeenTitles: new Set(), page: 1, totalPages: 1, sortIndex: 0, sortPages: [1,1,1,1], sortTotalPages: [1,1,1,1], sortExhausted: [false,false,false,false], cycles: 0, expandLevel: 0, filters: null, lastMovies: [], processedIds: new Set(), queue: [], poolStats: null, globalOffset: 0, globalExhausted: false, globalContainsMode: false, useGlobalArchive: true, searchDiagnostics: null };
+const searchState = { searchId: "", query: "", aiInstruction: "", useAIPriority: false, showRejectedCandidates: false, rejectedMovies: [], priorityFeedback: [], excludedImdbIds: new Set(), prioritySeenIds: new Set(), prioritySeenTitles: new Set(), page: 1, totalPages: 1, sortIndex: 0, sortPages: [1,1,1,1], sortTotalPages: [1,1,1,1], sortExhausted: [false,false,false,false], cycles: 0, expandLevel: 0, filters: null, lastMovies: [], processedIds: new Set(), queue: [], poolStats: null, globalOffset: 0, globalExhausted: false, globalContainsMode: false, useGlobalArchive: true, searchDiagnostics: null, autoStopReason: null };
 function currentSearchHeaders(extra = {}) {
   return {
     ...extra,
@@ -666,6 +670,7 @@ function buildImdbSearchParams(query, filters = {}) {
   const allowedGroups = new Set(["oscar_winner","oscar_nominee","emmy_winner","emmy_nominee","golden_globe_winner","golden_globe_nominee","best_picture_winner","best_director_winner","razzie_winner","razzie_nominee","top_100","top_250","top_1000","bottom_100","bottom_250","bottom_1000"]);
   setList("groups", [...(filters.award?.include || []), ...(filters.award_nom?.include || [])].map(item => String(item?.id || item?.label || "").toLowerCase().replace(/^imdb:/, "").replace(/[ -]+/g, "_")).filter(value => allowedGroups.has(value)));
   if (filters.adult === true || filters.include_adult === true) params.set("include_adult", "true");
+  else if (filters.adult === false) params.set("include_adult", "false");
   if (Number(filters.imdbMin) > 0 || Number(filters.imdbMax) < 10) { params.set("sort", "user_rating"); params.set("sort_order", "desc"); }
   else if (Number(filters.imdbVotesMin) > 0) { params.set("sort", "num_votes"); params.set("sort_order", "desc"); }
   const hasFilter = [...params.keys()].some(key => !["limit", "sort", "sort_order", "title_type"].includes(key));
@@ -678,8 +683,8 @@ async function fetchMoviesPage({ query, filters, page, signal, poolMode = "auto"
     params.set("query", query);
     params.set("language", (window.DISFILM_TMDB_LOCALE || "tr-TR"));
     params.set("page", String(page));
-    // Arama havuzunda iki tür de bulunmalı; kesin filtre backend'de uygulanır.
-    params.set("include_adult", "true");
+    // Yetişkin filtresi "Yok" seçildiyse TMDB aday havuzunda da yetişkin kayıtları dışarıda bırak.
+    params.set("include_adult", filters?.adult === false ? "false" : "true");
     const imdbParams = buildImdbSearchParams(query, filters) || new URLSearchParams({ title: query, limit: "50" });
     const omdbParams = new URLSearchParams({ s: query, type: "movie", page: String(page) });
     const imdbPromise = fetch(`${API_BASE}/imdb/search/title?${imdbParams}`, { signal, credentials: "include", headers: currentSearchHeaders() }).catch(error => { if (signal?.aborted) throw error; console.warn("IMDb title search supplement:", error.message); return null; });
@@ -1017,7 +1022,14 @@ function renderRejectedCandidateCards() {
 async function loadNextPage(signal) {
   const listEl = document.getElementById("resultsList"); const moreWrap = document.getElementById("moreWrap"); if (!listEl) return;
   listEl.querySelectorAll(".list-note").forEach(note => note.remove());
-  const initialResultsCount = searchState.lastMovies.length; const targetNewFilms = searchState.useAIPriority ? 10 : Math.min(100, Math.max(10, parseInt(document.getElementById("pageSize")?.value || "10")));
+  const initialResultsCount = searchState.lastMovies.length; const targetNewFilms = SEARCH_AUTO_STOP_MATCHES;
+  searchState.autoStopReason = null;
+  let autoStopReason = null;
+  let autoStopTimer = setTimeout(() => {
+    autoStopReason = "time_limit";
+    searchState.autoStopReason = autoStopReason;
+    if (searchAbort?.signal === signal && !signal?.aborted) searchAbort.abort();
+  }, SEARCH_AUTO_STOP_MS);
   if (searchState.searchDiagnostics) {
     const d = searchState.searchDiagnostics;
     d.loadCalls = (d.loadCalls || 0) + 1;
@@ -1152,17 +1164,27 @@ async function loadNextPage(signal) {
   const accImdbSet = new Set((searchState.filters.__accountExcludedImdbs || []).map(x => String(x).replace(/^tt/, "")));
   const accTmdbSet = new Set((searchState.filters.__accountExcludedTmdbIds || []).map(x => String(x)));
   const isAccountExcluded = (m) => { const imdb = String(m.imdb_id || m.imdbID || "").replace(/^tt/, ""); if (imdb && accImdbSet.has(imdb)) return true; if (m.id != null && accTmdbSet.has(String(m.id))) return true; return false; };
+  const matchesKnownAdultChoice = (movie) => {
+    if (searchState.filters?.adult == null) return true;
+    const raw = movie?.adult;
+    const actual = typeof raw === "boolean" ? raw : typeof raw === "number" && (raw === 0 || raw === 1) ? raw === 1 : typeof raw === "string" ? ({ true: true, false: false, "1": true, "0": false, yes: true, no: false }[raw.trim().toLowerCase()] ?? null) : null;
+    return actual == null || actual === (searchState.filters.adult === true);
+  };
   try {
     while ((searchState.lastMovies.length - initialResultsCount) < targetNewFilms) {
       if (signal?.aborted) throw new DOMException("İşlem iptal edildi", "AbortError");
-      let batch = searchState.queue.slice(0, TARGET_COUNT); searchState.queue = searchState.queue.slice(TARGET_COUNT);
+      const candidateBatchTarget = Math.max(1, targetNewFilms - (searchState.lastMovies.length - initialResultsCount));
+      let batch = searchState.queue.slice(0, candidateBatchTarget); searchState.queue = searchState.queue.slice(candidateBatchTarget);
+      const queuedAdultMatches = batch.filter(matchesKnownAdultChoice);
+      for (const movie of batch) if (!matchesKnownAdultChoice(movie)) removeProvisional(movie);
+      batch = queuedAdultMatches;
       pendingBatch = batch;
       let globalCatalogProvidedCandidates = searchState.useAIPriority && batch.length > 0;
       if (searchState.useAIPriority && !batch.length) {
-        researchText = "Yapay zekâ filtrelere göre yeni 10 film belirliyor..."; updateProgress();
+        researchText = `Yapay zekâ filtrelere göre en fazla ${targetNewFilms - (searchState.lastMovies.length - initialResultsCount)} yeni film belirliyor...`; updateProgress();
         const priorityResponse = await fetch(`${API_BASE}/ai-priority-candidates`, {
           method: "POST", credentials: "include", headers: currentSearchHeaders({ "Content-Type": "application/json" }),
-          body: JSON.stringify({ filters: searchState.filters, query: searchState.query || "", aiInstruction: searchState.aiInstruction, excludeIds: [...searchState.prioritySeenIds], excludeTitles: [...searchState.prioritySeenTitles], candidateFeedback: (searchState.priorityFeedback || []).slice(-40), __requestBudgetMs: 45000, limit: Math.max(1, 10 - (searchState.lastMovies.length - initialResultsCount)) }), signal
+          body: JSON.stringify({ filters: searchState.filters, query: searchState.query || "", aiInstruction: searchState.aiInstruction, excludeIds: [...searchState.prioritySeenIds], excludeTitles: [...searchState.prioritySeenTitles], candidateFeedback: (searchState.priorityFeedback || []).slice(-40), __requestBudgetMs: 45000, limit: Math.max(1, targetNewFilms - (searchState.lastMovies.length - initialResultsCount)) }), signal
         });
         if (!priorityResponse.ok) { const detail = await priorityResponse.json().catch(() => ({})); throw new Error(detail.error || `Öncelikli AI aday isteği başarısız: HTTP ${priorityResponse.status}`); }
         const priorityData = await priorityResponse.json();
@@ -1175,6 +1197,10 @@ async function loadNextPage(signal) {
           const id = String(candidate.id || ""); const titleKey = String(candidate._ai_priority_title || candidate.original_title || candidate.title || "").trim().toLowerCase();
           if (!id || searchState.processedIds.has(id) || searchState.prioritySeenIds.has(id) || (titleKey && previouslySeenTitles.has(titleKey))) continue;
           searchState.processedIds.add(id); searchState.prioritySeenIds.add(id); if (titleKey) searchState.prioritySeenTitles.add(titleKey);
+          if (!matchesKnownAdultChoice(candidate)) {
+            if (searchState.searchDiagnostics) trackSearchCandidate(candidate, "Yapay zekâ öncelikli aday", "locally_excluded", { reason: "Yetişkin Var/Yok filtresiyle eşleşmedi (TMDB adult alanı)." });
+            continue;
+          }
           candidate._ai_priority_candidate = true;
           renderProvisional(candidate, false);
           if (searchState.searchDiagnostics) trackSearchCandidate(candidate, "Yapay zekâ öncelikli aday", "queued", { reason: "Sabit kaynak taramasından önce yapay zekâ tarafından önerildi; sabit filtrelerde doğrulanacak." });
@@ -1187,7 +1213,7 @@ async function loadNextPage(signal) {
         researchText = `${batch.length} yapay zekâ adayı sabit filtrelerde doğrulanıyor...`; updateProgress();
       }
       if (!searchState.useGlobalArchive) searchState.globalExhausted = true;
-      if (!searchState.useAIPriority && searchState.useGlobalArchive && batch.length < TARGET_COUNT && !searchState.globalExhausted) {
+      if (!searchState.useAIPriority && searchState.useGlobalArchive && batch.length < candidateBatchTarget && !searchState.globalExhausted) {
         if (searchState.searchDiagnostics) {
           searchState.searchDiagnostics.globalRequests += 1;
           recordSearchDiagnostic(`Küresel arşiv isteği: offset ${searchState.globalOffset}`);
@@ -1196,7 +1222,7 @@ async function loadNextPage(signal) {
         // Önce salt-okunur Global Catalog sonucunu al; TMDB yalnızca katalog
         // hedef aday sayısını karşılamazsa tamamlayıcı aday kaynağı olarak taranır.
         const globalRequestStartedAt = Date.now();
-        globalSearchPromise = searchGlobalMovies(searchState.filters, TARGET_COUNT, signal, searchState.query || "", searchState.globalOffset, searchState.globalContainsMode, searchState.useGlobalArchive)
+        globalSearchPromise = searchGlobalMovies(searchState.filters, candidateBatchTarget, signal, searchState.query || "", searchState.globalOffset, searchState.globalContainsMode, searchState.useGlobalArchive)
           .then(data => {
             const movies = Array.isArray(data?.movies) ? data.movies : [];
             const visible = movies.filter(movie => !isAccountExcluded(movie));
@@ -1211,8 +1237,8 @@ async function loadNextPage(signal) {
         // read-only global archive query. Do not wait for one source before the other.
         const tmdbRequestStartedAt = Date.now();
         const firstPageRequest = searchState.query
-          ? fetchBothPools({ query: searchState.query, filters: searchState.filters, page: searchState.page, signal, onProvisional: movie => { if (!isAccountExcluded(movie)) renderProvisional(movie, false); } })
-          : fetchFourSortPages({ filters: searchState.filters, signal, onProvisional: movie => { if (!isAccountExcluded(movie)) renderProvisional(movie, false); } });
+          ? fetchBothPools({ query: searchState.query, filters: searchState.filters, page: searchState.page, signal, onProvisional: movie => { if (!isAccountExcluded(movie) && matchesKnownAdultChoice(movie)) renderProvisional(movie, false); } })
+          : fetchFourSortPages({ filters: searchState.filters, signal, onProvisional: movie => { if (!isAccountExcluded(movie) && matchesKnownAdultChoice(movie)) renderProvisional(movie, false); } });
         tmdbSearchPromise = firstPageRequest
           .then(data => ({ data, error: null, durationMs: Date.now() - tmdbRequestStartedAt }))
           .catch(error => ({ data: null, error, durationMs: Date.now() - tmdbRequestStartedAt }));
@@ -1220,8 +1246,8 @@ async function loadNextPage(signal) {
       if (searchState.filters.scanCacheFirst === true && !searchState.query && searchState.lastMovies.length === initialResultsCount && batch.length === 0) {
         try {
           researchText = "CSV önbelleği kontrol ediliyor..."; updateProgress();
-          const csvMovies = await searchCsvCache(searchState.filters, TARGET_COUNT, signal, "");
-          for (const cm of csvMovies) { const cid = String(cm.id); if (searchState.processedIds.has(cid)) continue; if (isAccountExcluded(cm)) continue; searchState.processedIds.add(cid); renderProvisional(cm, false); if (batch.length < TARGET_COUNT) batch.push(cm); else searchState.queue.push(cm); }
+          const csvMovies = await searchCsvCache(searchState.filters, candidateBatchTarget, signal, "");
+          for (const cm of csvMovies) { const cid = String(cm.id); if (searchState.processedIds.has(cid)) continue; if (isAccountExcluded(cm)) continue; searchState.processedIds.add(cid); renderProvisional(cm, false); if (batch.length < candidateBatchTarget) batch.push(cm); else searchState.queue.push(cm); }
           if (csvMovies.length) { researchText = `CSV önbelleğinden ${csvMovies.length} film bulundu`; updateProgress(); }
           else { researchText = ""; }
         } catch (e) { console.warn("[csv-search]", e.message); researchText = ""; }
@@ -1314,7 +1340,7 @@ async function loadNextPage(signal) {
           searchState.globalOffset = Number.isFinite(Number(pageData.nextOffset))
             ? Math.max(searchState.globalOffset, Number(pageData.nextOffset))
             : searchState.globalOffset + gMovies.length;
-          if (pageData.hasMore === false || gMovies.length === 0 || (gMovies.length < TARGET_COUNT && pageData.hasMore == null)) {
+          if (pageData.hasMore === false || gMovies.length === 0 || (gMovies.length < candidateBatchTarget && pageData.hasMore == null)) {
             searchState.globalExhausted = true;
           }
           const globalBatch = [];
@@ -1330,6 +1356,10 @@ async function loadNextPage(signal) {
             searchState.processedIds.add(gid);
             if (isAccountExcluded(gm)) {
               if (searchState.searchDiagnostics) trackSearchCandidate(gm, "Küresel arşiv", "locally_excluded", { reason: "Hesap listesinde mevcut (izlenecek/izlenmeyecek/hesap listesi)." });
+              continue;
+            }
+            if (!matchesKnownAdultChoice(gm)) {
+              if (searchState.searchDiagnostics) trackSearchCandidate(gm, "Küresel arşiv", "locally_excluded", { reason: "Yetişkin Var/Yok filtresiyle eşleşmedi (TMDB adult alanı)." });
               continue;
             }
             if (!filterWatchedLocally([gm]).length) {
@@ -1348,9 +1378,9 @@ async function loadNextPage(signal) {
           if (globalBatch.length) {
             globalCatalogProvidedCandidates = true;
             batch = globalBatch.concat(batch);
-            if (batch.length > TARGET_COUNT) {
-              searchState.queue = batch.slice(TARGET_COUNT).concat(searchState.queue);
-              batch = batch.slice(0, TARGET_COUNT);
+            if (batch.length > candidateBatchTarget) {
+              searchState.queue = batch.slice(candidateBatchTarget).concat(searchState.queue);
+              batch = batch.slice(0, candidateBatchTarget);
             }
             researchText = `Küresel arşivden ${globalBatch.length} aday bulundu.`;
           } else {
@@ -1361,15 +1391,15 @@ async function loadNextPage(signal) {
       }
       let exhaustedAllSorts = false;
       // Araştırma servisine tek istekte en fazla 10 aday göndermek için grup doldurulur.
-      while (!globalCatalogProvidedCandidates && batch.length < TARGET_COUNT) {
+      while (!globalCatalogProvidedCandidates && batch.length < candidateBatchTarget) {
         if (tmdbPrefetchedPageConsumed) { tmdbPrefetchedPageConsumed = false; continue; }
         if (isQuery && searchState.page > Math.min(searchState.totalPages || 1, MAX_PAGE)) { exhaustedAllSorts = true; break; }
         if (!isQuery && allDiscoverSortsExhausted()) { exhaustedAllSorts = true; break; }
         const currentSort = isQuery ? undefined : "four-parallel-desc-strategies";
         try {
           const pageData = isQuery
-            ? await fetchBothPools({ query: searchState.query, filters: searchState.filters, page: searchState.page, signal, onProvisional: movie => { if (!isAccountExcluded(movie)) renderProvisional(movie, false); } })
-            : await fetchFourSortPages({ filters: searchState.filters, signal, onProvisional: movie => { if (!isAccountExcluded(movie)) renderProvisional(movie, false); } });
+            ? await fetchBothPools({ query: searchState.query, filters: searchState.filters, page: searchState.page, signal, onProvisional: movie => { if (!isAccountExcluded(movie) && matchesKnownAdultChoice(movie)) renderProvisional(movie, false); } })
+            : await fetchFourSortPages({ filters: searchState.filters, signal, onProvisional: movie => { if (!isAccountExcluded(movie) && matchesKnownAdultChoice(movie)) renderProvisional(movie, false); } });
           if (isQuery) { searchState.totalPages = pageData.totalPages || 1; searchState.page += 1; }
           else { searchState.totalPages = Math.max(...(searchState.sortTotalPages || [1])); searchState.page = Math.max(...(searchState.sortPages || [1])); }
           if (pageData.poolStats) { stats.poolA += pageData.poolStats.a; stats.poolB += pageData.poolStats.b; }
@@ -1385,16 +1415,20 @@ async function loadNextPage(signal) {
           const duplicateMovies = results.filter(m => searchState.processedIds.has(String(m.id)));
           for (const m of fresh) searchState.processedIds.add(String(m.id));
           stats.candidatesSeen += fresh.length;
-          const visible = fresh.filter(m => !isAccountExcluded(m));
-          const filtered = filterWatchedLocally(visible);
+          const accountVisible = fresh.filter(m => !isAccountExcluded(m));
+          const adultVisible = accountVisible.filter(matchesKnownAdultChoice);
+          for (const movie of accountVisible) if (!matchesKnownAdultChoice(movie)) removeProvisional(movie);
+          const filtered = filterWatchedLocally(adultVisible);
           const filteredSet = new Set(filtered);
-          for (const movie of visible) if (!filteredSet.has(movie)) removeProvisional(movie);
+          for (const movie of adultVisible) if (!filteredSet.has(movie)) removeProvisional(movie);
           for (const movie of filtered) renderProvisional(movie, false);
+          const visible = accountVisible;
           if (searchState.searchDiagnostics) {
             const d = searchState.searchDiagnostics;
             d.tmdbCandidates += fresh.length;
-            d.accountExcluded += fresh.length - visible.length;
-            d.watchedExcluded += Math.max(0, visible.length - filtered.length);
+            d.accountExcluded += fresh.length - accountVisible.length;
+            d.localAdultExcluded = (d.localAdultExcluded || 0) + accountVisible.length - adultVisible.length;
+            d.watchedExcluded += Math.max(0, adultVisible.length - filtered.length);
             d.tmdbPassed += filtered.length;
             for (const m of duplicateMovies) trackSearchCandidate(m, m._pool === "A" ? "TMDB Havuz A" : m._pool === "B" ? "TMDB Havuz B" : "TMDB", "duplicate", { reason: "Aynı film daha önce işlendi." });
             const visibleIds = new Set(visible);
@@ -1402,6 +1436,7 @@ async function loadNextPage(signal) {
             for (const m of fresh) {
               const source = m._pool === "A" ? "TMDB Havuz A" : m._pool === "B" ? "TMDB Havuz B" : "TMDB (tek havuz)";
               if (isAccountExcluded(m)) trackSearchCandidate(m, source, "locally_excluded", { page: searchState.page - 1, reason: "Hesap listesinde mevcut (izlenecek/izlenmeyecek/hesap listesi)." });
+              else if (!matchesKnownAdultChoice(m)) trackSearchCandidate(m, source, "locally_excluded", { page: searchState.page - 1, reason: "Yetişkin Var/Yok filtresiyle eşleşmedi (TMDB adult alanı)." });
               else if (visibleIds.has(m) && !filteredIds.has(m)) trackSearchCandidate(m, source, "locally_excluded", { page: searchState.page - 1, reason: "Daha önce izlenmiş olarak işaretli (yerel izlenmiş listesi)." });
               else trackSearchCandidate(m, source, "queued", { page: searchState.page - 1, reason: "Yerel ön elemeden geçti; araştırma kuyruğunda." });
             }
@@ -1429,7 +1464,7 @@ async function loadNextPage(signal) {
       // filled the target, the page-loop never consumes this one-shot marker.
       tmdbPrefetchedPageConsumed = false;
       if (batch.length === 0) break;
-      const toResearch = batch.slice(0, TARGET_COUNT);
+      const toResearch = batch.slice(0, candidateBatchTarget);
       for (const candidate of toResearch) renderProvisional(candidate, false);
       pendingBatch = batch.slice(toResearch.length);
       if (pendingBatch.length) { searchState.queue = pendingBatch.concat(searchState.queue); pendingBatch = []; }
@@ -1587,6 +1622,9 @@ async function loadNextPage(signal) {
     }
     document.getElementById("progressBox")?.remove();
     document.getElementById("searchPendingNotice")?.remove();
+    const matchedThisTurn = searchState.lastMovies.length - initialResultsCount;
+    if (matchedThisTurn >= SEARCH_AUTO_STOP_MATCHES) { autoStopReason = "match_limit"; searchState.autoStopReason = autoStopReason; }
+    if (autoStopTimer) { clearTimeout(autoStopTimer); autoStopTimer = null; }
     // Varsayılan sıralama keşfedilme sırasıdır. Arama devam ederken veya
     // yeni sonuçlar geldikçe mevcut kartların konumu değiştirilmez.
     // Sayısal sıralama yalnızca kullanıcı açıkça bir sıralama seçerse uygulanır.
@@ -1612,7 +1650,7 @@ async function loadNextPage(signal) {
       renderCurrent();
       updateTransparencyStats({ matched: searchState.lastMovies.length, noMatch: false });
       if (newlyFound === 0) { const note = document.createElement("div"); note.className = "list-note"; if (cycles > 0 || expandLevel > 0) note.textContent = `Tüm sıralamalar ve genişletilmiş arama denendi. Bu filtrelerle eşleşen yeni film yok.`; else note.textContent = "Bu turda yeni film bulunamadı."; listEl.appendChild(note); setTimeout(() => note.remove(), 8000); }
-      else { const note = document.createElement("div"); note.className = "list-note"; note.style.background = "rgba(52,211,153,0.12)"; note.style.color = "#34d399"; note.textContent = `+${newlyFound} yeni film eklendi.`; listEl.appendChild(note); setTimeout(() => note.remove(), 4000); }
+      else { const note = document.createElement("div"); note.className = "list-note"; note.style.background = "rgba(52,211,153,0.12)"; note.style.color = "#34d399"; note.textContent = autoStopReason === "match_limit" ? `4 yeni film eşleşti. Arama duraklatıldı; kalan aramaya “Aramayı sürdür” ile devam edebilirsiniz.` : `+${newlyFound} yeni film eklendi.`; listEl.appendChild(note); setTimeout(() => note.remove(), 7000); }
     } else {
       updateTransparencyStats({ noMatch: true });
       listEl.innerHTML = `<p class="empty">Sonuç bulunamadı.<br><small style="color:var(--text-muted);">Aktif filtreler: <strong>${esc(describeActiveFilters(searchState.filters))}</strong><br>Filtreleri gevşetmeyi deneyin veya <em>Aramayı sürdür</em> ile daha fazla film tarayın.</small></p>`;
@@ -1622,10 +1660,12 @@ async function loadNextPage(signal) {
     renderExcludedImdbCopy();
     await persistCurrentSearch();
   } catch (e) {
-    if (e.name === "AbortError") {
+    if (autoStopTimer) { clearTimeout(autoStopTimer); autoStopTimer = null; }
+    if (e.name === "AbortError" || signal?.aborted) {
       if (pendingBatch.length) { searchState.queue = pendingBatch.concat(searchState.queue); pendingBatch = []; }
       document.getElementById("progressBox")?.remove(); document.getElementById("searchPendingNotice")?.remove();
       if (moreWrap) { moreWrap.innerHTML = '<button type="button" id="moreBtn" class="more-btn">Aramayı sürdür</button>'; bindMoreBtn(); }
+      const stopNote = document.createElement("div"); stopNote.className = "list-note"; stopNote.textContent = autoStopReason === "time_limit" ? "90 saniyelik arama süresi doldu. Bulunan sonuçlar korundu; kalan aramaya “Aramayı sürdür” ile devam edebilirsiniz." : "Arama durduruldu. Bulunan sonuçlar ve kalan aday kuyruğu korundu; “Aramayı sürdür” ile devam edebilirsiniz."; listEl.appendChild(stopNote);
       renderRejectedCandidateCards();
       await persistCurrentSearch();
       return;
@@ -1634,6 +1674,8 @@ async function loadNextPage(signal) {
     console.error(e); document.getElementById("progressBox")?.remove(); document.getElementById("searchPendingNotice")?.remove();
     if (listEl) listEl.insertAdjacentHTML("beforeend", `<p class="error">${esc(e.message)}</p>`);
     if (moreWrap) { moreWrap.innerHTML = `<button type="button" id="moreBtn" class="more-btn">Aramayı sürdür</button>`; bindMoreBtn(); }
+  } finally {
+    if (autoStopTimer) { clearTimeout(autoStopTimer); autoStopTimer = null; }
   }
 }
 function clearAllFilters() {

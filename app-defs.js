@@ -594,8 +594,8 @@ function buildDiscoverParams(filters, page, poolMode = "auto") {
   const params = new URLSearchParams();
   params.set("language", (window.DISFILM_TMDB_LOCALE || "tr-TR"));
   params.set("page", String(page || 1));
-  // TMDB yalnızca aday havuzunu genişletir; Var/Yok ayrımı backend'de yapılır.
-  params.set("include_adult", "true");
+  // "Yok" seçimi TMDB aday havuzunda da yetişkin içerikleri dışarıda bırakır; "Var" için son doğrulama backend'dedir.
+  params.set("include_adult", filters.adult === false ? "false" : "true");
   params.set("sort_by", filters.__sortBy || "vote_average.desc");
   if (Number(filters.tmdbVotesMin) > 0) params.set("vote_count.gte", String(Number(filters.tmdbVotesMin)));
   const validId = (id) => id != null && id !== "" && id !== "__space__" && id !== "__studio__";
