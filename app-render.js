@@ -1921,7 +1921,7 @@ const FIELD_REFRESH_PENDING = new Set();
 window.ARTICLE_MOVIE = ARTICLE_MOVIE;
 const REFRESH_STATE = new WeakMap();
 const BATCH_TIMEOUT_MS = window.FILM_OPTIONS.search.batchTimeoutMs;
-const SORT_STRATEGIES = ["vote_average.desc", "popularity.desc", "primary_release_date.desc", "revenue.desc", "vote_count.desc"];
+const SORT_STRATEGIES = ["vote_count.desc", "vote_average.desc", "popularity.desc", "primary_release_date.asc"];
 let LIGHTBOX_ITEMS = [];
 let LIGHTBOX_INDEX = -1;
 function localizedPersonRole(role, gender) {
