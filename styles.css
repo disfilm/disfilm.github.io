@@ -1750,8 +1750,9 @@ header .disfilm-preferences select { width:100%!important; height:var(--df-heade
 .data-saver-control[open]>summary{border-color:#5799ef;}
 @media(max-width:600px){.data-saver-control{font-size:.72rem}.data-saver-control>summary{padding:6px 7px}.data-saver-panel{right:-4px}}
 
-header .data-saver-control{position:absolute;top:40px;right:12px;z-index:121;}
-@media(max-width:600px){header .data-saver-control{top:38px;right:8px;}}
+.data-saver-control{position:fixed;right:12px;bottom:12px;z-index:99998;}
+.data-saver-panel{right:0;top:auto;bottom:calc(100% + 7px);}
+@media(max-width:600px){.data-saver-control{right:12px;bottom:12px}.data-saver-control>summary{padding:6px 7px}.data-saver-panel{right:0;width:min(270px,calc(100vw - 24px));}}
 
 
 /* DF29 images fix: bind the panel itself to the measured card width and prevent viewport overflow. */
@@ -2582,3 +2583,12 @@ header .data-saver-control{position:absolute;top:40px;right:12px;z-index:121;}
 .score-card-ebert-value{
   letter-spacing:-.04em!important;
 }
+
+
+/* DF30 search result visibility and timing controls. */
+#resultsList.results-pending-release>.film-card:not([data-provisional="1"]){display:none!important;}
+#resultsList>.film-card[data-provisional="1"]{display:none!important;}
+#resultsList.show-investigated>.film-card[data-provisional="1"]{display:block!important;}
+.rejected-toggle-host{margin:8px 0 12px;display:flex;justify-content:flex-start;}
+.rejected-toggle-button{border:1px solid var(--card-border);border-radius:7px;padding:7px 11px;background:var(--card-bg);color:var(--text-main);font-size:.8rem;font-weight:600;cursor:pointer;max-width:100%;}
+.rejected-toggle-button[aria-expanded="true"]{border-color:#5799ef;background:rgba(87,153,239,.12);}
