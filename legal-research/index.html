@@ -14,30 +14,89 @@
       <div><p class="eyebrow">DISFILM RESEARCH LAB</p><h1>Legal Research AI</h1></div>
       <span class="tag">Türkiye Hukuku</span>
     </header>
-    <section class="intro">
-      <div><h2>Hukuki araştırma, kaynaklarıyla birlikte.</h2><p>Sorularınızı aynı sohbet içinde sürdürebilir, belge yükleyebilir ve önceki yanıtların bağlamını koruyabilirsiniz.</p></div>
-      <button id="new-chat" class="secondary" type="button">Yeni sohbet</button>
-    </section>
-    <section class="panel chat-panel">
-      <div id="messages" class="messages" aria-live="polite">
-        <div class="welcome"><strong>Nasıl yardımcı olabilirim?</strong><p>Hukuki sorunuzu yazın. İsterseniz PDF, DOCX, TXT, MD, CSV veya RTF belgeleri de ekleyin.</p></div>
+
+    <section id="auth-panel" class="panel auth-panel">
+      <div class="auth-heading"><div><h2>Hesabınıza giriş yapın</h2><p>Geçmiş sohbetlerinize ve belgelerinize hesabınızdan erişin.</p></div></div>
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-auth-tab="login">Giriş</button>
+        <button type="button" class="auth-tab" data-auth-tab="register">Üyelik oluştur</button>
+        <button type="button" class="auth-tab" data-auth-tab="admin">Admin girişi</button>
       </div>
-      <form id="research-form" class="composer">
-        <label for="question">Mesajınız</label>
-        <textarea id="question" name="question" minlength="2" maxlength="6000" required placeholder="Örn. Belirli süreli iş sözleşmesinin süresinden önce feshi hangi koşullarda mümkündür?"></textarea>
-        <div id="pending-files" class="pending-files"></div>
-        <div class="form-foot">
-          <div class="composer-tools">
-            <label class="file-button" for="files">＋ Belge ekle</label>
-            <input id="files" type="file" accept=".pdf,.docx,.txt,.md,.csv,.rtf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,text/csv,application/rtf" multiple>
-            <small id="counter">0 / 6000</small>
-          </div>
-          <button id="submit" type="submit">Gönder <span aria-hidden="true">→</span></button>
-        </div>
-        <p class="hint">Dosya sınırı: tek dosya 2 MB, toplam 4 MB. Sohbet geçmişi ve ekli belge metinleri sunucu tarafında Cloudflare D1’de saklanır; tarayıcıda da yerel kopya tutulur. Sohbet kimliğini gizli tutun ve hassas kişisel verileri mümkünse anonimleştirin.</p>
+      <form id="login-form" class="auth-form">
+        <label for="login-name">Kullanıcı adı veya hesap numarası</label>
+        <input id="login-name" name="login" autocomplete="username" required maxlength="80">
+        <label for="login-password">Şifre</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required maxlength="128">
+        <button type="submit">Giriş yap</button>
       </form>
+      <form id="register-form" class="auth-form" hidden>
+        <label for="register-name">Kullanıcı adı</label>
+        <input id="register-name" name="username" autocomplete="username" required minlength="3" maxlength="32">
+        <label for="register-email">E-posta (isteğe bağlı)</label>
+        <input id="register-email" name="email" type="email" autocomplete="email">
+        <label for="register-password">Şifre (en az 10 karakter)</label>
+        <input id="register-password" name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="128">
+        <label for="register-type">Hesap türü</label>
+        <select id="register-type" name="accountType"><option value="general">Genel kullanıcı</option><option value="lawyer">Hukukçu</option></select>
+        <p class="hint">Hukukçu başvuruları admin onayına kadar beklemede kalır. Hesap numarası kayıt sırasında atanır ve sonradan hesap türü değişse de değişmez.</p>
+        <button type="submit">Hesap oluştur</button>
+      </form>
+      <form id="admin-form" class="auth-form" hidden>
+        <label for="admin-key">Admin başlangıç anahtarı</label>
+        <input id="admin-key" name="key" type="password" autocomplete="current-password" required maxlength="256">
+        <p class="hint">Admin anahtarı yalnızca sunucuda doğrulanır; tarayıcıda veya veritabanında saklanmaz.</p>
+        <button type="submit">Admin olarak giriş yap</button>
+      </form>
+      <p id="auth-status" class="status" role="status" aria-live="polite"></p>
     </section>
-    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <section id="workspace" hidden>
+      <div class="account-bar panel">
+        <div><strong id="account-label">Hesap</strong><span id="account-meta" class="muted"></span></div>
+        <div class="account-actions"><button id="change-password" class="secondary" type="button">Şifre değiştir</button><button id="logout" class="secondary" type="button">Çıkış</button></div>
+      </div>
+      <div class="portal-grid">
+        <aside class="panel portal-panel">
+          <h2>Hesap alanı</h2>
+          <button type="button" class="portal-tab active" data-portal-tab="conversations">Sohbet geçmişim</button>
+          <button type="button" class="portal-tab" data-portal-tab="files">Belgelerim</button>
+          <button type="button" id="admin-users-tab" class="portal-tab" data-portal-tab="users" hidden>Kullanıcı yönetimi</button>
+          <button type="button" id="admin-lawyers-tab" class="portal-tab" data-portal-tab="lawyers" hidden>Hukukçu başvuruları</button>
+          <div id="portal-list" class="portal-list"><p class="muted">Yükleniyor…</p></div>
+        </aside>
+        <section class="portal-main">
+          <section class="intro">
+            <div><h2>Hukuki araştırma, kaynaklarıyla birlikte.</h2><p>Sorularınızı aynı sohbet içinde sürdürebilir, belge yükleyebilir ve önceki yanıtların bağlamını koruyabilirsiniz.</p></div>
+            <button id="new-chat" class="secondary" type="button">Yeni sohbet</button>
+          </section>
+          <section class="panel chat-panel">
+            <div id="messages" class="messages" aria-live="polite">
+              <div class="welcome"><strong>Nasıl yardımcı olabilirim?</strong><p>Hukuki sorunuzu yazın. İsterseniz PDF, DOCX, TXT, MD, CSV veya RTF belgeleri de ekleyin.</p></div>
+            </div>
+            <form id="human-reply-form" class="human-reply-form" hidden>
+              <label for="human-reply">Gerçek kişi yanıtı</label>
+              <textarea id="human-reply" maxlength="12000" placeholder="Kullanıcıya iletilecek yanıtı yazın…"></textarea>
+              <button type="submit">İnsan yanıtını gönder</button>
+            </form>
+            <form id="research-form" class="composer">
+              <label for="question">Mesajınız</label>
+              <textarea id="question" name="question" minlength="2" maxlength="6000" required placeholder="Örn. Belirli süreli iş sözleşmesinin süresinden önce feshi hangi koşullarda mümkündür?"></textarea>
+              <div id="pending-files" class="pending-files"></div>
+              <div class="form-foot">
+                <div class="composer-tools">
+                  <label class="file-button" for="files">＋ Belge ekle</label>
+                  <input id="files" type="file" accept=".pdf,.docx,.txt,.md,.csv,.rtf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,text/csv,application/rtf" multiple>
+                  <small id="counter">0 / 6000</small>
+                </div>
+                <button id="submit" type="submit">Gönder <span aria-hidden="true">→</span></button>
+              </div>
+              <p class="hint">Tek dosya en fazla 2 MB, toplam 4 MB. Sohbetler ve belgeler hesabınıza bağlı olarak sunucuda saklanır. Yüklenen dosyaların çıkarılmış metni görüntülenebilir; orijinal dosya ikili içeriği bu sürümde arşivlenmez.</p>
+            </form>
+          </section>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+    </section>
     <footer>Bu araç genel hukuki araştırma içindir; avukatlık hizmeti veya somut olaya özgü hukuki görüş yerine geçmez.</footer>
   </main>
   <script src="./app.js" defer></script>
