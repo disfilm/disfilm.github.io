@@ -1,1 +1,26 @@
-
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Kaynak temelli Türkiye hukuku araştırma asistanı">
+  <title>Disfilm · Legal Research AI</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar"><a class="brand" href="https://disfilm.github.io/" aria-label="Disfilm ana sayfa">D</a><div><p class="eyebrow">DISFILM RESEARCH LAB</p><h1>Legal Research AI</h1></div><span class="tag">Türkiye Hukuku</span></header>
+    <section class="intro"><h2>Hukuki araştırma, kaynaklarıyla birlikte.</h2><p>Sorunuzu yazın. Yanıtlar resmî kaynaklar öncelenerek hazırlanır; ikincil yayınlar ayrı gösterilir.</p></section>
+    <form id="research-form" class="panel">
+      <label for="question">Hukuk sorunuz</label>
+      <textarea id="question" name="question" minlength="12" maxlength="6000" required placeholder="Örn. Belirli süreli iş sözleşmesinin süresinden önce feshi hangi koşullarda mümkündür?"></textarea>
+      <div class="form-foot"><small id="counter">0 / 6000</small><button id="submit" type="submit">Araştırmayı başlat <span aria-hidden="true">→</span></button></div>
+      <p class="hint">Kişisel verileri ve dosyalardaki hassas bilgileri paylaşmadan önce anonimleştirin.</p>
+    </form>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <section id="result" class="result" hidden><h2>Araştırma sonucu</h2><div id="answer" class="answer"></div><h3>Kaynaklar</h3><div id="sources" class="sources"></div><p id="disclaimer" class="disclaimer"></p></section>
+    <footer>Bu araç genel hukuki araştırma içindir; avukatlık hizmeti veya somut olaya özgü hukuki görüş yerine geçmez.</footer>
+  </main>
+  <script src="./app.js" defer></script>
+</body>
+</html>
