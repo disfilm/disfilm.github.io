@@ -1385,7 +1385,7 @@ function renderFilmCard(m, filters = {}) {
 window.renderFilmCard = renderFilmCard;
 
 
-const FILM_CARD_DETAILS_FIELDS = ["imdbRating", "imdbVotes", "imdbID", "rated", "metascore", "rotten_tomatoes_tomatometer", "rotten_tomatoes_popcornmeter", "metacritic_metascore", "metacritic_user_score", "letterboxd", "overview", "release_date", "runtime", "original_title", "genres", "production_countries", "spoken_languages", "director", "writers", "cast", "producers", "production_companies", "filming_locations", "related_films", "related_films_detail", "aspect_ratio", "technical_style", "sound", "color_style", "cinema_approach", "production_category", "story_geography", "location_count", "keywords", "subgenres", "tropes", "themes", "family_content", "actor_count", "awards", "imdb_poster_url", "imdb_backdrop_url"];
+const FILM_CARD_DETAILS_FIELDS = ["site_rating", "site_rating_count", "imdbRating", "imdbVotes", "imdbID", "rated", "metascore", "rotten_tomatoes_tomatometer", "rotten_tomatoes_popcornmeter", "metacritic_metascore", "metacritic_user_score", "letterboxd", "overview", "release_date", "runtime", "original_title", "genres", "production_countries", "spoken_languages", "director", "writers", "cast", "producers", "production_companies", "filming_locations", "related_films", "related_films_detail", "aspect_ratio", "technical_style", "sound", "color_style", "cinema_approach", "production_category", "story_geography", "location_count", "keywords", "subgenres", "tropes", "themes", "family_content", "actor_count", "awards", "imdb_poster_url", "imdb_backdrop_url"];
 
 function renderImdbExtraControls(imdbId, movieId, title, year, movie) {
   if (!/^tt\d{5,12}$/i.test(String(imdbId || ""))) return "";
@@ -2569,7 +2569,34 @@ function bindFilmCardEvents(container) {
       const movieId = card.dataset.movieId; const movie = ARTICLE_MOVIE.get(card);
       if (movie && window.UserUI?.loadEksiReviews) window.UserUI.loadEksiReviews(movieId, movie, false).then(data => attachEksiTopicFrame(detEl, data)).catch(error => console.warn("Ekşi yorumları:", error.message));
       if (!movie) { detEl.insertAdjacentHTML("beforeend", `<p class="detail-error">Film verisi bulunamadı; kartı yenileyin.</p>`); return; }
-      if (previousDetailState?.status === "loading" || previousDetailState?.status === "loaded") return;
+      if (previousDetailState?.status === "loading") return;
+      if (previousDetailState?.status === "loaded") {
+        if (previousDetailState.siteRatingRequest) return;
+        const siteRatingRequest = Symbol(`site-rating:${movieId}`);
+        DETAILS_FETCHED.set(card, { ...previousDetailState, siteRatingRequest });
+        fetchMovieDetails(movie, false, undefined, "", ["site_rating", "site_rating_count"]).then(updated => {
+          const currentState = DETAILS_FETCHED.get(card);
+          if (currentState?.siteRatingRequest !== siteRatingRequest || !card.isConnected) return;
+          if (!detEl.classList.contains("open")) { DETAILS_FETCHED.set(card, { status: "loaded" }); return; }
+          const currentMovie = ARTICLE_MOVIE.get(card) || movie;
+          const merged = { ...currentMovie, site_rating: updated?.site_rating ?? null, site_rating_count: Number(updated?.site_rating_count || 0) };
+          ARTICLE_MOVIE.set(card, merged);
+          const idx = searchState.lastMovies.findIndex(item => String(item.id) === String(movie.id));
+          if (idx >= 0) searchState.lastMovies[idx] = { ...searchState.lastMovies[idx], site_rating: merged.site_rating, site_rating_count: merged.site_rating_count };
+          const wrapper = document.createElement("div"); wrapper.innerHTML = renderFilmCard(merged, window.__lastFilters || {});
+          const freshSiteRow = wrapper.querySelector('.film-details [data-detail-field="site_rating"]');
+          const oldSiteRow = detEl.querySelector('[data-detail-field="site_rating"]');
+          if (freshSiteRow && oldSiteRow) oldSiteRow.replaceWith(freshSiteRow);
+          else if (oldSiteRow) oldSiteRow.remove();
+          DETAILS_FETCHED.set(card, { status: "loaded" });
+          if (window.DisfilmMovieStore?.update) window.DisfilmMovieStore.update(merged);
+        }).catch(error => {
+          const currentState = DETAILS_FETCHED.get(card);
+          if (currentState?.siteRatingRequest === siteRatingRequest) DETAILS_FETCHED.set(card, { status: "loaded" });
+          console.warn("site rating refresh:", error.message);
+        });
+        return;
+      }
       detEl.querySelectorAll(".detail-error").forEach(el => el.remove());
       const detailRequest = Symbol(`details:${movieId}`);
       DETAILS_FETCHED.set(card, { status: "loading", request: detailRequest });
@@ -2581,6 +2608,7 @@ function bindFilmCardEvents(container) {
         const currentState = DETAILS_FETCHED.get(card);
         if (currentState?.request !== detailRequest) return;
         if (!card.isConnected) { DETAILS_FETCHED.delete(card); return; }
+        if (!detEl.classList.contains("open")) { DETAILS_FETCHED.set(card, { status: "error" }); return; }
         if (!updated || typeof updated !== "object") {
           DETAILS_FETCHED.set(card, { status: "error" });
           const errorEl = document.createElement("p"); errorEl.className = "detail-error";
