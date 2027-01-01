@@ -71,7 +71,7 @@
           </section>
           <section class="panel chat-panel">
             <div id="messages" class="messages" aria-live="polite">
-              <div class="welcome"><strong>Nasıl yardımcı olabilirim?</strong><p>Hukuki sorunuzu yazın. İsterseniz PDF, DOCX, TXT, MD, CSV veya RTF belgeleri de ekleyin.</p></div>
+              <div class="welcome"><strong>Nasıl yardımcı olabilirim?</strong><p>Hukuki sorunuzu yazın. İsterseniz PDF, DOCX, TXT, MD, CSV, RTF veya JPG/JPEG/PNG görselleri de ekleyin.</p></div>
             </div>
             <form id="human-reply-form" class="human-reply-form" hidden>
               <label for="human-reply">Gerçek kişi yanıtı</label>
@@ -82,15 +82,16 @@
               <label for="question">Mesajınız</label>
               <textarea id="question" name="question" minlength="2" maxlength="6000" required placeholder="Örn. Belirli süreli iş sözleşmesinin süresinden önce feshi hangi koşullarda mümkündür?"></textarea>
               <div id="pending-files" class="pending-files"></div>
+              <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Belge veya görseli buraya sürükleyin ya da dosya seçin">Dosyaları buraya sürükleyip bırakın · PDF/DOCX/TXT/MD/CSV/RTF · JPG/JPEG/PNG</div>
               <div class="form-foot">
                 <div class="composer-tools">
-                  <label class="file-button" for="files">＋ Belge ekle</label>
-                  <input id="files" type="file" accept=".pdf,.docx,.txt,.md,.csv,.rtf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,text/csv,application/rtf" multiple>
+                  <label class="file-button" for="files">＋ Belge / görsel ekle</label>
+                  <input id="files" type="file" accept=".pdf,.docx,.txt,.md,.csv,.rtf,.jpg,.jpeg,.png,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,text/csv,application/rtf,image/jpeg,image/png" multiple>
                   <small id="counter">0 / 6000</small>
                 </div>
                 <button id="submit" type="submit">Gönder <span aria-hidden="true">→</span></button>
               </div>
-              <p class="hint">Tek dosya en fazla 2 MB, toplam 4 MB. Sohbetler ve belgeler hesabınıza bağlı olarak sunucuda saklanır. Yüklenen dosyaların çıkarılmış metni görüntülenebilir; orijinal dosya ikili içeriği bu sürümde arşivlenmez.</p>
+              <p class="hint">Tek dosya en fazla 2 MB, toplam 4 MB; bir sohbette en fazla 5 dosya. Görseller Gemini ile doğrudan okunur; kaynak görsel sunucuda arşivlenmez, çıkarılan metin sohbet belleğine eklenir. Sohbetler ve belgeler hesabınıza bağlı olarak sunucuda saklanır. Yüklenen dosyaların çıkarılmış metni görüntülenebilir; orijinal dosya ikili içeriği bu sürümde arşivlenmez.</p>
             </form>
           </section>
           <p id="status" class="status" role="status" aria-live="polite"></p>

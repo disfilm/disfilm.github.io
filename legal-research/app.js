@@ -10,7 +10,8 @@
   const authStatus = $('#auth-status'), portalList = $('#portal-list');
   let state = loadState(), pendingFiles = [], currentUser = null, currentConversationOwnerId = null, portalMode = 'conversations';
   const MAX_FILE = 2 * 1024 * 1024, MAX_TOTAL = 4 * 1024 * 1024;
-  const ALLOWED = new Set(['pdf','docx','txt','md','csv','rtf']);
+  const ALLOWED = new Set(['pdf','docx','txt','md','csv','rtf','jpg','jpeg','png']);
+  const IMAGE_MIME = {jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png'};
 
   function loadState() {
     try { const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); return { conversationId: typeof value.conversationId === 'string' ? value.conversationId : null, messages: Array.isArray(value.messages) ? value.messages : [], documents: Array.isArray(value.documents) ? value.documents : [] }; }
@@ -44,7 +45,7 @@
   function renderMessages() {
     messagesNode.replaceChildren();
     if (!state.messages.length) {
-      const welcome = el('div', 'welcome'); welcome.append(el('strong', '', 'Nasıl yardımcı olabilirim?')); welcome.append(el('p', '', 'Hukuki sorunuzu yazın. İsterseniz PDF, DOCX, TXT, MD, CSV veya RTF belgeleri de ekleyin.')); messagesNode.append(welcome); return;
+      const welcome = el('div', 'welcome'); welcome.append(el('strong', '', 'Nasıl yardımcı olabilirim?')); welcome.append(el('p', '', 'Hukuki sorunuzu yazın. İsterseniz PDF, DOCX, TXT, MD, CSV, RTF veya JPG/JPEG/PNG görselleri de ekleyin.')); messagesNode.append(welcome); return;
     }
     for (const message of state.messages) {
       const human = message.senderType === 'human_admin' || message.senderType === 'human_lawyer';
@@ -185,7 +186,14 @@
   async function setAccountStatus(userId,accountStatus){try{await api('/portal/account-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId,accountStatus})});loadPortal('users');}catch(error){status.textContent=error.message;}}
 
   question.addEventListener('input',()=>{counter.textContent=`${question.value.length} / 6000`;});
-  filesInput.addEventListener('change',()=>{for(const file of [...filesInput.files]){const ext=file.name.split('.').pop().toLowerCase();if(!ALLOWED.has(ext)){status.textContent=`${file.name}: Bu dosya türü desteklenmiyor.`;continue;}if(file.size>MAX_FILE){status.textContent=`${file.name}: Tek dosya en fazla 2 MB olabilir.`;continue;}const total=pendingFiles.reduce((sum,item)=>sum+item.size,0)+file.size;if(total>MAX_TOTAL){status.textContent='Toplam dosya boyutu 4 MB sınırını aşıyor.';continue;}if(state.documents.length+pendingFiles.length>=5){status.textContent='Bir sohbette en fazla 5 belge tutulabilir.';continue;}if(!pendingFiles.some(item=>item.name===file.name&&item.size===file.size))pendingFiles.push(file);}filesInput.value='';renderPendingFiles();});
+  async function addFiles(fileList){for(const file of [...fileList]){const ext=file.name.split('.').pop().toLowerCase();if(!ALLOWED.has(ext)){status.textContent=`${file.name}: Bu dosya türü desteklenmiyor.`;continue;}if(file.size<=0||file.size>MAX_FILE){status.textContent=`${file.name}: Dosya boş olamaz ve tek dosya en fazla 2 MB olabilir.`;continue;}if(IMAGE_MIME[ext]){const bytes=new Uint8Array(await file.slice(0,8).arrayBuffer());const head=bytes;const tail=new Uint8Array(await file.slice(Math.max(0,file.size-12)).arrayBuffer());const isPng=head.length===8&&head.join(',')==='137,80,78,71,13,10,26,10'&&file.size>=45;const isJpeg=head.length>=3&&head[0]===255&&head[1]===216&&head[2]===255&&tail.length>=2&&tail[tail.length-2]===255&&tail[tail.length-1]===217;const actual=isPng?'image/png':isJpeg?'image/jpeg':'';if(actual!==IMAGE_MIME[ext]||file.type&&file.type!==actual){status.textContent=`${file.name}: Dosya uzantısı, MIME ve gerçek içerik uyuşmuyor.`;continue;}}const total=pendingFiles.reduce((sum,item)=>sum+item.size,0)+file.size;if(total>MAX_TOTAL){status.textContent='Toplam dosya boyutu 4 MB sınırını aşıyor.';continue;}if(state.documents.length+pendingFiles.length>=5){status.textContent='Bir sohbette en fazla 5 dosya tutulabilir.';continue;}if(!pendingFiles.some(item=>item.name===file.name&&item.size===file.size))pendingFiles.push(file);}renderPendingFiles();}
+  filesInput.addEventListener('change',async()=>{await addFiles(filesInput.files);filesInput.value='';});
+  const dropZone=$('#drop-zone');
+  for(const type of ['dragenter','dragover'])dropZone.addEventListener(type,event=>{event.preventDefault();dropZone.classList.add('drag-active');});
+  for(const type of ['dragleave','drop'])dropZone.addEventListener(type,event=>{event.preventDefault();dropZone.classList.remove('drag-active');});
+  dropZone.addEventListener('drop',event=>addFiles(event.dataTransfer.files));
+  dropZone.addEventListener('click',()=>filesInput.click());
+  dropZone.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();filesInput.click();}});
   form.addEventListener('submit',async event=>{
     event.preventDefault();const text=question.value.trim();if(text.length<2){status.textContent='Lütfen bir hukuk sorusu yazın.';return;}
     const priorHistory=state.messages.slice(-12).filter(item=>item.senderType!=='human_admin'&&item.senderType!=='human_lawyer').map(({role,content,sources,model,keySlot,researchMethod,groundingUsed,webSearchUsed,tavilyKeySlot})=>({role,content,sources,model,keySlot,researchMethod,groundingUsed,webSearchUsed,tavilyKeySlot}));
